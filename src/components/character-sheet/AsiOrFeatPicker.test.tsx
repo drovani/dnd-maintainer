@@ -165,4 +165,61 @@ describe('AsiOrFeatPicker', () => {
     fireEvent.click(screen.getByText('Allocate ASI'));
     expect(onDecide).toHaveBeenCalledWith(ASI_CHOICE.choiceKey, { type: 'asi', allocation: { str: 2 } });
   });
+
+  it('shows the feat picker after switching to Feat even before a feat is chosen', () => {
+    const onClear = vi.fn();
+    render(
+      <AsiOrFeatPicker
+        asiChoice={ASI_CHOICE}
+        featChoice={FEAT_CHOICE}
+        abilities={ABILITIES}
+        asiDecision={{ type: 'asi', allocation: { str: 2 } }}
+        featDecision={undefined}
+        onDecide={vi.fn()}
+        onClear={onClear}
+      />
+    );
+    fireEvent.click(screen.getByText('chooseFeat'));
+    expect(onClear).toHaveBeenCalledWith(ASI_CHOICE.choiceKey);
+    expect(screen.getByTestId('choice-picker')).toBeInTheDocument();
+    expect(screen.queryByTestId('asi-allocator')).not.toBeInTheDocument();
+    expect(screen.getByText('chooseFeat')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('returns to a fresh ASI allocator when switching back from Feat', () => {
+    const onClear = vi.fn();
+    render(
+      <AsiOrFeatPicker
+        asiChoice={ASI_CHOICE}
+        featChoice={FEAT_CHOICE}
+        abilities={ABILITIES}
+        asiDecision={undefined}
+        featDecision={undefined}
+        onDecide={vi.fn()}
+        onClear={onClear}
+      />
+    );
+    fireEvent.click(screen.getByText('chooseFeat'));
+    fireEvent.click(screen.getByText('chooseAsi'));
+    expect(onClear).toHaveBeenLastCalledWith(FEAT_CHOICE.choiceKey);
+    expect(screen.getByTestId('asi-allocator')).toBeInTheDocument();
+    expect(screen.queryByTestId('choice-picker')).not.toBeInTheDocument();
+  });
+
+  it('does not clear anything when clicking the already-active tab', () => {
+    const onClear = vi.fn();
+    render(
+      <AsiOrFeatPicker
+        asiChoice={ASI_CHOICE}
+        featChoice={FEAT_CHOICE}
+        abilities={ABILITIES}
+        asiDecision={{ type: 'asi', allocation: { str: 2 } }}
+        featDecision={undefined}
+        onDecide={vi.fn()}
+        onClear={onClear}
+      />
+    );
+    fireEvent.click(screen.getByText('chooseAsi'));
+    expect(onClear).not.toHaveBeenCalled();
+  });
 });
