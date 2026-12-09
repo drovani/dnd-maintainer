@@ -408,6 +408,114 @@ describe('useBuilderAutosave', () => {
       );
     });
 
+    it('mirrors the subclass chosen on a level row onto the characters row', async () => {
+      mockQueryResult.data = { id: 'char-new' };
+      const payload: AutosavePayload = {
+        ...basePayload,
+        character: { ...basePayload.character, subclass: null },
+        rows: [
+          {
+            sequence: 1,
+            base_abilities: null,
+            ability_method: null,
+            class_id: 'bard',
+            class_level: 1,
+            subclass_id: null,
+            asi_allocation: null,
+            feat_id: null,
+            hp_roll: 5,
+            choices: {},
+            deleted_at: null,
+          },
+          {
+            sequence: 2,
+            base_abilities: null,
+            ability_method: null,
+            class_id: 'bard',
+            class_level: 2,
+            subclass_id: null,
+            asi_allocation: null,
+            feat_id: null,
+            hp_roll: 5,
+            choices: {},
+            deleted_at: null,
+          },
+          {
+            sequence: 3,
+            base_abilities: null,
+            ability_method: null,
+            class_id: 'bard',
+            class_level: 3,
+            subclass_id: 'collegevalor',
+            asi_allocation: null,
+            feat_id: null,
+            hp_roll: 5,
+            choices: {},
+            deleted_at: null,
+          },
+        ],
+      };
+      const { result } = renderHook(() => useBuilderAutosave(), { wrapper: createWrapper() });
+      await act(async () => {
+        await result.current.saveDraft(payload);
+      });
+      expect(supabase.insert).toHaveBeenCalledWith(expect.objectContaining({ subclass: 'collegevalor', level: 3 }));
+    });
+
+    it('clears the subclass when the row that chose it has been leveled down', async () => {
+      mockQueryResult.data = { id: 'char-new' };
+      const payload: AutosavePayload = {
+        ...basePayload,
+        character: { ...basePayload.character, subclass: 'collegevalor' },
+        rows: [
+          {
+            sequence: 1,
+            base_abilities: null,
+            ability_method: null,
+            class_id: 'bard',
+            class_level: 1,
+            subclass_id: null,
+            asi_allocation: null,
+            feat_id: null,
+            hp_roll: 5,
+            choices: {},
+            deleted_at: null,
+          },
+          {
+            sequence: 2,
+            base_abilities: null,
+            ability_method: null,
+            class_id: 'bard',
+            class_level: 2,
+            subclass_id: null,
+            asi_allocation: null,
+            feat_id: null,
+            hp_roll: 5,
+            choices: {},
+            deleted_at: null,
+          },
+          {
+            sequence: 3,
+            base_abilities: null,
+            ability_method: null,
+            class_id: 'bard',
+            class_level: 3,
+            subclass_id: 'collegevalor',
+            asi_allocation: null,
+            feat_id: null,
+            hp_roll: 5,
+            choices: {},
+            deleted_at: '2026-12-09T00:00:00Z',
+          },
+        ],
+      };
+      const { result } = renderHook(() => useBuilderAutosave(), { wrapper: createWrapper() });
+      await act(async () => {
+        await result.current.saveDraft(payload);
+      });
+      expect(supabase.insert).toHaveBeenCalledWith(expect.objectContaining({ subclass: null, level: 2 }));
+    });
+
     it('upserts level rows (sequence > 0) in the batch', async () => {
       mockQueryResult.data = { id: 'char-new' };
 

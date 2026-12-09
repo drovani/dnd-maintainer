@@ -3498,3 +3498,63 @@ describe('ASI + feat-choice both-set warning (FIX 6)', () => {
     warnSpy.mockRestore();
   });
 });
+
+describe('duplicate picks across choice grants', () => {
+  it('leaves the later spell-choice pending when it repeats a spell picked by an earlier one', () => {
+    const key0 = createChoiceKey('spell-choice', 'class', 'wizard', 0);
+    const key1 = createChoiceKey('spell-choice', 'class', 'wizard', 1);
+    const bundle: GrantBundle = {
+      source: { origin: 'class', id: 'wizard', level: 1 },
+      grants: [
+        { type: 'spell-choice', key: key0, count: 1, spellList: 'wizard' as ClassId, spellLevel: 0 },
+        { type: 'spell-choice', key: key1, count: 1, spellList: 'wizard' as ClassId, spellLevel: 0 },
+      ],
+    };
+    const result = resolveCharacter({
+      ...baseInput,
+      bundles: [bundle],
+      choices: {
+        [key0]: { type: 'spell-choice' as const, spellIds: ['mending'] as const },
+        [key1]: { type: 'spell-choice' as const, spellIds: ['mending'] as const },
+      },
+    });
+    const pendingKeys = result.pendingChoices.filter((c) => c.type === 'spell-choice').map((c) => c.choiceKey);
+    expect(pendingKeys).toEqual([key1]);
+  });
+
+  it('leaves the later expertise-choice pending when it repeats skills from an earlier one', () => {
+    const key0 = createChoiceKey('expertise-choice', 'class', 'bard', 0);
+    const key1 = createChoiceKey('expertise-choice', 'class', 'bard', 1);
+    const bundle: GrantBundle = {
+      source: { origin: 'class', id: 'bard', level: 2 },
+      grants: [
+        { type: 'proficiency', category: 'skill', id: 'acrobatics' },
+        { type: 'proficiency', category: 'skill', id: 'athletics' },
+        { type: 'proficiency', category: 'skill', id: 'arcana' },
+        { type: 'proficiency', category: 'skill', id: 'history' },
+        { type: 'expertise-choice', key: key0, count: 2, from: null, fromTools: [] },
+        { type: 'expertise-choice', key: key1, count: 2, from: null, fromTools: [] },
+      ],
+    };
+    const result = resolveCharacter({
+      ...baseInput,
+      bundles: [bundle],
+      choices: {
+        [key0]: { type: 'expertise-choice' as const, skills: ['acrobatics', 'athletics'] as const, tools: [] as const },
+        [key1]: { type: 'expertise-choice' as const, skills: ['acrobatics', 'athletics'] as const, tools: [] as const },
+      },
+    });
+    const pendingKeys = result.pendingChoices.filter((c) => c.type === 'expertise-choice').map((c) => c.choiceKey);
+    expect(pendingKeys).toEqual([key1]);
+
+    const fixed = resolveCharacter({
+      ...baseInput,
+      bundles: [bundle],
+      choices: {
+        [key0]: { type: 'expertise-choice' as const, skills: ['acrobatics', 'athletics'] as const, tools: [] as const },
+        [key1]: { type: 'expertise-choice' as const, skills: ['arcana', 'history'] as const, tools: [] as const },
+      },
+    });
+    expect(fixed.pendingChoices.filter((c) => c.type === 'expertise-choice')).toHaveLength(0);
+  });
+});

@@ -50,6 +50,11 @@ interface ChoicePickerProps {
    * disabled, so e.g. a Human can't pick a feat their background already granted.
    */
   readonly unavailableFeats?: ReadonlySet<FeatId>;
+  /**
+   * Every decision the character has made so far. Used by spell-choice prompts to
+   * block spells already picked under another spell-choice (no duplicates).
+   */
+  readonly allDecisions?: Readonly<Record<ChoiceKey, ChoiceDecision>>;
 }
 
 const ALL_SKILL_IDS: readonly SkillId[] = DND_SKILLS.map((s) => s.id);
@@ -75,6 +80,7 @@ export function ChoicePicker({
   onClear,
   allowedFeats,
   unavailableFeats,
+  allDecisions,
 }: ChoicePickerProps) {
   const { t } = useTranslation('gamedata');
   const { t: tc } = useTranslation('common');
@@ -567,6 +573,12 @@ export function ChoicePicker({
     const pool = getSpellsForList(choice.spellList, choice.spellLevel);
     const current = currentDecision?.type === 'spell-choice' ? currentDecision.spellIds : [];
     const atMax = current.length >= choice.count;
+    // Spells already picked under another spell-choice can't be picked again here
+    const takenElsewhere = new Set<string>();
+    for (const [key, decision] of Object.entries(allDecisions ?? {})) {
+      if (key === choice.choiceKey || decision?.type !== 'spell-choice') continue;
+      for (const id of decision.spellIds) takenElsewhere.add(id);
+    }
 
     const choiceLabel =
       choice.spellLevel === 0
@@ -591,7 +603,10 @@ export function ChoicePicker({
         <div className="space-y-1">
           {pool.map((spell) => {
             const isSelected = (current as readonly string[]).includes(spell.id);
-            const isDisabled = atMax && !isSelected;
+            const isTaken = takenElsewhere.has(spell.id);
+            // A selected spell stays uncheckable even if it duplicates another pick, so
+            // characters saved before this rule can fix their duplicates.
+            const isDisabled = (atMax || isTaken) && !isSelected;
             const nameKey = `spells.${spell.id}.name` as `spells.${string}.name`;
             return (
               <div

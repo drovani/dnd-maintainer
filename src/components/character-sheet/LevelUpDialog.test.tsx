@@ -243,6 +243,37 @@ describe('LevelUpDialog', () => {
     expect(screen.getByTestId('choice-picker-spell-choice')).toBeInTheDocument();
   });
 
+  it('blocks expertise in a skill that already has expertise from an earlier level', () => {
+    const expertiseChoice: PendingChoice = {
+      type: 'expertise-choice',
+      choiceKey: 'expertise-choice:class:bard:1' as ChoiceKey,
+      source: { origin: 'class', id: 'bard' as const, level: 9 },
+      count: 2,
+      from: ['acrobatics', 'arcana', 'athletics'],
+      fromTools: [],
+    };
+    mockCollectChoiceGrants.mockReturnValue([expertiseChoice]);
+    render(
+      <LevelUpDialog
+        {...BASE_PROPS}
+        classId="bard"
+        targetLevel={9}
+        resolvedSkills={{} as ResolvedCharacter['skills']}
+        allDecisions={
+          {
+            ['expertise-choice:class:bard:0']: { type: 'expertise-choice', skills: ['acrobatics'], tools: [] },
+          } as Readonly<Record<ChoiceKey, ChoiceDecision>>
+        }
+      />
+    );
+    const box = (skillId: string) =>
+      Array.from(document.querySelectorAll('[role="checkbox"]')).find((b) =>
+        (b.getAttribute('aria-labelledby') ?? b.id).includes(`skill-${skillId}`)
+      );
+    expect(box('acrobatics')).toHaveAttribute('aria-disabled', 'true');
+    expect(box('arcana')).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
   it('Confirm is DISABLED when a spell-choice with catalogued spells is unsatisfied', () => {
     const spellChoice: PendingChoice = {
       type: 'spell-choice',

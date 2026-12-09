@@ -298,10 +298,17 @@ export function LevelUpDialog({
   );
 
   // Expertise keys for ExpertiseChoicePicker
-  const expertiseKeys = useMemo(
-    () => standaloneChoices.filter((c) => c.type === 'expertise-choice').map((c) => c.choiceKey),
-    [standaloneChoices]
-  );
+  // Expertise keys from this level plus every earlier expertise decision, so a skill that
+  // already has expertise from a previous level can't be picked again.
+  const expertiseKeys = useMemo(() => {
+    const keys = new Set<ChoiceKey>(
+      standaloneChoices.filter((c) => c.type === 'expertise-choice').map((c) => c.choiceKey)
+    );
+    for (const [key, decision] of Object.entries(mergedDecisions) as [ChoiceKey, ChoiceDecision][]) {
+      if (decision?.type === 'expertise-choice') keys.add(key);
+    }
+    return [...keys];
+  }, [standaloneChoices, mergedDecisions]);
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -475,6 +482,7 @@ export function LevelUpDialog({
               currentDecision={currentDecision}
               onDecide={handleDecide}
               onClear={handleClear}
+              allDecisions={mergedDecisions}
             />
           );
         })}

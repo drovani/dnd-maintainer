@@ -88,7 +88,15 @@ function PendingChoiceRow({
     );
   }
 
-  return <ChoicePicker choice={choice} currentDecision={currentDecision} onDecide={onDecide} onClear={onClear} />;
+  return (
+    <ChoicePicker
+      choice={choice}
+      currentDecision={currentDecision}
+      onDecide={onDecide}
+      onClear={onClear}
+      allDecisions={build?.choices}
+    />
+  );
 }
 
 /**

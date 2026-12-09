@@ -374,11 +374,17 @@ export function resolveCharacter(input: ResolverInput): ResolvedCharacter {
   }
 
   // Unresolved or underfilled spell-choice grants
+  // A spell counts toward only the first spell-choice that picked it, so the same spell
+  // stored under two grants leaves the later grant pending instead of silently satisfied.
+  const claimedSpellIds = new Set<string>();
   for (const { grant, source } of collectGrantsByType(bundles, 'spell-choice')) {
     const decision = choices[grant.key];
     const chosenIds = decision?.type === 'spell-choice' ? decision.spellIds : [];
     const inPool = getSpellsForList(grant.spellList, grant.spellLevel);
-    const validDistinct = new Set(chosenIds.filter((id) => inPool.some((s) => s.id === id)));
+    const validDistinct = new Set(
+      chosenIds.filter((id) => inPool.some((s) => s.id === id) && !claimedSpellIds.has(id))
+    );
+    for (const id of validDistinct) claimedSpellIds.add(id);
     if (!decision || decision.type !== 'spell-choice' || validDistinct.size < grant.count) {
       pendingChoices.push({
         type: 'spell-choice',
@@ -405,12 +411,17 @@ export function resolveCharacter(input: ResolverInput): ResolvedCharacter {
   }
 
   // Unresolved or underfilled expertise-choice grants
+  // Same rule as spells: a skill counts toward only the first expertise choice that picked it.
+  const claimedExpertiseSkills = new Set<string>();
   for (const { grant, source } of collectGrantsByType(bundles, 'expertise-choice')) {
     const decision = choices[grant.key];
     const validSkills =
       decision?.type === 'expertise-choice'
-        ? decision.skills.filter((s) => isValidExpertiseSkillPick(s, grant, skills))
+        ? [...new Set(decision.skills)].filter(
+            (s) => isValidExpertiseSkillPick(s, grant, skills) && !claimedExpertiseSkills.has(s)
+          )
         : [];
+    for (const s of validSkills) claimedExpertiseSkills.add(s);
     const validTools =
       decision?.type === 'expertise-choice' ? decision.tools.filter((t) => grant.fromTools.includes(t)) : [];
     if (!decision || decision.type !== 'expertise-choice' || validSkills.length + validTools.length !== grant.count) {
