@@ -13,7 +13,7 @@ export function useCharacterBuildLevels(characterId: string | undefined) {
         .is('deleted_at', null)
         .order('sequence');
       if (error) throw error;
-      return data as BuildLevelRow[];
+      return data as unknown as BuildLevelRow[];
     },
     enabled: !!characterId,
   });
