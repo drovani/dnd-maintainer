@@ -577,7 +577,9 @@
       "lockIn": "Lock In"
     },
     "pendingChoices": {
-      "description": "{{count}} choice(s) require your attention."
+      "description": "{{count}} choice(s) require your attention.",
+      "unavailableTitle": "Choices waiting on game data",
+      "unavailableDescription": "These can't be made yet because the game data has no options for them. They'll become available when the data is added."
     },
     "classLevelLabel": "(Lv. {{level}})",
     "subclassPicker": {
