@@ -235,7 +235,9 @@
       "quickNpcOverwriteTitle": "Replace your current work?",
       "quickNpcOverwriteConfirm": "This will overwrite the data you have already entered. Continue?",
       "disabledSourceBook": "This option is from a source book not enabled for this campaign.",
-      "alreadyGranted": "Already granted by another source"
+      "alreadyGranted": "Already granted by another source",
+      "alreadyKnown": "Already known",
+      "duplicatePick": "Also chosen under another pick. Uncheck it and choose a different spell."
     },
     "abilities": {
       "standardArray": "Standard Array",

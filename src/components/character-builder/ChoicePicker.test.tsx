@@ -463,6 +463,8 @@ describe('ChoicePicker spell-choice', () => {
     const checkboxes = screen.getAllByRole('checkbox');
     expect(checkboxes[0]).toHaveAttribute('aria-disabled', 'true');
     expect(checkboxes[1]).not.toHaveAttribute('aria-disabled', 'true');
+    // The reason is shown, once, next to the taken spell
+    expect(screen.getAllByText(/alreadyKnown/)).toHaveLength(1);
   });
 
   it('keeps an existing duplicate pick enabled so it can be unchecked', () => {
@@ -481,6 +483,16 @@ describe('ChoicePicker spell-choice', () => {
       />
     );
     expect(screen.getAllByRole('checkbox')[0]).not.toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByText(/duplicatePick/)).toBeInTheDocument();
+  });
+
+  it('lists spells alphabetically by name', () => {
+    render(
+      <ChoicePicker choice={DRUID_CANTRIP_CHOICE} currentDecision={undefined} onDecide={vi.fn()} onClear={vi.fn()} />
+    );
+    const labels = Array.from(document.querySelectorAll('label')).map((l) => l.textContent ?? '');
+    expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b)));
+    expect(labels).toHaveLength(10);
   });
 
   it('renders one checkbox per druid cantrip (10 total)', () => {

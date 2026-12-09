@@ -570,7 +570,11 @@ export function ChoicePicker({
   }
 
   if (choice.type === 'spell-choice') {
-    const pool = getSpellsForList(choice.spellList, choice.spellLevel);
+    // The catalog has no meaningful order, so list spells alphabetically by display name
+    const spellName = (id: string) => t(`spells.${id}.name` as `spells.${string}.name`, { defaultValue: id });
+    const pool = [...getSpellsForList(choice.spellList, choice.spellLevel)].sort((a, b) =>
+      spellName(a.id).localeCompare(spellName(b.id))
+    );
     const current = currentDecision?.type === 'spell-choice' ? currentDecision.spellIds : [];
     const atMax = current.length >= choice.count;
     // Spells already picked under another spell-choice can't be picked again here
@@ -611,7 +615,9 @@ export function ChoicePicker({
             return (
               <div
                 key={spell.id}
-                className="flex items-center gap-3 px-2 py-1.5 rounded-md transition-colors hover:bg-muted/50"
+                className={`flex items-center gap-3 px-2 py-1.5 rounded-md transition-colors ${
+                  isDisabled ? 'opacity-60' : 'hover:bg-muted/50'
+                }`}
               >
                 <Checkbox
                   id={`choice-spell-${choice.choiceKey}-${spell.id}`}
@@ -628,8 +634,21 @@ export function ChoicePicker({
                     }
                   }}
                 />
-                <Label htmlFor={`choice-spell-${choice.choiceKey}-${spell.id}`} className="flex-1 cursor-pointer">
-                  {t(nameKey, { defaultValue: spell.id })}
+                <Label
+                  htmlFor={`choice-spell-${choice.choiceKey}-${spell.id}`}
+                  className={`flex-1 ${isDisabled ? 'cursor-not-allowed text-muted-foreground' : 'cursor-pointer'}`}
+                >
+                  <span>{t(nameKey, { defaultValue: spell.id })}</span>
+                  {isTaken && !isSelected && (
+                    <Badge variant="secondary" className="text-xs ml-2">
+                      {tc('characterBuilder.hints.alreadyKnown')}
+                    </Badge>
+                  )}
+                  {isTaken && isSelected && (
+                    <span className="block text-xs text-destructive mt-0.5">
+                      {tc('characterBuilder.hints.duplicatePick')}
+                    </span>
+                  )}
                 </Label>
               </div>
             );
