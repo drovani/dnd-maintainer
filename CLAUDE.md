@@ -113,4 +113,4 @@ Spec-first acceptance tests live in `features/`, run via `npm run test:bdd` (and
 
 ## Environment Variables
 
-Requires `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local`.
+Requires `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local`. Locally these are `http://127.0.0.1:54321` and the standard local publishable key (see `README.md`); auth is disabled in `supabase/config.toml`, so `supabase start` doesn't print keys.

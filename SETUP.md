@@ -3,47 +3,59 @@
 ## Prerequisites
 
 - Docker Desktop (running, with WSL2 integration enabled)
-- WSL2/Ubuntu with Supabase CLI installed
-- Node.js 18+ (in WSL2)
+- WSL2/Ubuntu
+- Node.js 24 (see `.nvmrc`; with nvm, run `nvm use` in the project folder)
+- GitHub CLI (`gh`), authenticated with `gh auth login`
+
+The Supabase CLI is a pinned dev dependency, so you don't need to install it globally. Always run it via `npx supabase`.
 
 ## Quick Start
 
-All commands run from **WSL2/Ubuntu**. Navigate to the project folder:
+All commands run from **WSL2/Ubuntu**.
+
+### 1. Clone the repository
 
 ```bash
-cd /path/to/dnd-maintainer
+gh repo clone drovani/dnd-maintainer
+cd dnd-maintainer
 ```
 
-### 1. Install Node dependencies
+### 2. Install Node dependencies
 
 ```bash
 npm install
 ```
 
-### 2. Start Supabase (local)
+### 3. Start Supabase (local)
 
 ```bash
-supabase start
+npx supabase start
 ```
 
-This pulls Docker images on first run (may take a few minutes). Once running, it prints out your local API URL and keys. The defaults in `.env.local` should match, but verify:
+This pulls Docker images on first run (may take a few minutes) and applies all migrations. Auth is disabled in `supabase/config.toml`, so the output lists the Project URL but no API keys. That's expected.
 
-- API URL: `http://127.0.0.1:54321`
-- Anon key: the `anon key` value from `supabase start` output
+### 4. Configure environment variables
 
-If the anon key differs, update `.env.local`.
+Create `.env.local` in the project root:
 
-### 3. Apply migrations and seed data
+```bash
+cat > .env.local <<'EOF'
+VITE_SUPABASE_URL=http://127.0.0.1:54321
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
+EOF
+```
 
-Migrations run automatically with `supabase start`. To re-run or reset:
+The URL is the `Project URL` from `npx supabase start`. The key is the standard local publishable key every local Supabase install uses. It isn't a secret, and with auth disabled any non-empty value works, but the app refuses to start if either variable is missing. `.env.local` is gitignored.
+
+### 5. Seed sample data (optional)
 
 ```bash
 npx supabase db reset
 ```
 
-This drops and recreates the database, applies all migrations, and runs `seed.sql` (sample "Lost Mines of Phandelver" campaign with characters).
+This drops and recreates the database, applies all migrations, and runs `supabase/seed.sql` (sample "Lost Mines of Phandelver" campaign with characters).
 
-### 4. Start the dev server
+### 6. Start the dev server
 
 ```bash
 npm run dev
@@ -51,9 +63,11 @@ npm run dev
 
 Open **http://localhost:5173** in your browser.
 
-## Supabase Dashboard
+After the first setup, `npm run start` does steps 3 and 6 in one go (and regenerates `src/types/supabase.ts`).
 
-Access the local Supabase dashboard at **http://127.0.0.1:54323** to browse tables, run SQL, and manage data directly.
+## Supabase Studio
+
+Access the local Supabase Studio at **http://127.0.0.1:54310** to browse tables, run SQL, and manage data directly. (It uses 54310 instead of the default 54323 because Windows reserves that port range on WSL2.)
 
 ## Project Structure
 

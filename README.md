@@ -38,7 +38,7 @@ npx supabase start
 
 This spins up a local Postgres instance with the Supabase stack via Docker. On first run it will pull the required images.
 
-Once started, note the `API URL` and `anon key` from the output.
+Once started, note the `Project URL` from the output. Auth is disabled in `supabase/config.toml`, so the CLI won't print API keys. Use the standard local publishable key shown below.
 
 ### 3. Apply database migrations
 
@@ -54,7 +54,7 @@ Create `.env.local` with:
 
 ```env
 VITE_SUPABASE_URL=http://127.0.0.1:54321
-VITE_SUPABASE_ANON_KEY=<anon-key-from-supabase-start>
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
 ```
 
 ### 5. Start the dev server
