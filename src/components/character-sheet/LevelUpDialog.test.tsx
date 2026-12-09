@@ -235,6 +235,34 @@ describe('LevelUpDialog', () => {
     expect(screen.getByTestId('choice-picker-spell-choice')).toBeInTheDocument();
   });
 
+  it('Confirm is DISABLED when a spell-choice with catalogued spells is unsatisfied', () => {
+    const spellChoice: PendingChoice = {
+      type: 'spell-choice',
+      choiceKey: 'spell-choice:class:bard:1' as ChoiceKey,
+      source: { origin: 'class', id: 'bard' as const, level: 2 },
+      count: 1,
+      spellList: 'bard' as const,
+      spellLevel: 1,
+    };
+    mockCollectChoiceGrants.mockReturnValue([spellChoice]);
+    render(<LevelUpDialog {...BASE_PROPS} />);
+    expect(screen.getByText('confirmLevelUp')).toBeDisabled();
+  });
+
+  it('Confirm is ENABLED when a spell-choice targets a level with no catalogued spells (Bard L11)', () => {
+    const spellChoice: PendingChoice = {
+      type: 'spell-choice',
+      choiceKey: 'spell-choice:class:bard:13' as ChoiceKey,
+      source: { origin: 'class', id: 'bard' as const, level: 11 },
+      count: 1,
+      spellList: 'bard' as const,
+      spellLevel: 6,
+    };
+    mockCollectChoiceGrants.mockReturnValue([spellChoice]);
+    render(<LevelUpDialog {...BASE_PROPS} targetLevel={11} />);
+    expect(screen.getByText('confirmLevelUp')).not.toBeDisabled();
+  });
+
   it('Confirm is DISABLED when a subclass choice is unsatisfied (level-3 subclass selection)', () => {
     const subclassChoice: PendingChoice = {
       type: 'subclass',

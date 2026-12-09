@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { RollingNumber } from '@/components/ui/rolling-number';
 import type { ClassId, FightingStyleId } from '@/lib/dnd-helpers';
 import { getGrantsForLevel } from '@/lib/sources/level-grants';
+import { getSpellsForList } from '@/lib/sources/spells';
 import { collectChoiceGrantsFromGrants } from '@/lib/use-all-choice-grants';
 import { parseChoiceKey } from '@/types/choices';
 import type { ChoiceDecision, ChoiceKey } from '@/types/choices';
@@ -75,8 +76,16 @@ function isChoiceSatisfied(choice: PendingChoice, decisions: ReadonlyMap<ChoiceK
       return decision?.type === 'saving-throw-choice' && decision.savingThrows.length >= choice.count;
     case 'ability-choice':
       return decision?.type === 'ability-choice' && decision.abilities.length >= choice.count;
-    case 'spell-choice':
-      return decision?.type === 'spell-choice' && decision.spellIds.length >= choice.count;
+    case 'spell-choice': {
+      // The catalog may hold fewer spells at this level than the grant asks for
+      // (it has no 6th–9th level spells yet). Cap the requirement at what can
+      // actually be picked so an uncatalogued level never blocks a level-up; the
+      // resolver still reports the shortfall as a pending choice on the sheet.
+      const available = getSpellsForList(choice.spellList, choice.spellLevel).length;
+      const required = Math.min(choice.count, available);
+      if (required === 0) return true;
+      return decision?.type === 'spell-choice' && decision.spellIds.length >= required;
+    }
     case 'bundle-choice':
       return decision?.type === 'bundle-choice' && decision.bundleId.length > 0;
     case 'lineage-choice':
