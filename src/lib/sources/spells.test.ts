@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { SPELL_CATALOG, getSpellDef, requireSpellDef, getSpellsForList } from '@/lib/sources/spells';
+import {
+  SPELL_CATALOG,
+  getSpellDef,
+  requireSpellDef,
+  getSpellsForList,
+  countPickableSpells,
+} from '@/lib/sources/spells';
 import { CLASS_SOURCES } from '@/lib/sources/classes';
 import { SUBCLASS_SOURCES } from '@/lib/sources/subclasses';
 import { SPECIES_SOURCES } from '@/lib/sources/species';
@@ -40,8 +46,8 @@ describe('SPELL_CATALOG', () => {
 describe('getSpellsForList', () => {
   it("returns all druid cantrips when filtered by classId='druid' and level=0", () => {
     const druidCantrips = getSpellsForList('druid', 0);
-    // All 10 catalog spells are druid cantrips
-    expect(druidCantrips.length).toBe(10);
+    // 10 druid-only/shared cantrips plus Starry Wisp and Thunderclap (also Bard)
+    expect(druidCantrips.length).toBe(12);
   });
 
   it('returns spells that include druid in nativeClasses', () => {
@@ -156,5 +162,50 @@ describe('spell-grant catalog invariant', () => {
     }
 
     expect(missing, 'spell grants referencing uncatalogued spellIds').toEqual([]);
+  });
+});
+
+describe('countPickableSpells', () => {
+  it('counts the whole pool when nothing is chosen elsewhere', () => {
+    expect(countPickableSpells('bard', 0, 'spell-choice:class:bard:1', {})).toBe(getSpellsForList('bard', 0).length);
+  });
+
+  it('excludes spells chosen under other keys but not under its own', () => {
+    const decisions = {
+      'spell-choice:class:bard:0': { type: 'spell-choice', spellIds: ['mending', 'message'] },
+      'spell-choice:class:bard:1': { type: 'spell-choice', spellIds: ['light'] },
+    };
+    expect(countPickableSpells('bard', 0, 'spell-choice:class:bard:1', decisions)).toBe(
+      getSpellsForList('bard', 0).length - 2
+    );
+  });
+
+  it('is zero when every spell in the pool is already known', () => {
+    const all = getSpellsForList('bard', 0).map((s) => s.id);
+    expect(
+      countPickableSpells('bard', 0, 'spell-choice:class:bard:1', {
+        'spell-choice:class:bard:0': { type: 'spell-choice', spellIds: all },
+      })
+    ).toBe(0);
+  });
+});
+
+describe('Bard cantrips (2024 PHB list)', () => {
+  it.each([
+    'blade-ward',
+    'dancing-lights',
+    'friends',
+    'light',
+    'mage-hand',
+    'mending',
+    'message',
+    'minor-illusion',
+    'prestidigitation',
+    'starry-wisp',
+    'thunderclap',
+    'true-strike',
+    'vicious-mockery',
+  ])('%s is a Bard cantrip', (id) => {
+    expect(getSpellsForList('bard', 0).map((s) => s.id)).toContain(id);
   });
 });

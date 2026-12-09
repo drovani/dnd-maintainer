@@ -3,6 +3,8 @@ import { LevelUpDialog } from '@/components/character-sheet/LevelUpDialog';
 import type { ChoiceDecision, ChoiceKey } from '@/types/choices';
 import type { LevelGrantPreview } from '@/lib/sources/level-grants';
 import type { PendingChoice, ResolvedCharacter } from '@/types/resolved';
+import { getSpellsForList } from '@/lib/sources/spells';
+import type { SpellId } from '@/types/spells';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -299,6 +301,32 @@ describe('LevelUpDialog', () => {
     };
     mockCollectChoiceGrants.mockReturnValue([spellChoice]);
     render(<LevelUpDialog {...BASE_PROPS} targetLevel={11} />);
+    expect(screen.getByText('confirmLevelUp')).not.toBeDisabled();
+  });
+
+  it('Confirm is ENABLED when every spell in the pool is already known from other picks', () => {
+    const cantripChoice: PendingChoice = {
+      type: 'spell-choice',
+      choiceKey: 'spell-choice:class:bard:2' as ChoiceKey,
+      source: { origin: 'class', id: 'bard' as const, level: 10 },
+      count: 1,
+      spellList: 'bard' as const,
+      spellLevel: 0,
+    };
+    mockCollectChoiceGrants.mockReturnValue([cantripChoice]);
+    const allBardCantrips = getSpellsForList('bard', 0).map((sp) => sp.id) as SpellId[];
+    render(
+      <LevelUpDialog
+        {...BASE_PROPS}
+        classId="bard"
+        targetLevel={10}
+        allDecisions={
+          {
+            ['spell-choice:class:bard:0']: { type: 'spell-choice', spellIds: allBardCantrips },
+          } as Readonly<Record<ChoiceKey, ChoiceDecision>>
+        }
+      />
+    );
     expect(screen.getByText('confirmLevelUp')).not.toBeDisabled();
   });
 

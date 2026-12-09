@@ -492,15 +492,15 @@ describe('ChoicePicker spell-choice', () => {
     );
     const labels = Array.from(document.querySelectorAll('label')).map((l) => l.textContent ?? '');
     expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b)));
-    expect(labels).toHaveLength(10);
+    expect(labels).toHaveLength(12);
   });
 
-  it('renders one checkbox per druid cantrip (10 total)', () => {
+  it('renders one checkbox per druid cantrip (12 total)', () => {
     render(
       <ChoicePicker choice={DRUID_CANTRIP_CHOICE} currentDecision={undefined} onDecide={vi.fn()} onClear={vi.fn()} />
     );
     const checkboxes = screen.getAllByRole('checkbox');
-    expect(checkboxes).toHaveLength(10);
+    expect(checkboxes).toHaveLength(12);
   });
 
   it('no checkbox is checked when currentDecision is undefined', () => {

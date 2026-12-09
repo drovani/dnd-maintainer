@@ -125,12 +125,15 @@ export function ExpertiseChoicePicker({
           {eligibleSkills.map((skillId) => {
             const isSelected = selected.skills.includes(skillId);
             const takenElsewhere = skillsTakenElsewhere.has(skillId);
-            const isDisabled = (atMax && !isSelected) || takenElsewhere;
+            // A selected duplicate stays uncheckable so older characters can fix it
+            const isDisabled = (atMax || takenElsewhere) && !isSelected;
             const id = `expertise-${choice.choiceKey}-skill-${skillId}`;
             return (
               <div
                 key={skillId}
-                className="flex items-center gap-3 px-2 py-1.5 rounded-md transition-colors hover:bg-muted/50"
+                className={`flex items-center gap-3 px-2 py-1.5 rounded-md transition-colors ${
+                  isDisabled ? 'opacity-60' : 'hover:bg-muted/50'
+                }`}
               >
                 <Checkbox
                   id={id}
@@ -138,11 +141,19 @@ export function ExpertiseChoicePicker({
                   disabled={isDisabled}
                   onCheckedChange={(checked) => toggleSkill(skillId, checked)}
                 />
-                <Label htmlFor={id} className="flex-1 cursor-pointer text-sm">
+                <Label
+                  htmlFor={id}
+                  className={`flex-1 text-sm ${isDisabled ? 'cursor-not-allowed text-muted-foreground' : 'cursor-pointer'}`}
+                >
                   {t(`skills.${skillId}`)}
-                  {takenElsewhere && (
-                    <span className="text-xs text-muted-foreground ml-2">
-                      ({tc('characterBuilder.skills.expertiseAlreadyChosen')})
+                  {takenElsewhere && !isSelected && (
+                    <Badge variant="secondary" className="text-xs ml-2">
+                      {tc('characterBuilder.skills.expertiseAlreadyChosen')}
+                    </Badge>
+                  )}
+                  {takenElsewhere && isSelected && (
+                    <span className="block text-xs text-destructive mt-0.5">
+                      {tc('characterBuilder.skills.expertiseDuplicate')}
                     </span>
                   )}
                 </Label>
@@ -152,12 +163,15 @@ export function ExpertiseChoicePicker({
           {choice.fromTools.map((toolId) => {
             const isSelected = selected.tools.includes(toolId);
             const takenElsewhere = toolsTakenElsewhere.has(toolId);
-            const isDisabled = (atMax && !isSelected) || takenElsewhere;
+            // A selected duplicate stays uncheckable so older characters can fix it
+            const isDisabled = (atMax || takenElsewhere) && !isSelected;
             const id = `expertise-${choice.choiceKey}-tool-${toolId}`;
             return (
               <div
                 key={toolId}
-                className="flex items-center gap-3 px-2 py-1.5 rounded-md transition-colors hover:bg-muted/50"
+                className={`flex items-center gap-3 px-2 py-1.5 rounded-md transition-colors ${
+                  isDisabled ? 'opacity-60' : 'hover:bg-muted/50'
+                }`}
               >
                 <Checkbox
                   id={id}
@@ -165,11 +179,19 @@ export function ExpertiseChoicePicker({
                   disabled={isDisabled}
                   onCheckedChange={(checked) => toggleTool(toolId, checked)}
                 />
-                <Label htmlFor={id} className="flex-1 cursor-pointer text-sm">
+                <Label
+                  htmlFor={id}
+                  className={`flex-1 text-sm ${isDisabled ? 'cursor-not-allowed text-muted-foreground' : 'cursor-pointer'}`}
+                >
                   {t(`tools.${toolId}`)}
-                  {takenElsewhere && (
-                    <span className="text-xs text-muted-foreground ml-2">
-                      ({tc('characterBuilder.skills.expertiseAlreadyChosen')})
+                  {takenElsewhere && !isSelected && (
+                    <Badge variant="secondary" className="text-xs ml-2">
+                      {tc('characterBuilder.skills.expertiseAlreadyChosen')}
+                    </Badge>
+                  )}
+                  {takenElsewhere && isSelected && (
+                    <span className="block text-xs text-destructive mt-0.5">
+                      {tc('characterBuilder.skills.expertiseDuplicate')}
                     </span>
                   )}
                 </Label>

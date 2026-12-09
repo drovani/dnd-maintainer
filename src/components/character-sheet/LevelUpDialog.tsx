@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { RollingNumber } from '@/components/ui/rolling-number';
 import type { ClassId, FightingStyleId } from '@/lib/dnd-helpers';
 import { getGrantsForLevel } from '@/lib/sources/level-grants';
-import { getSpellsForList } from '@/lib/sources/spells';
+import { countPickableSpells } from '@/lib/sources/spells';
 import { collectChoiceGrantsFromGrants } from '@/lib/use-all-choice-grants';
 import { parseChoiceKey } from '@/types/choices';
 import type { ChoiceDecision, ChoiceKey } from '@/types/choices';
@@ -50,7 +50,11 @@ interface LevelUpDialogProps {
 }
 
 /** Returns true when a single PendingChoice is satisfied by the given decision map. */
-function isChoiceSatisfied(choice: PendingChoice, decisions: ReadonlyMap<ChoiceKey, ChoiceDecision>): boolean {
+function isChoiceSatisfied(
+  choice: PendingChoice,
+  decisions: ReadonlyMap<ChoiceKey, ChoiceDecision>,
+  allDecisions: Readonly<Record<ChoiceKey, ChoiceDecision>> = {}
+): boolean {
   const decision = decisions.get(choice.choiceKey);
   switch (choice.type) {
     case 'asi':
@@ -80,11 +84,15 @@ function isChoiceSatisfied(choice: PendingChoice, decisions: ReadonlyMap<ChoiceK
     case 'ability-choice':
       return decision?.type === 'ability-choice' && decision.abilities.length >= choice.count;
     case 'spell-choice': {
-      // The catalog may hold fewer spells at this level than the grant asks for
-      // (it has no 6th–9th level spells yet). Cap the requirement at what can
+      // The catalog may hold fewer pickable spells than the grant asks for (it has no
+      // 6th–9th level spells yet, and every listed spell may already be known). Cap the requirement at what can
       // actually be picked so an uncatalogued level never blocks a level-up; the
       // resolver still reports the shortfall as a pending choice on the sheet.
-      const available = getSpellsForList(choice.spellList, choice.spellLevel).length;
+      // Spells already chosen under another pick don't count as available either.
+      const available = countPickableSpells(choice.spellList, choice.spellLevel, choice.choiceKey, {
+        ...allDecisions,
+        ...Object.fromEntries(decisions),
+      });
       const required = Math.min(choice.count, available);
       if (required === 0) return true;
       return decision?.type === 'spell-choice' && decision.spellIds.length >= required;
@@ -224,10 +232,10 @@ export function LevelUpDialog({
     }
     // Check all standalone choices
     for (const choice of standaloneChoices) {
-      if (!isChoiceSatisfied(choice, decisions)) return false;
+      if (!isChoiceSatisfied(choice, decisions, allDecisions)) return false;
     }
     return true;
-  }, [asiOrFeatPairs, standaloneChoices, decisions]);
+  }, [asiOrFeatPairs, standaloneChoices, decisions, allDecisions]);
 
   const canConfirm = hpSelection !== null && allChoicesMade;
 

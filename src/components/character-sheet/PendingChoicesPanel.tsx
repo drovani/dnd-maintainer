@@ -10,7 +10,7 @@ import { collectGrantsByType } from '@/lib/resolver/helpers';
 import { useAllChoiceGrants } from '@/lib/use-all-choice-grants';
 import type { PendingChoice, ResolvedCharacter } from '@/types/resolved';
 import type { ChoiceDecision, ChoiceKey } from '@/types/choices';
-import { getSpellsForList } from '@/lib/sources/spells';
+import { countPickableSpells } from '@/lib/sources/spells';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -101,10 +101,17 @@ function PendingChoiceRow({
 
 /**
  * A pending choice that can't be made because the catalog has nothing to pick from
- * (e.g. a 6th-level Bard spell while the spell catalog stops at 5th level).
+ * (e.g. a 6th-level Bard spell while the spell catalog stops at 5th level, or a list
+ * whose every spell is already known).
  */
-export function isUnfillableChoice(choice: PendingChoice): boolean {
-  return choice.type === 'spell-choice' && getSpellsForList(choice.spellList, choice.spellLevel).length === 0;
+export function isUnfillableChoice(
+  choice: PendingChoice,
+  allDecisions: Readonly<Record<ChoiceKey, ChoiceDecision>> = {}
+): boolean {
+  return (
+    choice.type === 'spell-choice' &&
+    countPickableSpells(choice.spellList, choice.spellLevel, choice.choiceKey, allDecisions) === 0
+  );
 }
 
 function UnfillableChoicesNote({ choices }: { readonly choices: readonly PendingChoice[] }) {
@@ -139,8 +146,14 @@ export function PendingChoicesPanel() {
   const pendingChoices = useMemo(() => resolved?.pendingChoices ?? [], [resolved]);
   const choices = build?.choices ?? {};
 
-  const actionable = useMemo(() => pendingChoices.filter((c) => !isUnfillableChoice(c)), [pendingChoices]);
-  const unfillable = useMemo(() => pendingChoices.filter(isUnfillableChoice), [pendingChoices]);
+  const actionable = useMemo(
+    () => pendingChoices.filter((c) => !isUnfillableChoice(c, build?.choices)),
+    [pendingChoices, build]
+  );
+  const unfillable = useMemo(
+    () => pendingChoices.filter((c) => isUnfillableChoice(c, build?.choices)),
+    [pendingChoices, build]
+  );
 
   // Show only choices that have been pending while this sheet is open. Once a choice
   // was pending it stays visible (so a picker doesn't vanish mid-edit when it becomes
@@ -188,7 +201,7 @@ export function PendingChoicesPanel() {
       </CardHeader>
       <CardContent className="space-y-4">
         {allChoiceGrants
-          .filter((choice) => visibleKeys.has(choice.choiceKey) && !isUnfillableChoice(choice))
+          .filter((choice) => visibleKeys.has(choice.choiceKey) && !isUnfillableChoice(choice, build?.choices))
           .map((choice) => {
             const currentDecision = choices[choice.choiceKey];
             // Include a hash of the decision in the key so pickers with local state

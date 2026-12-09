@@ -276,7 +276,8 @@
       "chooseSkills_plural": "Choose {{count}} skills from your class list.",
       "selected": "{{count}} / {{max}} selected",
       "expertiseEmptyPool": "Pick your skill proficiencies first — expertise requires an already-proficient skill.",
-      "expertiseAlreadyChosen": "already has expertise",
+      "expertiseAlreadyChosen": "Already has expertise",
+      "expertiseDuplicate": "Also chosen under another expertise pick. Uncheck it and choose a different one.",
       "alreadyProficient": "Already proficient"
     },
     "proficiencies": {
@@ -581,7 +582,7 @@
     "pendingChoices": {
       "description": "{{count}} choice(s) require your attention.",
       "unavailableTitle": "Choices waiting on game data",
-      "unavailableDescription": "These can't be made yet because the game data has no options for them. They'll become available when the data is added."
+      "unavailableDescription": "These can't be made yet because the game data has nothing left to pick: either no options exist yet, or you already know every option. They'll become available as more data is added."
     },
     "classLevelLabel": "(Lv. {{level}})",
     "subclassPicker": {
