@@ -850,7 +850,7 @@
     "loadingCampaigns": "Unable to Load Campaigns",
     "loadingCampaignsDescription": "Failed to connect after multiple attempts. Please verify:",
     "supabaseRunning": "The Supabase project is running and accessible",
-    "envVars": "Your .env.local contains valid VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY",
+    "envVars": "Your .env.local contains valid VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY",
     "networkConnection": "Your network connection is working",
     "supabaseStatus": "If running locally, npx supabase status shows the DB is up",
     "unexpectedError": "An unexpected error occurred. Please try again.",
