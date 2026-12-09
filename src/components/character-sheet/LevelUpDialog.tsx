@@ -282,7 +282,7 @@ export function LevelUpDialog({
     if (rollIntervalRef.current) clearInterval(rollIntervalRef.current);
     setRolledValue(null);
     setIsRolling(false);
-    setHpSelection(null);
+    setHpSelection(hpAverageGrant);
     setDecisions(new Map());
   };
 

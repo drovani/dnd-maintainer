@@ -282,7 +282,10 @@ export function ChoicePicker({
 
     return (
       <div className="space-y-2">
-        <p className="text-sm text-muted-foreground">{tc('characterBuilder.pendingChoices.lineageChoice')}</p>
+        <div className="flex items-center gap-2">
+          <p className="text-sm text-muted-foreground">{tc('characterBuilder.pendingChoices.lineageChoice')}</p>
+          <ClearChoiceButton visible={currentLineageId !== undefined} onClick={() => onClear(choice.choiceKey)} />
+        </div>
         <div className="space-y-1">
           {from.map((lineageId) => {
             const radioId = `choice-lineage-${choice.choiceKey}-${lineageId}`;
@@ -308,11 +311,6 @@ export function ChoicePicker({
             );
           })}
         </div>
-        {currentLineageId !== undefined && (
-          <Button variant="ghost" size="sm" onClick={() => onClear(choice.choiceKey)}>
-            {tc('characterBuilder.equipment.clearSelection')}
-          </Button>
-        )}
       </div>
     );
   }
@@ -331,7 +329,10 @@ export function ChoicePicker({
 
     return (
       <div className="space-y-2">
-        <p className="text-sm text-muted-foreground">{tc('characterBuilder.pendingChoices.featChoice')}</p>
+        <div className="flex items-center gap-2">
+          <p className="text-sm text-muted-foreground">{tc('characterBuilder.pendingChoices.featChoice')}</p>
+          <ClearChoiceButton visible={currentFeatId !== undefined} onClick={() => onClear(choice.choiceKey)} />
+        </div>
         <div className="space-y-1">
           {pool.map((featId) => {
             const radioId = `choice-feat-${choice.choiceKey}-${featId}`;
@@ -380,11 +381,6 @@ export function ChoicePicker({
             );
           })}
         </div>
-        {currentFeatId !== undefined && (
-          <Button variant="ghost" size="sm" onClick={() => onClear(choice.choiceKey)}>
-            {tc('characterBuilder.equipment.clearSelection')}
-          </Button>
-        )}
       </div>
     );
   }
@@ -394,7 +390,10 @@ export function ChoicePicker({
 
     return (
       <div className="space-y-2">
-        <p className="text-sm text-muted-foreground">{tc('characterBuilder.pendingChoices.featureChoice')}</p>
+        <div className="flex items-center gap-2">
+          <p className="text-sm text-muted-foreground">{tc('characterBuilder.pendingChoices.featureChoice')}</p>
+          <ClearChoiceButton visible={currentOptionId !== undefined} onClick={() => onClear(choice.choiceKey)} />
+        </div>
         <div className="space-y-1">
           {choice.options.map((option) => {
             const radioId = `choice-feature-${choice.choiceKey}-${option.optionId}`;
@@ -425,11 +424,6 @@ export function ChoicePicker({
             );
           })}
         </div>
-        {currentOptionId !== undefined && (
-          <Button variant="ghost" size="sm" onClick={() => onClear(choice.choiceKey)}>
-            {tc('characterBuilder.equipment.clearSelection')}
-          </Button>
-        )}
       </div>
     );
   }
@@ -461,11 +455,7 @@ export function ChoicePicker({
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">{tc('characterBuilder.equipment.choiceLabel')}</p>
-          {currentBundleId !== undefined && (
-            <Button variant="ghost" size="sm" onClick={() => onClear(choice.choiceKey)}>
-              {tc('characterBuilder.equipment.clearSelection')}
-            </Button>
-          )}
+          <ClearChoiceButton visible={currentBundleId !== undefined} onClick={() => onClear(choice.choiceKey)} />
         </div>
         <div className={isPackCategory ? 'grid gap-3 sm:grid-cols-2' : 'space-y-2'}>
           {choice.bundleIds.map((bundleId) => {
@@ -596,6 +586,7 @@ export function ChoicePicker({
           <Badge variant="outline" className="text-xs">
             {current.length} / {choice.count}
           </Badge>
+          <ClearChoiceButton visible={current.length > 0} onClick={() => onClear(choice.choiceKey)} />
         </div>
         <div className="space-y-1">
           {pool.map((spell) => {
@@ -629,11 +620,6 @@ export function ChoicePicker({
             );
           })}
         </div>
-        {current.length > 0 && (
-          <Button variant="ghost" size="sm" onClick={() => onClear(choice.choiceKey)}>
-            {tc('characterBuilder.equipment.clearSelection')}
-          </Button>
-        )}
       </div>
     );
   }
@@ -911,4 +897,25 @@ function getSlotLabelKey(
   if (filter.category === 'heavy') return 'characterBuilder.equipment.slotLabels.armorHeavy';
   const _exhaustive: never = filter.category;
   throw new Error(`Unhandled armor category: ${_exhaustive}`);
+}
+
+/**
+ * "Clear" action that sits beside a choice's heading. It is always rendered and only
+ * hidden when there is nothing to clear, so making a selection never shifts the layout.
+ */
+function ClearChoiceButton({ visible, onClick }: { readonly visible: boolean; readonly onClick: () => void }) {
+  const { t: tc } = useTranslation('common');
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={onClick}
+      disabled={!visible}
+      aria-hidden={!visible}
+      tabIndex={visible ? 0 : -1}
+      className={visible ? undefined : 'invisible'}
+    >
+      {tc('characterBuilder.equipment.clearSelection')}
+    </Button>
+  );
 }

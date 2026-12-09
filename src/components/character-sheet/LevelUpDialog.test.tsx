@@ -144,6 +144,14 @@ describe('LevelUpDialog', () => {
     expect(confirmBtn).not.toBeDisabled();
   });
 
+  it('defaults HP to the average again when reopened after a confirmed level-up', () => {
+    const { rerender } = render(<LevelUpDialog {...BASE_PROPS} />);
+    fireEvent.click(screen.getByText('confirmLevelUp'));
+    rerender(<LevelUpDialog {...BASE_PROPS} open={false} />);
+    rerender(<LevelUpDialog {...BASE_PROPS} targetLevel={5} />);
+    expect(screen.getByText('confirmLevelUp')).not.toBeDisabled();
+  });
+
   it('Confirm is DISABLED when a weapon-mastery choice is unsatisfied', () => {
     const weaponMasteryChoice: PendingChoice = {
       type: 'weapon-mastery-choice',
