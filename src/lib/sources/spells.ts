@@ -1203,6 +1203,18 @@ export const SPELL_CATALOG = [
   },
   // Glory L5
   {
+    id: 'beast-sense',
+    level: 2,
+    school: 'divination',
+    ritual: true,
+    concentration: true,
+    castingTime: 'Action',
+    range: 'Touch',
+    components: { verbal: false, somatic: true, material: false },
+    duration: '1 hour',
+    nativeClasses: ['druid', 'ranger'],
+  },
+  {
     id: 'enhance-ability',
     level: 2,
     school: 'transmutation',

@@ -107,208 +107,73 @@ describe('getSubclassSource — Champion', () => {
   });
 });
 
-describe('getSubclassSource — Berserker', () => {
-  it('returns defined for berserker', () => {
-    expect(getSubclassSource('berserker')).toBeDefined();
+// Barbarian Path features (#305). Berserker from SRD 5.2.1; the other three paths are PHB-only.
+describe('Barbarian subclasses — 2024 feature levels', () => {
+  const featureLevels = (id: Parameters<typeof getSubclassSource>[0]) => {
+    const out: Record<string, number> = {};
+    for (const f of getSubclassSource(id)?.features ?? []) {
+      for (const g of f.grants) {
+        if (g.type === 'feature') out[g.feature.id] = f.classLevel;
+        if (g.type === 'spell') out[`spell:${g.spellId}`] = f.classLevel;
+      }
+    }
+    return out;
+  };
+
+  it.each([
+    [
+      'berserker',
+      {
+        'berserker-frenzy': 3,
+        'berserker-mindless-rage': 6,
+        'berserker-retaliation': 10,
+        'berserker-intimidating-presence': 14,
+      },
+    ],
+    [
+      'wildheart',
+      {
+        'wildheart-animal-speaker': 3,
+        'spell:beast-sense': 3,
+        'spell:speak-with-animals': 3,
+        'wildheart-rage-of-the-wilds': 3,
+        'wildheart-aspect-of-the-wilds': 6,
+        'wildheart-nature-speaker': 10,
+        'spell:commune-with-nature': 10,
+        'wildheart-power-of-the-wilds': 14,
+      },
+    ],
+    [
+      'worldtree',
+      {
+        'worldtree-vitality-of-the-tree': 3,
+        'worldtree-branches-of-the-tree': 6,
+        'worldtree-battering-roots': 10,
+        'worldtree-travel-along-the-tree': 14,
+      },
+    ],
+    [
+      'zealot',
+      {
+        'zealot-divine-fury': 3,
+        'zealot-warrior-of-the-gods': 3,
+        'zealot-fanatical-focus': 6,
+        'zealot-zealous-presence': 10,
+        'zealot-rage-of-the-gods': 14,
+      },
+    ],
+  ] as const)('%s', (id, expected) => {
+    expect(featureLevels(id)).toEqual(expected);
   });
 
-  it('berserker has 3 feature levels (L3, L6, L10)', () => {
-    const source = getSubclassSource('berserker');
-    expect(source?.features).toHaveLength(3);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10]);
+  it('Zealot Divine Fury no longer asks for a one-time damage type', () => {
+    const grants = getSubclassSource('zealot')?.features.flatMap((f) => f.grants) ?? [];
+    expect(grants.some((g) => g.type === 'damage-choice')).toBe(false);
   });
 
-  it('berserker level 3 grants 2 features: frenzy and mindless-rage', () => {
-    const source = getSubclassSource('berserker');
-    const level3 = source?.features.find((f) => f.classLevel === 3);
-    expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(2);
-    expect(level3?.grants).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ type: 'feature', feature: expect.objectContaining({ id: 'berserker-frenzy' }) }),
-        expect.objectContaining({
-          type: 'feature',
-          feature: expect.objectContaining({ id: 'berserker-mindless-rage' }),
-        }),
-      ])
-    );
-  });
-
-  it('berserker level 6 grants retaliation feature', () => {
-    const source = getSubclassSource('berserker');
-    const level6 = source?.features.find((f) => f.classLevel === 6);
-    expect(level6).toBeDefined();
-    expect(level6?.grants).toHaveLength(1);
-    expect(level6?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'berserker-retaliation' },
-    });
-  });
-
-  it('berserker level 10 grants intimidating-presence feature', () => {
-    const source = getSubclassSource('berserker');
-    const level10 = source?.features.find((f) => f.classLevel === 10);
-    expect(level10).toBeDefined();
-    expect(level10?.grants).toHaveLength(1);
-    expect(level10?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'berserker-intimidating-presence' },
-    });
-  });
-});
-
-describe('getSubclassSource — Wild Heart', () => {
-  it('returns defined for wildheart', () => {
-    expect(getSubclassSource('wildheart')).toBeDefined();
-  });
-
-  it('wildheart has 3 feature levels (L3, L6, L10)', () => {
-    const source = getSubclassSource('wildheart');
-    expect(source?.features).toHaveLength(3);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10]);
-  });
-
-  it('wildheart level 3 grants 2 grants: speak-with-animals spell and rage-of-the-wilds', () => {
-    const source = getSubclassSource('wildheart');
-    const level3 = source?.features.find((f) => f.classLevel === 3);
-    expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(2);
-    expect(level3?.grants).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          type: 'spell',
-          spellId: 'speak-with-animals',
-          alwaysPrepared: true,
-        }),
-        expect.objectContaining({
-          type: 'feature',
-          feature: expect.objectContaining({ id: 'wildheart-rage-of-the-wilds' }),
-        }),
-      ])
-    );
-  });
-
-  it('wildheart level 6 grants aspect-of-the-wilds feature', () => {
-    const source = getSubclassSource('wildheart');
-    const level6 = source?.features.find((f) => f.classLevel === 6);
-    expect(level6).toBeDefined();
-    expect(level6?.grants).toHaveLength(1);
-    expect(level6?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'wildheart-aspect-of-the-wilds' },
-    });
-  });
-
-  it('wildheart level 10 grants commune-with-nature spell (always prepared)', () => {
-    const source = getSubclassSource('wildheart');
-    const level10 = source?.features.find((f) => f.classLevel === 10);
-    expect(level10).toBeDefined();
-    expect(level10?.grants).toHaveLength(1);
-    expect(level10?.grants[0]).toMatchObject({
-      type: 'spell',
-      spellId: 'commune-with-nature',
-      alwaysPrepared: true,
-    });
-  });
-});
-
-describe('getSubclassSource — World Tree', () => {
-  it('returns defined for worldtree', () => {
-    expect(getSubclassSource('worldtree')).toBeDefined();
-  });
-
-  it('worldtree has 3 feature levels (L3, L6, L10)', () => {
-    const source = getSubclassSource('worldtree');
-    expect(source?.features).toHaveLength(3);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10]);
-  });
-
-  it('worldtree level 3 grants vitality-of-the-tree feature', () => {
-    const source = getSubclassSource('worldtree');
-    const level3 = source?.features.find((f) => f.classLevel === 3);
-    expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(1);
-    expect(level3?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'worldtree-vitality-of-the-tree' },
-    });
-  });
-
-  it('worldtree level 6 grants branches-of-the-tree feature', () => {
-    const source = getSubclassSource('worldtree');
-    const level6 = source?.features.find((f) => f.classLevel === 6);
-    expect(level6).toBeDefined();
-    expect(level6?.grants).toHaveLength(1);
-    expect(level6?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'worldtree-branches-of-the-tree' },
-    });
-  });
-
-  it('worldtree level 10 grants battering-roots feature', () => {
-    const source = getSubclassSource('worldtree');
-    const level10 = source?.features.find((f) => f.classLevel === 10);
-    expect(level10).toBeDefined();
-    expect(level10?.grants).toHaveLength(1);
-    expect(level10?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'worldtree-battering-roots' },
-    });
-  });
-});
-
-describe('getSubclassSource — Zealot', () => {
-  it('returns defined for zealot', () => {
-    expect(getSubclassSource('zealot')).toBeDefined();
-  });
-
-  it('zealot has 3 feature levels (L3, L6, L10)', () => {
-    const source = getSubclassSource('zealot');
-    expect(source?.features).toHaveLength(3);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10]);
-  });
-
-  it('zealot level 3 grants a damage-choice for Divine Fury and the Warrior of the Gods feature', () => {
-    const source = getSubclassSource('zealot');
-    const level3 = source?.features.find((f) => f.classLevel === 3);
-    expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(2);
-    expect(level3?.grants).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          type: 'damage-choice',
-          count: 1,
-          from: ['radiant', 'necrotic'],
-          featureIdPrefix: 'zealot-divine-fury',
-        }),
-        expect.objectContaining({
-          type: 'feature',
-          feature: expect.objectContaining({ id: 'zealot-warrior-of-the-gods' }),
-        }),
-      ])
-    );
-  });
-
-  it('zealot level 6 grants fanatical-focus feature', () => {
-    const source = getSubclassSource('zealot');
-    const level6 = source?.features.find((f) => f.classLevel === 6);
-    expect(level6).toBeDefined();
-    expect(level6?.grants).toHaveLength(1);
-    expect(level6?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'zealot-fanatical-focus' },
-    });
-  });
-
-  it('zealot level 10 grants zealous-presence feature', () => {
-    const source = getSubclassSource('zealot');
-    const level10 = source?.features.find((f) => f.classLevel === 10);
-    expect(level10).toBeDefined();
-    expect(level10?.grants).toHaveLength(1);
-    expect(level10?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'zealot-zealous-presence' },
-    });
+  it('Wild Heart ritual spells are always prepared', () => {
+    const spells = getSubclassSource('wildheart')?.features.flatMap((f) => f.grants.filter((g) => g.type === 'spell'));
+    expect(spells?.every((g) => g.type === 'spell' && g.alwaysPrepared)).toBe(true);
   });
 });
 

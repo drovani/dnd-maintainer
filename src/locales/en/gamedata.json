@@ -809,27 +809,39 @@
     },
     "berserker-frenzy": {
       "name": "Frenzy",
-      "description": "While raging, you can use a Bonus Action on each of your turns to make one melee attack with a weapon or an Unarmed Strike. When your Rage ends, you have 1 Exhaustion level."
+      "description": "If you use Reckless Attack while your Rage is active, the first target you hit on your turn with a Strength-based attack takes extra damage: roll a number of d6s equal to your Rage Damage bonus. The damage is the same type as the weapon or Unarmed Strike."
     },
     "berserker-mindless-rage": {
       "name": "Mindless Rage",
-      "description": "While raging, you can't have the Charmed or Frightened condition, and if you do when you enter your Rage, the condition ends on you."
+      "description": "You have Immunity to the Charmed and Frightened conditions while your Rage is active. If you're Charmed or Frightened when you enter your Rage, the condition ends on you."
     },
     "berserker-retaliation": {
       "name": "Retaliation",
-      "description": "When you take damage from a creature that is within 5 feet of you, you can use your Reaction to make one melee attack with a weapon or an Unarmed Strike against that creature."
+      "description": "When you take damage from a creature that is within 5 feet of you, you can take a Reaction to make one melee attack against that creature, using a weapon or an Unarmed Strike."
     },
     "berserker-intimidating-presence": {
       "name": "Intimidating Presence",
-      "description": "As an Action, you can cause one creature you can see within 30 feet of you to make a WIS save (DC = 8 + your proficiency bonus + your STR or CHA modifier). On a failed save, the creature has the Frightened condition until the start of your next turn."
+      "description": "As a Bonus Action, you choose creatures in a 30-foot Emanation from you. Each makes a Wisdom saving throw (DC 8 + your Strength modifier + your Proficiency Bonus) or is Frightened for 1 minute, repeating the save at the end of each of its turns. Once used, you can't use it again until you finish a Long Rest unless you expend a use of your Rage (no action required) to restore it."
     },
     "wildheart-rage-of-the-wilds": {
       "name": "Rage of the Wilds",
-      "description": "When you activate your Rage, you choose a Beast Spirit (Bear, Eagle, Elk, Tiger, or Wolf) and gain its associated benefit for the duration of your Rage."
+      "description": "Whenever you activate your Rage, you gain one of these options for its duration: Bear (Resistance to every damage type except Force, Necrotic, Psychic, and Radiant), Eagle (when you enter the Rage and as a Bonus Action, you can take the Disengage and Dash actions), or Wolf (your allies have Advantage on attack rolls against enemies within 5 feet of you)."
+    },
+    "wildheart-animal-speaker": {
+      "name": "Animal Speaker",
+      "description": "You can cast the Beast Sense and Speak with Animals spells, but only as Rituals. Wisdom is your spellcasting ability for them."
     },
     "wildheart-aspect-of-the-wilds": {
       "name": "Aspect of the Wilds",
-      "description": "You gain an ongoing benefit based on the Beast Spirit you chose at level 3; this benefit can be changed on a Long Rest. Bear: resistance to one damage type. Eagle: you don't need to sleep and can't be forced to sleep. Elk: your Speed increases by 15 feet. Tiger: add d6 to one damage roll per turn. Wolf: knock a creature prone when you hit it with an opportunity attack."
+      "description": "You gain one of these options, which you can change when you finish a Long Rest: Owl (Darkvision 60 feet, or +60 feet if you already have it), Panther (a Climb Speed equal to your Speed), or Salmon (a Swim Speed equal to your Speed)."
+    },
+    "wildheart-nature-speaker": {
+      "name": "Nature Speaker",
+      "description": "You can cast the Commune with Nature spell, but only as a Ritual. Wisdom is your spellcasting ability for it."
+    },
+    "wildheart-power-of-the-wilds": {
+      "name": "Power of the Wilds",
+      "description": "Whenever you activate your Rage, you gain one of these options for its duration: Falcon (a Fly Speed equal to your Speed while you aren't wearing armor), Lion (enemies within 5 feet of you have Disadvantage on attack rolls against targets other than you or another Barbarian with this option), or Ram (when you hit a Large or smaller creature with a melee attack, you can knock it Prone)."
     },
     "worldtree-vitality-of-the-tree": {
       "name": "Vitality of the Tree",
@@ -843,13 +855,13 @@
       "name": "Battering Roots",
       "description": "Your reach increases by 10 feet for melee weapon attacks. When you hit a creature with a melee weapon attack while raging, you can knock the target Prone, push it up to 15 feet away from you, or grapple it."
     },
-    "zealot-divine-fury-radiant": {
-      "name": "Divine Fury (Radiant)",
-      "description": "While raging, the first creature you hit on each of your turns takes an extra 1d6 + half your Barbarian level (rounded down) radiant damage."
+    "worldtree-travel-along-the-tree": {
+      "name": "Travel Along the Tree",
+      "description": "When you activate your Rage, and as a Bonus Action while it is active, you can teleport up to 60 feet to an unoccupied space you can see. Once per Rage, you can instead teleport up to 150 feet, bringing up to six willing creatures within 10 feet of you; they arrive within 10 feet of your destination."
     },
-    "zealot-divine-fury-necrotic": {
-      "name": "Divine Fury (Necrotic)",
-      "description": "While raging, the first creature you hit on each of your turns takes an extra 1d6 + half your Barbarian level (rounded down) necrotic damage."
+    "zealot-divine-fury": {
+      "name": "Divine Fury",
+      "description": "On each of your turns while your Rage is active, the first creature you hit with a weapon or an Unarmed Strike takes extra damage equal to 1d6 plus half your Barbarian level (round down). You choose Necrotic or Radiant each time you deal this damage."
     },
     "zealot-warrior-of-the-gods": {
       "name": "Warrior of the Gods",
@@ -862,6 +874,10 @@
     "zealot-zealous-presence": {
       "name": "Zealous Presence",
       "description": "As a Bonus Action, you unleash a battle cry infused with divine energy. Up to 10 creatures of your choice within 60 feet of you gain Advantage on attack rolls and saving throws until the start of your next turn. Once you use this feature, you can't use it again until you finish a Long Rest."
+    },
+    "zealot-rage-of-the-gods": {
+      "name": "Rage of the Gods",
+      "description": "When you activate your Rage, you can take a divine form for 1 minute or until you have 0 Hit Points: you have a Fly Speed equal to your Speed and can hover, you have Resistance to Necrotic, Psychic, and Radiant damage, and when a creature within 30 feet of you would drop to 0 Hit Points, you can take a Reaction and expend a use of Rage to set its Hit Points to your Barbarian level instead. Once you use this form, you can't do so again until you finish a Long Rest."
     },
     "collegedance-inspirational-dance": {
       "name": "Inspirational Dance",
@@ -2733,6 +2749,10 @@
     "speak-with-animals": {
       "name": "Speak with Animals",
       "description": "For the duration, you can comprehend and verbally communicate with Beasts, and you can use the Influence action's skill options to alter their attitude."
+    },
+    "beast-sense": {
+      "name": "Beast Sense",
+      "description": "You touch a willing Beast. For the duration, you can perceive through the Beast's senses as well as your own. While perceiving through its senses, you benefit from any special senses it has."
     },
     "commune-with-nature": {
       "name": "Commune with Nature",

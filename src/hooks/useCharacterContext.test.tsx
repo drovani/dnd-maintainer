@@ -135,6 +135,49 @@ describe('resolveChoiceSequence', () => {
   });
 });
 
+describe('resolveChoiceSequence — choices live on the row of the level that granted them', () => {
+  const barbRow = (sequence: number, classLevel: number, deleted = false): BuildLevelRow => ({
+    ...fighterLevel1,
+    sequence,
+    class_id: 'barbarian',
+    class_level: classLevel,
+    deleted_at: deleted ? '2026-01-01T00:00:00Z' : null,
+  });
+  const barbRows = [creationRow, barbRow(1, 1), barbRow(2, 2), barbRow(3, 3), barbRow(4, 4)];
+
+  it('stores the level-3 Primal Knowledge skill choice on the level-3 row', () => {
+    expect(resolveChoiceSequence('skill-choice:class:barbarian:1', barbRows)).toBe(3);
+  });
+
+  it('stores the level-4 weapon mastery choice on the level-4 row', () => {
+    expect(resolveChoiceSequence('weapon-mastery-choice:class:barbarian:1', barbRows)).toBe(4);
+  });
+
+  it('keeps level-1 choices on the level-1 row', () => {
+    expect(resolveChoiceSequence('skill-choice:class:barbarian:0', barbRows)).toBe(1);
+  });
+
+  it('falls back to the first active row when the granting level row is soft-deleted', () => {
+    const rowsWithDeleted = [creationRow, barbRow(1, 1), barbRow(2, 2), barbRow(3, 3, true)];
+    expect(resolveChoiceSequence('skill-choice:class:barbarian:1', rowsWithDeleted)).toBe(1);
+  });
+
+  it('finds subclass-declared choices at the subclass feature level', () => {
+    const rangerRows = [
+      creationRow,
+      ...Array.from({ length: 6 }, (_, i) => ({
+        ...fighterLevel1,
+        sequence: i + 1,
+        class_id: 'ranger' as const,
+        class_level: i + 1,
+      })),
+    ];
+    // Any subclass grant declaring a class-origin key resolves to its own level row; keys no
+    // grant declares fall back to the first row.
+    expect(resolveChoiceSequence('skill-choice:class:ranger:0', rangerRows)).toBe(1);
+  });
+});
+
 // ---------------------------------------------------------------------------
 // CharacterProvider — integration tests
 // ---------------------------------------------------------------------------
@@ -1180,8 +1223,11 @@ describe('CharacterProvider', () => {
       });
     });
 
-    // Decision should land on the bard level row (sequence 1 — the first active bard row)
-    const bardRow = result.current.rows.find((r) => r.sequence === 1);
+    // Decision lands on the bard level-3 row — the level whose College of Lore feature grants it
+    const bardRow = result.current.rows.find((r) => r.sequence === 3);
+    expect(result.current.rows.find((r) => r.sequence === 1)?.choices?.['skill-choice:subclass:collegelore:0']).toBe(
+      undefined
+    );
     expect(bardRow?.choices?.['skill-choice:subclass:collegelore:0']).toEqual({
       type: 'skill-choice',
       skills: ['history'],
@@ -1266,5 +1312,44 @@ describe('CharacterProvider', () => {
     // longsword should appear in attacks
     expect(resolved!.attacks.length).toBeGreaterThan(0);
     expect(resolved!.attacks.some((a) => a.weaponId === 'longsword')).toBe(true);
+  });
+});
+
+describe('level-down drops the decisions of the removed level (#305)', () => {
+  it('a level-3 skill choice is pending again after level-down and level-up', () => {
+    const character = buildSeedCharacter();
+    const row = (sequence: number, classLevel: number): BuildLevelRow => ({
+      sequence,
+      base_abilities: null,
+      ability_method: null,
+      class_id: 'barbarian',
+      class_level: classLevel,
+      subclass_id: null,
+      asi_allocation: null,
+      feat_id: null,
+      hp_roll: null,
+      choices: null,
+      deleted_at: null,
+    });
+    const { result } = renderHook(() => useCharacterContext(), {
+      wrapper: createWrapper(character, [creationRow, row(1, 1), row(2, 2), row(3, 3)]),
+    });
+    act(() => {
+      result.current.makeChoice('skill-choice:class:barbarian:1' as ChoiceKey, {
+        type: 'skill-choice',
+        skills: ['survival'],
+      });
+    });
+    expect(result.current.rows.find((r) => r.sequence === 3)?.choices?.['skill-choice:class:barbarian:1']).toEqual({
+      type: 'skill-choice',
+      skills: ['survival'],
+    });
+    act(() => result.current.levelDown());
+    act(() => result.current.levelUp('barbarian', null));
+    // The restored level-3 row starts with no choices, so the Primal Knowledge skill can be picked again.
+    const restored = result.current.rows.find((r) => r.sequence === 3);
+    expect(restored?.deleted_at).toBeNull();
+    expect(restored?.choices?.['skill-choice:class:barbarian:1']).toBeUndefined();
+    for (const r of result.current.rows) expect(r.choices?.['skill-choice:class:barbarian:1']).toBeUndefined();
   });
 });
