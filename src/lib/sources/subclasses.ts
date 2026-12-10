@@ -1441,18 +1441,16 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
         grants: [
           { type: 'feature', feature: { id: 'thief-fast-hands' } },
           { type: 'feature', feature: { id: 'thief-second-story-work' } },
-          // Second-Story Work (2024 PHB): Climb Speed equals walking speed; jump
-          // bonus stays in feature text.
+          // Second-Story Work (2024 PHB): Climb Speed equals walking speed; DEX-based
+          // jump distance is described only in the feature text.
           { type: 'speed', mode: 'climb', value: 'walk-equivalent' },
         ],
       },
-      {
-        classLevel: 9,
-        grants: [
-          { type: 'skill-expertise', skill: 'stealth' },
-          { type: 'feature', feature: { id: 'thief-supreme-sneak' } },
-        ],
-      },
+      // Supreme Sneak (SRD 5.2.1): a Stealth Attack Cunning Strike option. The 2014 Stealth
+      // Expertise is gone in 2024.
+      { classLevel: 9, grants: [{ type: 'feature', feature: { id: 'thief-supreme-sneak' } }] },
+      { classLevel: 13, grants: [{ type: 'feature', feature: { id: 'thief-use-magic-device' } }] },
+      { classLevel: 17, grants: [{ type: 'feature', feature: { id: 'thief-thiefs-reflexes' } }] },
     ],
   },
   assassin: {
@@ -1467,10 +1465,13 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       },
       {
         classLevel: 9,
-        grants: [
-          { type: 'skill-expertise', skill: 'deception' },
-          { type: 'feature', feature: { id: 'assassin-infiltration-expertise' } },
-        ],
+        grants: [{ type: 'feature', feature: { id: 'assassin-infiltration-expertise' } }],
+      },
+      { classLevel: 13, grants: [{ type: 'feature', feature: { id: 'assassin-envenom-weapons' } }] },
+      {
+        classLevel: 17,
+        // Death Strike: CON save DC 8 + DEX modifier + Proficiency Bonus.
+        grants: [{ type: 'feature', feature: { id: 'assassin-death-strike', saveDC: { dcAbility: 'dex' } } }],
       },
     ],
   },
@@ -1484,6 +1485,14 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
         ],
       },
       { classLevel: 9, grants: [{ type: 'feature', feature: { id: 'arcanetrickster-magical-ambush' } }] },
+      { classLevel: 13, grants: [{ type: 'feature', feature: { id: 'arcanetrickster-versatile-trickster' } }] },
+      {
+        classLevel: 17,
+        grants: [
+          { type: 'feature', feature: { id: 'arcanetrickster-spell-thief', saveDC: { dcAbility: 'int' } } },
+          { type: 'resource-pool', poolId: 'spell-thief', max: { mode: 'fixed', value: 1 }, regen: 'long-rest' },
+        ],
+      },
     ],
   },
   soulknife: {
@@ -1530,6 +1539,23 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
         grants: [
           // Umbrella feature for Soul Blades options (Homing Strikes, Psychic Teleportation).
           { type: 'feature', feature: { id: 'soulknife-soul-blades' } },
+        ],
+      },
+      {
+        classLevel: 13,
+        grants: [
+          // Psychic Veil: once per Long Rest free, or by expending a Psionic Energy die.
+          { type: 'feature', feature: { id: 'soulknife-psychic-veil' } },
+          { type: 'resource-pool', poolId: 'psychic-veil', max: { mode: 'fixed', value: 1 }, regen: 'long-rest' },
+        ],
+      },
+      {
+        classLevel: 17,
+        grants: [
+          // Rend Mind: WIS save DC 8 + DEX modifier + Proficiency Bonus; once per Long Rest free,
+          // or by expending 3 Psionic Energy dice.
+          { type: 'feature', feature: { id: 'soulknife-rend-mind', saveDC: { dcAbility: 'dex' } } },
+          { type: 'resource-pool', poolId: 'rend-mind', max: { mode: 'fixed', value: 1 }, regen: 'long-rest' },
         ],
       },
     ] satisfies readonly SubclassFeature[],
