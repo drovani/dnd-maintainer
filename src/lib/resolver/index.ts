@@ -9,7 +9,7 @@ import type { GrantBundle, SourceTag } from '@/types/sources';
 import { createChoiceKey, parseChoiceKey } from '@/types/choices';
 import type { ChoiceKey, ChoiceDecision } from '@/types/choices';
 import type { ResolvedCharacter, PendingChoice, ResolvedSkill } from '@/types/resolved';
-import type { HitDie, ExpertiseChoiceGrant } from '@/types/grants';
+import type { HitDie, ExpertiseChoiceGrant, DamageTypeId } from '@/types/grants';
 import { mapNonEmpty } from '@/lib/non-empty';
 import type { WeaponMasteryId } from '@/types/items';
 import { collectGrantsByType, getClassLevel } from '@/lib/resolver/helpers';
@@ -42,6 +42,19 @@ export interface ResolverInput {
   readonly persistedItems?: readonly PersistedItem[];
   readonly useDBInventory?: boolean;
   readonly expandedFeats?: ReadonlySet<FeatId>;
+}
+
+/** One entry per damage type, with every granting source (e.g. Tiefling and Nature's Ward fire). */
+function mergeResistances(
+  tags: readonly { readonly grant: { readonly damageType: DamageTypeId }; readonly source: SourceTag }[]
+): ResolvedCharacter['resistances'] {
+  const byType = new Map<DamageTypeId, SourceTag[]>();
+  for (const { grant, source } of tags) {
+    const sources = byType.get(grant.damageType);
+    if (sources) sources.push(source);
+    else byType.set(grant.damageType, [source]);
+  }
+  return [...byType].map(([value, sources]) => ({ value, sources }));
 }
 
 function isValidExpertiseSkillPick(
@@ -483,10 +496,7 @@ export function resolveCharacter(input: ResolverInput): ResolvedCharacter {
     toolProficiencies: proficiencies.tool,
     languages: proficiencies.language,
     features,
-    resistances: collectGrantsByType(bundles, 'resistance').map(({ grant, source }) => ({
-      value: grant.damageType,
-      sources: [source],
-    })),
+    resistances: mergeResistances(collectGrantsByType(bundles, 'resistance')),
     immunities: [],
     spellcasting,
     equipment: equipmentResult.items,
