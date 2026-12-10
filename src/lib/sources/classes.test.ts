@@ -1313,6 +1313,15 @@ describe('2024 ASI and Epic Boon levels (all classes)', () => {
 // Barbarian, Bard and Cleric are corrected under their own issues (#305, #308, #310).
 describe('base-class feature levels match the SRD 5.2.1 class tables', () => {
   const SRD_FEATURE_LEVELS: Partial<Record<ClassId, Readonly<Record<string, number>>>> = {
+    cleric: {
+      'cleric-channel-divinity': 2,
+      'cleric-divine-spark': 2,
+      'cleric-turn-undead': 2,
+      'cleric-sear-undead': 5,
+      'cleric-divine-intervention': 10,
+      'cleric-improved-blessed-strikes': 14,
+      'cleric-greater-divine-intervention': 20,
+    },
     bard: {
       'bard-bardic-inspiration': 1,
       'bard-jack-of-all-trades': 2,
@@ -1446,5 +1455,48 @@ describe('base-class feature levels match the SRD 5.2.1 class tables', () => {
     });
     // Every SRD feature is present at its level, and nothing extra hides in the base class.
     expect(actual).toEqual(expected);
+  });
+});
+
+describe('Cleric Channel Divinity and starting equipment (SRD 5.2.1)', () => {
+  const source = getClassSource('cleric');
+
+  it('Channel Divinity is a pool of 2, 3 at L6, 4 at L18, regaining one on a Short Rest', () => {
+    expect(source?.levels[1].grants).toContainEqual({
+      type: 'resource-pool',
+      poolId: 'channel-divinity',
+      max: {
+        mode: 'level-steps',
+        classId: 'cleric',
+        steps: [
+          { minLevel: 2, value: 2 },
+          { minLevel: 6, value: 3 },
+          { minLevel: 18, value: 4 },
+        ],
+      },
+      regen: { mode: 'compound', shortRestAmount: 1 },
+    });
+  });
+
+  it.each([
+    [4, 2],
+    [10, 3],
+  ])('level %i adds one cantrip (spell-choice index %i)', (level, index) => {
+    expect(source?.levels[level - 1].grants).toContainEqual({
+      type: 'spell-choice',
+      key: createChoiceKey('spell-choice', 'class', 'cleric', index),
+      count: 1,
+      spellList: 'cleric',
+      spellLevel: 0,
+    });
+  });
+
+  it('level 1 offers the Cleric starting loadout', () => {
+    expect(source?.levels[0].grants).toContainEqual({
+      type: 'bundle-choice',
+      key: createChoiceKey('bundle-choice', 'class', 'cleric', 0),
+      category: 'loadout',
+      bundleIds: ['cleric-loadout'],
+    });
   });
 });

@@ -495,7 +495,14 @@ export function resolveCharacter(input: ResolverInput): ResolvedCharacter {
     bardicInspiration,
     pendingChoices,
     weaponMasteries,
-    resourcePools: resolveResourcePools(bundles),
+    resourcePools: resolveResourcePools(bundles, {
+      str: abilities.str.modifier,
+      dex: abilities.dex.modifier,
+      con: abilities.con.modifier,
+      int: abilities.int.modifier,
+      wis: abilities.wis.modifier,
+      cha: abilities.cha.modifier,
+    }),
   };
 }
 

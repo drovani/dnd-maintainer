@@ -257,3 +257,30 @@ describe('Bard starting equipment (SRD 5.2.1 Option A)', () => {
     expect([qty.costume, qty['oil-flasks-2'] * 2, qty['rations-1']]).toEqual([3, 8, 9]);
   });
 });
+
+describe('Cleric starting equipment (SRD 5.2.1 Option A)', () => {
+  it('cleric-loadout holds Chain Shirt, Shield, Mace, Holy Symbol and a Priest’s Pack', () => {
+    expect(requireBundleDef('cleric-loadout').contents.map((c) => c.itemId)).toEqual([
+      'chain-shirt',
+      'shield',
+      'mace',
+      'holy-symbol',
+      'priests-pack',
+    ]);
+  });
+
+  it('the Priest’s Pack resolves to its SRD contents and every item exists', () => {
+    const { contents } = resolveBundleRef('priests-pack');
+    expect(contents.map((c) => c.itemId)).toEqual([
+      'backpack',
+      'blanket',
+      'holy-water',
+      'lamp',
+      'rations-1',
+      'robe',
+      'tinderbox',
+    ]);
+    for (const c of contents) expect(getItemDef(c.itemId)).toBeDefined();
+    expect(contents.find((c) => c.itemId === 'rations-1')?.quantity).toBe(7);
+  });
+});
