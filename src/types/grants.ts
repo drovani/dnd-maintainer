@@ -371,6 +371,8 @@ export interface SpellChoiceGrant {
   readonly count: number;
   readonly spellList: ClassId;
   readonly spellLevel: SpellDef['level'];
+  /** The picked spells are always prepared (e.g. Magic Initiate's level 1 spell). Defaults to false. */
+  readonly alwaysPrepared?: boolean;
 }
 
 export type Grant =

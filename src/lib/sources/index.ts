@@ -346,7 +346,19 @@ export function collectBundles(build: CharacterBuild): CollectBundlesResult {
     }
   }
 
-  for (const { grant } of allFeatChoiceGrants) {
+  // Expand in the order the feats were acquired (species first, then levels in the order they
+  // were taken), not in bundle order, which groups levels by class. The first copy of a
+  // repeatable feat keeps the plain keys, so this order decides which copy that is, and it
+  // must agree with the level-up dialog, which treats the newest pick as the later copy.
+  const acquiredAt = (source: SourceTag): number => {
+    if (source.origin !== 'class' && source.origin !== 'subclass') return -1;
+    const classId = source.origin === 'class' ? source.id : source.classId;
+    const position = build.levels.findIndex((l) => l.classId === classId && l.classLevel === source.level);
+    return position === -1 ? Number.MAX_SAFE_INTEGER : position;
+  };
+  const orderedFeatChoiceGrants = [...allFeatChoiceGrants].sort((a, b) => acquiredAt(a.source) - acquiredAt(b.source));
+
+  for (const { grant } of orderedFeatChoiceGrants) {
     const decision = build.choices[grant.key];
     if (decision?.type === 'feat-choice') {
       const featSource = getFeatSource(decision.featId);
@@ -453,7 +465,7 @@ export function collectBundles(build: CharacterBuild): CollectBundlesResult {
         }
         bundles.push({
           source,
-          grants: [{ type: 'spell', spellId, alwaysPrepared: false }],
+          grants: [{ type: 'spell', spellId, alwaysPrepared: grant.alwaysPrepared ?? false }],
         });
       }
     }

@@ -3,11 +3,14 @@ import { Label } from '@/components/ui/label';
 import { useCharacterContext } from '@/hooks/useCharacterContext';
 import { useGameData } from '@/hooks/useGameData';
 import { type FeatId, type SpeciesId } from '@/lib/dnd-helpers';
-import { FEAT_SOURCES } from '@/lib/sources';
+import { FEAT_SOURCES, getFeatSource } from '@/lib/sources';
+import { liveDecisions } from '@/lib/sources/live-decisions';
+import { mapNonEmpty } from '@/lib/non-empty';
 import { collectGrantsByType } from '@/lib/resolver/helpers';
 import { getChoiceSourceName } from '@/lib/character-builder/choice-source-name';
 import { deriveOriginFeatInfo } from '@/lib/character-builder/origin-feat-info';
 import type { PendingChoice } from '@/types/resolved';
+import type { SourceTag } from '@/types/sources';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
@@ -15,13 +18,18 @@ import { ChoicePicker } from './ChoicePicker';
 import { LineagePicker } from './LineagePicker';
 import { SPECIES_SOURCES } from '@/lib/sources/species';
 
+/** True for grants that come from an origin feat (Magic Initiate, Skilled…), not a level-up feat. */
+function isOriginFeatSource(source: SourceTag): boolean {
+  return source.origin === 'feat' && getFeatSource(source.id)?.category === 'origin';
+}
+
 export function OriginStep() {
   const { t } = useTranslation('gamedata');
   const { t: tc } = useTranslation('common');
   const { campaignSlug } = useParams<{ campaignSlug: string }>();
   const gameData = useGameData(campaignSlug);
   const context = useCharacterContext();
-  const { character, bundles, build, resolved } = context;
+  const { character, bundles, build } = context;
 
   const background = character.background ?? '';
   const species = character.species as SpeciesId | undefined;
@@ -35,16 +43,23 @@ export function OriginStep() {
   // returning { id, namespace } where namespace drives the i18n key prefix.
   const originFeatInfo = deriveOriginFeatInfo(backgroundGrants);
 
-  // Pending feat-origin feature-choices (e.g. magic-initiate class picker, elemental-adept, resilient).
-  // NOTE: the general-feat ENTRY POINT (a UI to select feats at ASI level) is OUT OF SCOPE for #178.
-  // This only renders a picker when such a choice is already pending in the resolved state — e.g.
-  // when magic-initiate is in build.feats and the user must still pick a spellcasting class.
+  // Decisions whose choice is still offered — stale picks from a switched-away Magic Initiate
+  // list or background must not block the same spell in another picker.
+  const decisions = useMemo(() => liveDecisions(build?.choices ?? {}, bundles), [build, bundles]);
+
+  // Feature-choices of origin feats (e.g. the Magic Initiate spell list). Collected from the
+  // bundles rather than resolved.pendingChoices so the picker stays on screen after a pick and
+  // the list can be changed. Feats taken at level-up are handled by the level-up dialog.
   const featFeatureChoices = useMemo<readonly Extract<PendingChoice, { type: 'feature-choice' }>[]>(() => {
-    return (resolved?.pendingChoices ?? []).filter(
-      (c): c is Extract<PendingChoice, { type: 'feature-choice' }> =>
-        c.type === 'feature-choice' && c.source.origin === 'feat'
-    );
-  }, [resolved]);
+    return collectGrantsByType(bundles, 'feature-choice')
+      .filter(({ source }) => isOriginFeatSource(source))
+      .map(({ grant, source }) => ({
+        type: 'feature-choice' as const,
+        choiceKey: grant.key,
+        source,
+        options: mapNonEmpty(grant.options, (o) => ({ optionId: o.optionId, featureId: o.featureId })),
+      }));
+  }, [bundles]);
 
   // Species-origin feat-choices (e.g. Human Versatile origin feat picker). Collected from the
   // grant bundles rather than resolved.pendingChoices so the picker STAYS rendered after a feat
@@ -67,7 +82,7 @@ export function OriginStep() {
   // stays on screen after it's filled and the picks can be changed.
   const originSpellChoices = useMemo<readonly Extract<PendingChoice, { type: 'spell-choice' }>[]>(() => {
     return collectGrantsByType(bundles, 'spell-choice')
-      .filter(({ source }) => source.origin === 'background' || source.origin === 'feat')
+      .filter(({ source }) => source.origin === 'background' || isOriginFeatSource(source))
       .map(({ grant, source }) => ({
         type: 'spell-choice' as const,
         choiceKey: grant.key,
@@ -181,10 +196,7 @@ export function OriginStep() {
       {/* Tool proficiency choices are owned by the Proficiencies (Details) step to avoid
           duplicating the picker in two places — see ProficienciesStep. */}
 
-      {/* Feat-origin feature-choices (e.g. magic-initiate spellcasting class, elemental-adept element).
-          Renders only when such a choice is pending — i.e. the feat is in build.feats but the user
-          has not yet picked an option. The general-feat ENTRY POINT (selecting feats at ASI level)
-          is OUT OF SCOPE for #178 and is not rendered here. */}
+      {/* Origin-feat feature-choices (e.g. the Magic Initiate spell list) */}
       {featFeatureChoices.length > 0 && (
         <div className="space-y-4">
           {featFeatureChoices.map((choice) => (
@@ -199,6 +211,7 @@ export function OriginStep() {
                 currentDecision={build?.choices[choice.choiceKey]}
                 onDecide={(choiceKey, decision) => context.makeChoice(choiceKey, decision)}
                 onClear={(choiceKey) => context.clearChoice(choiceKey)}
+                allDecisions={decisions}
               />
             </div>
           ))}
@@ -220,7 +233,7 @@ export function OriginStep() {
                 currentDecision={build?.choices[choice.choiceKey]}
                 onDecide={(choiceKey, decision) => context.makeChoice(choiceKey, decision)}
                 onClear={(choiceKey) => context.clearChoice(choiceKey)}
-                allDecisions={build?.choices}
+                allDecisions={decisions}
               />
             </div>
           ))}

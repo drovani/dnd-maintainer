@@ -101,6 +101,7 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
     id: 'skilled',
     category: 'origin',
     prerequisites: [],
+    repeatable: true,
     grants: [
       {
         type: 'proficiency-choice',
@@ -640,7 +641,6 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
     id: 'resilient',
     category: 'general',
     prerequisites: [{ type: 'level-minimum', level: 4 }],
-    repeatable: true,
     grants: [
       {
         type: 'feature-choice',

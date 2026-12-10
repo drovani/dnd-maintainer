@@ -111,26 +111,27 @@ describe('LevelUpDialog feat sub-choices', () => {
   });
 
   it('a second copy of a repeatable feat gets its own choice keys', () => {
-    const onConfirm = renderBardLevel4(vi.fn(), new Set<FeatId>(['resilient']));
-    fireEvent.click(document.getElementById('choice-feat-feat-choice:class:bard:0-resilient')!);
+    const onConfirm = renderBardLevel4(vi.fn(), new Set<FeatId>(['elemental-adept']));
+    fireEvent.click(document.getElementById('choice-feat-feat-choice:class:bard:0-elemental-adept')!);
     expect(confirmButton()).toBeDisabled();
 
-    fireEvent.click(document.getElementById('choice-feature-feature-choice:feat:resilient@bard-0:0-dexterity')!);
+    fireEvent.click(checkbox('choice-ability-ability-choice:feat:elemental-adept@bard-0:0-cha'));
+    fireEvent.click(document.getElementById('choice-feature-feature-choice:feat:elemental-adept@bard-0:0-cold')!);
     expect(confirmButton()).not.toBeDisabled();
 
     fireEvent.click(confirmButton());
     const decisions = onConfirm.mock.calls[0][1] as ReadonlyMap<ChoiceKey, ChoiceDecision>;
-    expect(decisions.get('feature-choice:feat:resilient@bard-0:0' as ChoiceKey)).toEqual({
+    expect(decisions.get('feature-choice:feat:elemental-adept@bard-0:0' as ChoiceKey)).toEqual({
       type: 'feature-choice',
-      optionId: 'dexterity',
+      optionId: 'cold',
     });
-    expect(decisions.has('feature-choice:feat:resilient:0' as ChoiceKey)).toBe(false);
+    expect(decisions.has('feature-choice:feat:elemental-adept:0' as ChoiceKey)).toBe(false);
   });
 
   it('a non-repeatable feat the character already has cannot be picked again', () => {
-    renderBardLevel4(vi.fn(), new Set<FeatId>(['durable', 'resilient']));
+    renderBardLevel4(vi.fn(), new Set<FeatId>(['durable', 'elemental-adept']));
     expect(document.getElementById('choice-feat-feat-choice:class:bard:0-durable')).toBeDisabled();
-    expect(document.getElementById('choice-feat-feat-choice:class:bard:0-resilient')).not.toBeDisabled();
+    expect(document.getElementById('choice-feat-feat-choice:class:bard:0-elemental-adept')).not.toBeDisabled();
     expect(document.getElementById('choice-feat-feat-choice:class:bard:0-actor')).not.toBeDisabled();
   });
 });

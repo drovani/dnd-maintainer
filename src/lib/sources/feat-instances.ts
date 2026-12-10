@@ -8,8 +8,9 @@ import { createChoiceKey, parseChoiceKey, type ChoiceKey } from '@/types/choices
  *
  * The first copy of a feat keeps the plain keys (`feature-choice:feat:resilient:0`), so data saved
  * before repeat support keeps working. Each later copy is keyed by the feat-choice that acquired it,
- * e.g. `feature-choice:feat:resilient@fighter-1:0`. Tying the suffix to the acquiring choice (not
- * to a running count) keeps a copy's decisions attached to it when other copies come or go.
+ * e.g. `feature-choice:feat:magic-initiate@human-0:0`. Copies are ordered by when they were
+ * acquired (see collectBundles); tying the suffix to the acquiring choice rather than a running
+ * count keeps a later copy's decisions attached to it when other later copies come or go.
  */
 const INSTANCE_SEPARATOR = '@';
 
@@ -40,11 +41,11 @@ export function rekeyFeatGrants(grants: readonly Grant[], featId: FeatId, instan
   return grants.map((grant): Grant => {
     if (!('key' in grant)) return grant;
     if (grant.type === 'feature-choice') {
-      const [first, ...rest] = grant.options.map((option) => ({
+      const options = grant.options.map((option) => ({
         ...option,
         grants: rekeyFeatGrants(option.grants, featId, instanceId),
-      }));
-      return { ...grant, key: rekey(grant.key, featId, instanceId), options: [first, ...rest] };
+      })) as unknown as typeof grant.options; // same length as the non-empty source tuple
+      return { ...grant, key: rekey(grant.key, featId, instanceId), options };
     }
     return { ...grant, key: rekey(grant.key, featId, instanceId) } as Grant;
   });

@@ -678,7 +678,7 @@ describe('feat-origin feature-choice pipeline (build.feats: magic-initiate)', ()
       expandedFeats,
     });
     expect(result.spellcasting?.cantrips).toEqual(['guidance', 'sacred-flame']);
-    expect(result.spellcasting?.knownSpells).toEqual([{ spellId: 'bless', spellLevel: 1 }]);
+    expect(result.spellcasting?.alwaysPreparedSpells).toEqual(['bless']);
     expect(result.pendingChoices.filter((c) => String(c.choiceKey).includes('magic-initiate'))).toEqual([]);
   });
 
@@ -1421,21 +1421,21 @@ describe('repeatable feats taken more than once', () => {
   }));
   const firstPick = createChoiceKey('feat-choice', 'class', 'fighter', 0);
   const secondPick = createChoiceKey('feat-choice', 'class', 'fighter', 1);
-  const firstOption = createChoiceKey('feature-choice', 'feat', 'resilient', 0);
-  const secondOption = createChoiceKey('feature-choice', 'feat', 'resilient@fighter-1', 0);
+  const firstOption = createChoiceKey('feature-choice', 'feat', 'elemental-adept', 0);
+  const secondOption = createChoiceKey('feature-choice', 'feat', 'elemental-adept@fighter-1', 0);
 
   const build: CharacterBuild = {
     ...humanFighterL1Build,
     levels: fighterLevels,
     choices: {
-      [firstPick]: { type: 'feat-choice' as const, featId: 'resilient' as FeatId },
-      [secondPick]: { type: 'feat-choice' as const, featId: 'resilient' as FeatId },
-      [firstOption]: { type: 'feature-choice' as const, optionId: 'wisdom' },
-      [secondOption]: { type: 'feature-choice' as const, optionId: 'dexterity' },
+      [firstPick]: { type: 'feat-choice' as const, featId: 'elemental-adept' as FeatId },
+      [secondPick]: { type: 'feat-choice' as const, featId: 'elemental-adept' as FeatId },
+      [firstOption]: { type: 'feature-choice' as const, optionId: 'fire' },
+      [secondOption]: { type: 'feature-choice' as const, optionId: 'cold' },
     },
   };
 
-  it('each copy reads its own option, so both saving throws are gained', () => {
+  it('each copy reads its own option, so both damage types are gained', () => {
     const { bundles, expandedFeats, warnings } = collectBundles(build);
     expect(warnings).toEqual([]);
     const result = resolveCharacter({
@@ -1446,11 +1446,9 @@ describe('repeatable feats taken more than once', () => {
       levels: build.levels,
       expandedFeats,
     });
-    expect(result.savingThrows.wis.proficient).toBe(true);
-    expect(result.savingThrows.dex.proficient).toBe(true);
     const featureIds = result.features.map((f) => f.feature.id);
-    expect(featureIds).toContain('feat-resilient-wisdom');
-    expect(featureIds).toContain('feat-resilient-dexterity');
+    expect(featureIds).toContain('feat-elemental-adept-fire');
+    expect(featureIds).toContain('feat-elemental-adept-cold');
   });
 
   it("the second copy's option is pending until picked", () => {
@@ -1469,6 +1467,45 @@ describe('repeatable feats taken more than once', () => {
     const pendingKeys = result.pendingChoices.map((c) => c.choiceKey);
     expect(pendingKeys).toContain(secondOption);
     expect(pendingKeys).not.toContain(firstOption);
+  });
+
+  it('copies are ordered by when they were taken, not by class', () => {
+    // Fighter 1, Wizard 1-4 (first Elemental Adept at Wizard 4), Fighter 2-4 (second copy).
+    // Bundle order groups all Fighter levels first; acquisition order must still win.
+    const multiclass: CharacterBuild = {
+      ...humanFighterL1Build,
+      levels: [
+        { classId: 'fighter' as ClassId, classLevel: 1, hpRoll: null },
+        ...[1, 2, 3, 4].map((n) => ({ classId: 'wizard' as ClassId, classLevel: n, hpRoll: null })),
+        ...[2, 3, 4].map((n) => ({ classId: 'fighter' as ClassId, classLevel: n, hpRoll: null })),
+      ],
+      choices: {
+        [createChoiceKey('feat-choice', 'class', 'wizard', 0)]: {
+          type: 'feat-choice' as const,
+          featId: 'elemental-adept' as FeatId,
+        },
+        [firstPick]: { type: 'feat-choice' as const, featId: 'elemental-adept' as FeatId },
+        [firstOption]: { type: 'feature-choice' as const, optionId: 'fire' },
+        [createChoiceKey('feature-choice', 'feat', 'elemental-adept@fighter-0', 0)]: {
+          type: 'feature-choice' as const,
+          optionId: 'cold',
+        },
+      },
+    };
+    const { bundles, expandedFeats, warnings } = collectBundles(multiclass);
+    expect(warnings).toEqual([]);
+    const result = resolveCharacter({
+      baseAbilities: multiclass.baseAbilities,
+      level: multiclass.levels.length,
+      bundles,
+      choices: multiclass.choices,
+      levels: multiclass.levels,
+      expandedFeats,
+    });
+    const featureIds = result.features.map((f) => f.feature.id);
+    expect(featureIds).toContain('feat-elemental-adept-fire');
+    expect(featureIds).toContain('feat-elemental-adept-cold');
+    expect(result.pendingChoices.filter((c) => c.type === 'feature-choice')).toEqual([]);
   });
 
   it('a non-repeatable feat picked twice is only applied once', () => {

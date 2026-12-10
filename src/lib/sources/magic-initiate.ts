@@ -8,7 +8,8 @@ export type MagicInitiateList = 'cleric' | 'druid' | 'wizard';
  * Magic Initiate's spell picks: two cantrips and one level 1 spell from `list`.
  * Used by the feat itself and by the backgrounds that grant it with a fixed list
  * (Acolyte → Cleric, Guide → Druid, Sage → Wizard). `firstIndex` and `firstIndex + 1`
- * are the choice-key indexes for the cantrip and level 1 picks.
+ * are the choice-key indexes for the cantrip and level 1 picks. The level 1 spell is always
+ * prepared.
  */
 export function magicInitiateSpellChoices(
   origin: ChoiceOrigin,
@@ -30,6 +31,7 @@ export function magicInitiateSpellChoices(
       count: 1,
       spellList: list,
       spellLevel: 1,
+      alwaysPrepared: true,
     },
   ];
 }

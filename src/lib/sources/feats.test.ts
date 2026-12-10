@@ -166,8 +166,13 @@ describe('FEAT_SOURCES', () => {
       expect(feat?.repeatable).toBe(true);
     });
 
-    it('resilient is marked repeatable: true', () => {
+    it('resilient is not repeatable (2024 PHB)', () => {
       const feat = FEAT_SOURCES.find((f) => f.id === 'resilient');
+      expect(feat?.repeatable).toBeFalsy();
+    });
+
+    it('skilled is marked repeatable: true', () => {
+      const feat = FEAT_SOURCES.find((f) => f.id === 'skilled');
       expect(feat?.repeatable).toBe(true);
     });
 

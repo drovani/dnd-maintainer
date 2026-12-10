@@ -7,7 +7,7 @@ import { ChoicePicker } from '@/components/character-builder/ChoicePicker';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { RollingNumber } from '@/components/ui/rolling-number';
-import type { ClassId, FeatId, FightingStyleId } from '@/lib/dnd-helpers';
+import type { AbilityKey, ClassId, FeatId, FightingStyleId, SkillId } from '@/lib/dnd-helpers';
 import { featInstanceId, rekeyFeatGrants } from '@/lib/sources/feat-instances';
 import { getGrantsForLevel } from '@/lib/sources/level-grants';
 import { getFeatSource } from '@/lib/sources';
@@ -387,6 +387,21 @@ export function LevelUpDialog({
     return next;
   }, [resolvedSkills, decisions]);
 
+  // Skills the character is already proficient in, so new skill picks aren't wasted on them
+  const proficientSkills = useMemo(() => {
+    const out = new Set<SkillId>();
+    for (const [skillId, skill] of Object.entries(resolvedSkills ?? {})) {
+      if (skill.proficient) out.add(skillId as SkillId);
+    }
+    return out;
+  }, [resolvedSkills]);
+
+  const abilityTotals = useMemo(() => {
+    const out: Partial<Record<AbilityKey, number>> = {};
+    for (const [key, ability] of Object.entries(currentAbilities ?? {})) out[key as AbilityKey] = ability.total;
+    return out;
+  }, [currentAbilities]);
+
   const renderChoice = (choice: PendingChoice) => {
     const currentDecision = decisions.get(choice.choiceKey);
 
@@ -451,6 +466,8 @@ export function LevelUpDialog({
         onDecide={handleDecide}
         onClear={handleClear}
         allDecisions={mergedDecisions}
+        proficientSkills={proficientSkills}
+        abilityTotals={abilityTotals}
       />
     );
   };

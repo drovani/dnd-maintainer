@@ -238,6 +238,9 @@
       "disabledSourceBook": "This option is from a source book not enabled for this campaign.",
       "alreadyGranted": "Already granted by another source",
       "alreadyKnown": "Already known",
+      "alreadyProficient": "Already proficient",
+      "abilityAtMax": "Already 20",
+      "takenByOtherCopy": "Taken by another copy of this feat",
       "duplicatePick": "Also chosen under another pick. Uncheck it and choose a different spell."
     },
     "abilities": {

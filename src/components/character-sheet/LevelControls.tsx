@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { liveDecisions } from '@/lib/sources/live-decisions';
 import { Button } from '@/components/ui/button';
 import { LevelUpDialog } from '@/components/character-sheet/LevelUpDialog';
 import { useCharacterContext } from '@/hooks/useCharacterContext';
@@ -52,15 +53,17 @@ export function LevelControls({ classId }: LevelControlsProps) {
   }, [rows]);
 
   // Merge all decisions from all existing level rows for cross-row dedup (e.g. expertise)
+  // Only decisions whose choice is still offered (see liveDecisions) — a stale pick from a
+  // switched-away option must not block the same pick elsewhere.
   const allDecisions = useMemo((): Readonly<Record<ChoiceKey, ChoiceDecision>> => {
     const merged: Record<ChoiceKey, ChoiceDecision> = {};
     for (const row of rows) {
-      if (row.choices) {
+      if (row.choices && row.deleted_at == null) {
         Object.assign(merged, row.choices);
       }
     }
-    return merged;
-  }, [rows]);
+    return liveDecisions(merged, bundles);
+  }, [rows, bundles]);
 
   // Feats already on the character (background, species, earlier levels)
   const existingFeats = useMemo((): ReadonlySet<FeatId> => {

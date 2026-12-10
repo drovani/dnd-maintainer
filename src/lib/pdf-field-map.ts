@@ -21,11 +21,12 @@
  *     reports any mapped name absent from the template rather than failing silently.
  */
 import type { TFunction } from 'i18next';
+import { liveDecisions } from '@/lib/sources/live-decisions';
 import { baseFeatId } from '@/lib/sources/feat-instances';
 import type { Character } from '@/types/database';
 import type { AbilityKey } from '@/types/database';
 import type { ResolvedCharacter, ResolvedFeature, SpellLevel } from '@/types/resolved';
-import { parseChoiceKey, type ChoiceDecision } from '@/types/choices';
+import { parseChoiceKey, type ChoiceDecision, type ChoiceKey } from '@/types/choices';
 import type { GrantBundle, SourceTag } from '@/types/sources';
 import { getItemNameKey } from '@/lib/sources/items';
 import { getSourceDisplayName } from '@/lib/source-display';
@@ -202,8 +203,9 @@ export function collectFeatSources(
   }
 
   // Gather each feat's own choice decisions (feat-origin choice keys) for granted feats.
+  // Only choices still granted count — a switched-away Magic Initiate list's picks don't.
   const decisions = new Map<string, ChoiceDecision[]>();
-  for (const [key, decision] of Object.entries(choices)) {
+  for (const [key, decision] of Object.entries(liveDecisions(choices as Record<ChoiceKey, ChoiceDecision>, bundles))) {
     let parsed: ReturnType<typeof parseChoiceKey>;
     try {
       parsed = parseChoiceKey(key);
