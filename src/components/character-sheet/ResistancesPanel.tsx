@@ -1,4 +1,5 @@
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
   FIENDISH_RESILIENCE_FEATURE_ID,
   FIENDISH_RESILIENCE_TYPES,
@@ -34,7 +35,7 @@ export function ResistancesPanel({ resolved, character, onUpdate }: ResistancesP
   const allTypes: readonly DamageTypeId[] =
     fiendishType && !buildTypes.includes(fiendishType) ? [...buildTypes, fiendishType] : buildTypes;
 
-  function handlePick(damageType: DamageTypeId): void {
+  function handlePick(damageType: DamageTypeId | null): void {
     onUpdate({ rest_choices: withFiendishResilienceType(character.rest_choices, damageType) });
   }
 
@@ -65,7 +66,9 @@ export function ResistancesPanel({ resolved, character, onUpdate }: ResistancesP
                   key={damageType}
                   type="button"
                   aria-pressed={isActive}
-                  onClick={() => handlePick(damageType)}
+                  onClick={() => {
+                    if (!isActive) handlePick(damageType);
+                  }}
                   className="cursor-pointer"
                 >
                   <Badge variant={isActive ? 'default' : 'outline'} className="pointer-events-none">
@@ -74,6 +77,11 @@ export function ResistancesPanel({ resolved, character, onUpdate }: ResistancesP
                 </button>
               );
             })}
+            {fiendishType && (
+              <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={() => handlePick(null)}>
+                {tc('characterSheet.resistances.clear')}
+              </Button>
+            )}
           </div>
         </div>
       )}

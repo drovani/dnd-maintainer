@@ -17,7 +17,7 @@ const fiendFeature = {
   source: { origin: 'subclass', id: 'fiendpatron' },
 } as unknown as ResolvedCharacter['features'][number];
 
-function makeCharacter(restChoices: Character['rest_choices'] = null): Character {
+function makeCharacter(restChoices: Character['rest_choices'] = {}): Character {
   return { rest_choices: restChoices } as Character;
 }
 
@@ -59,7 +59,7 @@ describe('ResistancesPanel', () => {
     expect(onUpdate).toHaveBeenCalledWith({ rest_choices: { other: 'x', [FIENDISH_RESILIENCE_FEATURE_ID]: 'cold' } });
   });
 
-  it('shows the chosen type as a resistance and clears it when clicked again', () => {
+  it('shows the chosen type as a resistance, keeps it on a re-click, and clears it with Clear', () => {
     const onUpdate = vi.fn();
     render(
       <ResistancesPanel
@@ -74,6 +74,9 @@ describe('ResistancesPanel', () => {
     expect(pressed).toHaveLength(1);
 
     fireEvent.click(pressed[0]);
+    expect(onUpdate).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText('characterSheet.resistances.clear'));
     expect(onUpdate).toHaveBeenCalledWith({ rest_choices: {} });
   });
 

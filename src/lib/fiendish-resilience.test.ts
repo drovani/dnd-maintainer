@@ -30,8 +30,13 @@ describe('Fiendish Resilience rest choice', () => {
     });
   });
 
-  it('clears when the current type is chosen again or null is passed', () => {
-    expect(withFiendishResilienceType({ [FIENDISH_RESILIENCE_FEATURE_ID]: 'cold' }, 'cold')).toEqual({});
+  it('keeps the type when it is chosen again after a rest', () => {
+    expect(withFiendishResilienceType({ [FIENDISH_RESILIENCE_FEATURE_ID]: 'cold' }, 'cold')).toEqual({
+      [FIENDISH_RESILIENCE_FEATURE_ID]: 'cold',
+    });
+  });
+
+  it('clears when null is passed', () => {
     expect(withFiendishResilienceType({ [FIENDISH_RESILIENCE_FEATURE_ID]: 'cold' }, null)).toEqual({});
     expect(withFiendishResilienceType(null, null)).toEqual({});
   });

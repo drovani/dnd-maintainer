@@ -12,21 +12,23 @@ function isFiendishResilienceType(value: unknown): value is DamageTypeId {
 }
 
 /** The damage type currently chosen for Fiendish Resilience, or null when none (or an invalid one) is stored. */
-export function getFiendishResilienceType(character: Pick<Character, 'rest_choices'>): DamageTypeId | null {
+export function getFiendishResilienceType(character: {
+  readonly rest_choices?: Character['rest_choices'] | null;
+}): DamageTypeId | null {
   const value = character.rest_choices?.[FIENDISH_RESILIENCE_FEATURE_ID];
   return isFiendishResilienceType(value) ? value : null;
 }
 
 /**
- * The `rest_choices` value after choosing `damageType` for Fiendish Resilience. Passing the current
- * type (or null) clears the choice. Other features' rest choices are kept.
+ * The `rest_choices` value after choosing `damageType` for Fiendish Resilience, or clearing it with
+ * null. Re-choosing the current type keeps it. Other features' rest choices are kept.
  */
 export function withFiendishResilienceType(
-  restChoices: Character['rest_choices'],
+  restChoices: Character['rest_choices'] | null | undefined,
   damageType: DamageTypeId | null
 ): Readonly<Record<string, string>> {
   const next: Record<string, string> = { ...(restChoices ?? {}) };
-  if (damageType === null || next[FIENDISH_RESILIENCE_FEATURE_ID] === damageType) {
+  if (damageType === null) {
     delete next[FIENDISH_RESILIENCE_FEATURE_ID];
   } else {
     next[FIENDISH_RESILIENCE_FEATURE_ID] = damageType;

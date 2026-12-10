@@ -420,7 +420,8 @@
     },
     "resistances": {
       "none": "None",
-      "fiendishResilienceHint": "Choose a damage type other than Force when you finish a Short or Long Rest. You keep that Resistance until you choose another. Click the chosen type again to clear it."
+      "fiendishResilienceHint": "Choose a damage type other than Force when you finish a Short or Long Rest. You keep that Resistance until you choose another.",
+      "clear": "Clear"
     },
     "hitDice": {
       "dieLabel": "d{{die}} × {{count}}",
