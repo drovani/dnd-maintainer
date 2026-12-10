@@ -2714,7 +2714,7 @@ describe('getSubclassSource — Fiend Patron', () => {
     );
   });
 
-  it('fiendpatron level 6 grants dark-ones-own-luck feature + its PB pool (short/long-rest regen)', () => {
+  it('fiendpatron level 6 grants dark-ones-own-luck feature + its CHA-modifier pool (long-rest regen)', () => {
     const source = getSubclassSource('fiendpatron');
     const level6 = source?.features.find((f) => f.classLevel === 6);
     expect(level6).toBeDefined();
@@ -2728,8 +2728,8 @@ describe('getSubclassSource — Fiend Patron', () => {
         expect.objectContaining({
           type: 'resource-pool',
           poolId: 'dark-ones-own-luck',
-          max: { mode: 'proficiency-bonus', classId: 'warlock' },
-          regen: 'short-rest',
+          max: { mode: 'ability-modifier', classId: 'warlock', ability: 'cha', minimum: 1 },
+          regen: 'long-rest',
         }),
       ])
     );
@@ -2779,7 +2779,7 @@ describe('getSubclassSource — Fiend Patron', () => {
     expect(level14?.grants).toHaveLength(1);
     expect(level14?.grants[0]).toMatchObject({
       type: 'feature',
-      feature: { id: 'fiendpatron-hurl-through-hell' },
+      feature: { id: 'fiendpatron-hurl-through-hell', saveDC: { dcAbility: 'cha' } },
     });
   });
 });
