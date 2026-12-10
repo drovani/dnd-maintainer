@@ -915,6 +915,17 @@ describe('resolveSpellcasting — Magic Initiate spellcasting ability (featCasti
     ]);
   });
 
+  it('lists two copies of the feat with the same ability once, and different abilities separately', () => {
+    const wisCopy: GrantBundle = {
+      source: { origin: 'feat', id: 'magic-initiate' },
+      grants: [{ type: 'spellcasting', ability: 'wis', source: 'feat' }],
+    };
+    const abilitiesOf = (bundles: GrantBundle[]) =>
+      resolveSpellcasting(bundles, makeAbilities(), 2, 1)?.featCasting.map((e) => e.ability);
+    expect(abilitiesOf([miIntBundle, miIntBundle])).toEqual(['int']);
+    expect(abilitiesOf([miIntBundle, wisCopy])).toEqual(['int', 'wis']);
+  });
+
   it('returns an empty featCasting list without feat spellcasting', () => {
     expect(resolveSpellcasting(makeClericBundles(1), makeAbilities(), 2, 1)?.featCasting).toEqual([]);
   });

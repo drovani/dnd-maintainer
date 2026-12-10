@@ -70,9 +70,9 @@ export function SpellcastingPanel({ spellcasting }: { spellcasting: Spellcasting
                 ? t(`feats.${featId}.name`)
                 : entry.origin === 'background' && isBackgroundId(entry.sourceId)
                   ? t(`backgrounds.${entry.sourceId}`)
-                  : entry.sourceId;
+                  : tc('characterSheet.fields.featSpellcastingUnknownSource');
             return (
-              <div key={`${entry.origin}:${entry.sourceId}`} className="text-muted-foreground">
+              <div key={`${entry.origin}:${entry.sourceId}:${entry.ability}`} className="text-muted-foreground">
                 {tc('characterSheet.fields.featSpellcasting', {
                   source,
                   ability: t(`abilities.${entry.ability}`),

@@ -140,8 +140,8 @@ export type SpellLevel = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
  */
 /**
  * Spellcasting from a feat or background rather than a class — today only Magic Initiate, whose
- * spells use the ability chosen with the feat. `sourceId` is the feat (or feat copy) or background
- * that granted it.
+ * spells use the ability chosen with the feat. `sourceId` is the feat id or background that granted
+ * it; copies of a repeated feat share the feat id, so one entry is listed per distinct ability.
  */
 export interface ResolvedFeatSpellcasting {
   readonly origin: 'feat' | 'background';

@@ -545,6 +545,31 @@ describe('buildFieldValues — spellcasting', () => {
     expect(text.spellcastingClass).toBeUndefined();
   });
 
+  it('falls back to Magic Initiate for a character with no class spellcasting', () => {
+    const resolved = makeResolved({
+      spellcasting: {
+        ability: null,
+        spellSaveDC: null,
+        spellAttackBonus: null,
+        cantrips: ['guidance'],
+        cantripsKnown: 2,
+        knownSpells: [],
+        spellsKnown: [],
+        alwaysPreparedSpells: [],
+        slots: [],
+        preparedCount: 0,
+        pactMagic: null,
+        featCasting: [
+          { origin: 'background', sourceId: 'acolyte', ability: 'wis', spellSaveDC: 11, spellAttackBonus: 3 },
+        ],
+      },
+    });
+    const { text } = bfv(resolved, makeCharacter({ class: 'fighter' }));
+    expect(text.spellcastingAbility).toBe('Wisdom');
+    expect(text.spellSaveDc).toBe('11');
+    expect(text.spellAttackBonus).toBe('+3');
+  });
+
   it('omits spell fields entirely for a non-caster', () => {
     const { text } = bfv(makeResolved(), makeCharacter());
     expect(text.spellSaveDc).toBeUndefined();

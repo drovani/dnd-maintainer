@@ -45,10 +45,17 @@ export function resolveSpellcasting(
   }
 
   // Feat/background spellcasting (Magic Initiate): its spells use the ability picked with the feat,
-  // so each grant gets its own DC and attack bonus alongside the main (class) profile.
+  // so each grant gets its own DC and attack bonus alongside the main (class) profile. Copies of the
+  // feat share the plain feat id as their source, so identical entries (same source and ability)
+  // collapse into one.
   const featCasting: ResolvedFeatSpellcasting[] = [];
   for (const { grant, source } of spellcastingGrants) {
     if (grant.source !== 'feat' || (source.origin !== 'feat' && source.origin !== 'background')) continue;
+    if (
+      featCasting.some((e) => e.origin === source.origin && e.sourceId === source.id && e.ability === grant.ability)
+    ) {
+      continue;
+    }
     const mod = abilities[grant.ability].modifier;
     featCasting.push({
       origin: source.origin,

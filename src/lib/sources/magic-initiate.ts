@@ -41,9 +41,10 @@ export const MAGIC_INITIATE_ABILITIES = ['int', 'wis', 'cha'] as const;
 
 /**
  * Magic Initiate's spellcasting ability: Intelligence, Wisdom or Charisma, chosen when the feat is
- * taken. Each option grants a `feat`-sourced spellcasting grant, which the resolver reports in
- * `ResolvedSpellcasting.featCasting` (and uses as the main profile when the character has no class
- * spellcasting). `index` is the feature-choice key index, distinct from the list choice's.
+ * taken. Each option grants a `feat`-sourced spellcasting grant, which the resolver reports only in
+ * `ResolvedSpellcasting.featCasting` (never as the main class profile; the PDF export falls back to
+ * it for a character with no class spellcasting). `index` is the feature-choice key index, distinct
+ * from the list choice's.
  */
 export function magicInitiateAbilityChoice(origin: ChoiceOrigin, id: string, index: number): FeatureChoiceGrant {
   return {
