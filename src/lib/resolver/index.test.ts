@@ -3657,3 +3657,44 @@ describe('ASI / feat either-or pairing needs both grants (#302)', () => {
     expect(result.pendingChoices.map((c) => c.choiceKey)).toContain('feat-choice:class:barbarian:19');
   });
 });
+
+describe('Fiend Warlock Dark One’s Own Luck pool (SRD 5.2.1)', () => {
+  const subclassKey = createChoiceKey('subclass', 'class', 'warlock', 0);
+
+  function resolveFiendL6(cha: number) {
+    const build: CharacterBuild = {
+      speciesId: 'human',
+      backgroundId: null,
+      baseAbilities: { str: 10, dex: 14, con: 12, int: 10, wis: 10, cha },
+      abilityMethod: 'standard-array',
+      levels: Array.from({ length: 6 }, (_, i) => ({
+        classId: 'warlock' as ClassId,
+        classLevel: i + 1,
+        hpRoll: i === 0 ? null : 5,
+      })),
+      choices: {
+        [subclassKey]: { type: 'subclass' as const, subclassId: 'fiendpatron' as SubclassId },
+      } as Readonly<Record<ChoiceKey, ChoiceDecision>>,
+      feats: [],
+      activeItems: [],
+    };
+    const { bundles } = collectBundles(build);
+    return resolveCharacter({
+      baseAbilities: build.baseAbilities,
+      level: 6,
+      bundles,
+      choices: build.choices,
+      levels: build.levels,
+    });
+  }
+
+  it('uses equal the Charisma modifier and recover on a Long Rest', () => {
+    const pool = resolveFiendL6(16).resourcePools.find((p) => p.poolId === 'dark-ones-own-luck');
+    expect(pool).toMatchObject({ max: 3, regen: 'long-rest' });
+  });
+
+  it('has a minimum of one use when the Charisma modifier is zero or negative', () => {
+    const pool = resolveFiendL6(8).resourcePools.find((p) => p.poolId === 'dark-ones-own-luck');
+    expect(pool).toMatchObject({ max: 1 });
+  });
+});

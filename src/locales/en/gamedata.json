@@ -825,11 +825,11 @@
     },
     "fiendpatron-dark-ones-blessing": {
       "name": "Dark One's Blessing",
-      "description": "When you reduce a hostile creature to 0 hit points, you gain Temporary Hit Points equal to your Charisma modifier plus your Warlock level (minimum 1)."
+      "description": "When you reduce an enemy to 0 Hit Points, you gain Temporary Hit Points equal to your Charisma modifier plus your Warlock level (minimum of 1 Temporary Hit Point). You also gain this benefit if someone else reduces an enemy within 10 feet of you to 0 Hit Points."
     },
     "fiendpatron-dark-ones-own-luck": {
       "name": "Dark One's Own Luck",
-      "description": "You can call on your patron to alter fate in your favor. When you make an ability check or a saving throw, you can use this feature to add a d10 to your roll. You can do so after seeing the initial roll but before any of the roll's effects occur. You can use this feature a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest. It also replenishes when you finish a Short Rest."
+      "description": "You can call on your patron to alter fate in your favor. When you make an ability check or a saving throw, you can use this feature to add a d10 to your roll. You can do so after seeing the initial roll but before any of the roll's effects occur. You can use this feature a number of times equal to your Charisma modifier (minimum of once), but you can use it no more than once per roll. You regain all expended uses when you finish a Long Rest."
     },
     "fiendpatron-fiendish-resilience": {
       "name": "Fiendish Resilience",
@@ -837,7 +837,7 @@
     },
     "fiendpatron-hurl-through-hell": {
       "name": "Hurl Through Hell",
-      "description": "When you hit a creature with an attack roll, you can use this feature to instantly transport the target through the Lower Planes. The creature disappears and hurtles through a nightmare landscape. At the end of your next turn, the target returns to the space it previously occupied or the nearest unoccupied space. If the target is not a Fiend, it takes 10d10 Psychic damage as it reels from its horrific experience. Once you use this feature, you can't use it again until you finish a Long Rest."
+      "description": "Once per turn when you hit a creature with an attack roll, you can try to instantly transport the target through the Lower Planes. The target must succeed on a Charisma saving throw against your spell save DC, or it disappears and hurtles through a nightmare landscape. The target takes 8d10 Psychic damage if it isn't a Fiend, and it has the Incapacitated condition until the end of your next turn, when it returns to the space it previously occupied or the nearest unoccupied space. Once you use this feature, you can't use it again until you finish a Long Rest unless you expend a Pact Magic spell slot (no action required) to restore your use of it."
     },
     "greatoldonepatron-awakened-mind": {
       "name": "Awakened Mind",
@@ -2809,7 +2809,7 @@
     },
     "dark-ones-own-luck": {
       "name": "Dark One's Own Luck",
-      "description": "Add a d10 to an ability check or saving throw. Uses equal your Proficiency Bonus; regain all on a Short or Long Rest."
+      "description": "Add a d10 to an ability check or saving throw. Uses equal your Charisma modifier (minimum 1); regain all on a Long Rest."
     },
     "clairvoyant-combatant": {
       "name": "Clairvoyant Combatant",
