@@ -864,6 +864,33 @@ describe('ChoicePicker repeated-feat feature-choice', () => {
     expect(document.getElementById(`choice-feature-${secondCopy.choiceKey}-druid`)).not.toBeDisabled();
     expect(screen.getByText('takenByOtherCopy')).toBeTruthy();
   });
+
+  it('lets a second copy repeat an option when the choice allows it (Magic Initiate ability)', () => {
+    const abilityChoice: PendingChoice & { type: 'feature-choice' } = {
+      type: 'feature-choice',
+      choiceKey: 'feature-choice:feat:magic-initiate@fighter-0:1' as ChoiceKey,
+      source: FEAT_SOURCE,
+      options: [
+        { optionId: 'int', featureId: 'feat-magic-initiate-ability-int' },
+        { optionId: 'wis', featureId: 'feat-magic-initiate-ability-wis' },
+      ],
+      sameOptionOnRepeat: true,
+    };
+    const allDecisions = {
+      ['feature-choice:feat:magic-initiate:1' as ChoiceKey]: { type: 'feature-choice', optionId: 'wis' },
+    } as Record<ChoiceKey, ChoiceDecision>;
+    render(
+      <ChoicePicker
+        choice={abilityChoice}
+        currentDecision={undefined}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        allDecisions={allDecisions}
+      />
+    );
+    expect(document.getElementById(`choice-feature-${abilityChoice.choiceKey}-wis`)).not.toBeDisabled();
+    expect(screen.queryByText('takenByOtherCopy')).toBeNull();
+  });
 });
 
 describe('ChoicePicker ability-choice at the cap', () => {

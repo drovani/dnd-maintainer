@@ -507,7 +507,9 @@ export function ChoicePicker({
 
   if (choice.type === 'feature-choice') {
     const currentOptionId = currentDecision?.type === 'feature-choice' ? currentDecision.optionId : undefined;
-    const takenByOtherCopy = optionsTakenByOtherCopies(choice.choiceKey, allDecisions);
+    const takenByOtherCopy: ReadonlySet<string> = choice.sameOptionOnRepeat
+      ? new Set<string>()
+      : optionsTakenByOtherCopies(choice.choiceKey, allDecisions);
 
     return (
       <div className="space-y-2">

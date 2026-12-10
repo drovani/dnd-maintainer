@@ -1,7 +1,7 @@
 import { createChoiceKey } from '@/types/choices';
 import type { FeatSource } from '@/types/sources';
 import { ARTISAN_TOOL_IDS, MUSICAL_INSTRUMENT_IDS } from '@/lib/sources/tool-groups';
-import { magicInitiateSpellChoices } from '@/lib/sources/magic-initiate';
+import { magicInitiateAbilityChoice, magicInitiateSpellChoices } from '@/lib/sources/magic-initiate';
 
 export const FEAT_SOURCES: readonly FeatSource[] = [
   // Origin feats — no level prerequisite, granted by backgrounds
@@ -49,7 +49,7 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
     prerequisites: [],
     repeatable: true,
     // 2024 PHB: pick the Cleric, Druid or Wizard list, then learn two cantrips and one level 1
-    // spell from it. Each list's picks have their own keys so switching lists can't carry
+    // spell from it, and pick INT, WIS or CHA as the spellcasting ability for them. Each list's picks have their own keys so switching lists can't carry
     // spells over from the other list.
     grants: [
       {
@@ -73,6 +73,8 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
           },
         ],
       },
+      // Spellcasting ability for these spells: Intelligence, Wisdom or Charisma.
+      magicInitiateAbilityChoice('feat', 'magic-initiate', 1),
     ],
   },
   {

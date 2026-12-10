@@ -359,10 +359,25 @@ describe('OriginStep', () => {
 
     render(<OriginStep />);
 
-    // ChoicePicker renders radio inputs for each option (name = choice-feature-<key>)
+    // ChoicePicker renders radio inputs for each option (name = choice-feature-<key>):
+    // three spell lists plus the INT/WIS/CHA spellcasting ability
     const radios = screen.getAllByRole('radio') as HTMLInputElement[];
     const featureRadios = radios.filter((r) => r.name?.startsWith('choice-feature-'));
-    expect(featureRadios.length).toBe(3);
+    expect(featureRadios.length).toBe(6);
+    const abilityKey = createChoiceKey('feature-choice', 'feat', 'magic-initiate', 1);
+    expect(featureRadios.filter((r) => r.name === `choice-feature-${abilityKey}`)).toHaveLength(3);
+  });
+
+  it('renders the Magic Initiate spellcasting-ability choice a background grants (Acolyte)', () => {
+    const acolyte = BACKGROUND_SOURCES.find((b) => b.id === 'acolyte')!;
+    mockCharacter = buildSeedCharacter({ background: 'acolyte' });
+    mockBundles = [{ source: { origin: 'background', id: 'acolyte' }, grants: acolyte.grants }];
+
+    render(<OriginStep />);
+
+    const abilityKey = createChoiceKey('feature-choice', 'background', 'acolyte', 0);
+    const radios = screen.getAllByRole('radio') as HTMLInputElement[];
+    expect(radios.filter((r) => r.name === `choice-feature-${abilityKey}`)).toHaveLength(3);
   });
 
   it('fires makeChoice with the correct choiceKey and decision when a feature radio is changed', () => {

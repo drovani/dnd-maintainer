@@ -461,6 +461,8 @@
       "spellcastingAbility": "Spellcasting Ability",
       "spellSaveDC": "Spell Save DC",
       "spellAttackBonus": "Spell Attack Bonus",
+      "featSpellcasting": "{{source}} spells: {{ability}}, save DC {{dc}}, attack {{attack}}",
+      "featSpellcastingUnknownSource": "Feat",
       "spellLevelLabel": "Level {{level}}",
       "spellLevelUnknown": "Unknown level",
       "chosenOfTarget": "{{chosen}}/{{target}}",

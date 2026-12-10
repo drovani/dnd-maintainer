@@ -260,6 +260,7 @@ export function collectChoiceGrantsFromGrants(
           choiceKey: grant.key,
           source,
           options: mapNonEmpty(grant.options, (o) => ({ optionId: o.optionId, featureId: o.featureId })),
+          ...(grant.sameOptionOnRepeat ? { sameOptionOnRepeat: true } : {}),
         });
         break;
 

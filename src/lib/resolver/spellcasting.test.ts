@@ -883,3 +883,50 @@ describe('resolveSpellcasting', () => {
     });
   });
 });
+
+describe('resolveSpellcasting — Magic Initiate spellcasting ability (featCasting)', () => {
+  const miIntBundle: GrantBundle = {
+    source: { origin: 'feat', id: 'magic-initiate' },
+    grants: [{ type: 'spellcasting', ability: 'int', source: 'feat' }],
+  };
+
+  it('a caster keeps its class profile and lists the feat ability with its own DC and attack', () => {
+    const result = resolveSpellcasting(
+      [...makeClericBundles(1), miIntBundle],
+      makeAbilities({ wis: 16, int: 12 }),
+      2,
+      1
+    );
+    expect(result).toMatchObject({ ability: 'wis', spellSaveDC: 13, spellAttackBonus: 5 });
+    expect(result?.featCasting).toEqual([
+      { origin: 'feat', sourceId: 'magic-initiate', ability: 'int', spellSaveDC: 11, spellAttackBonus: 3 },
+    ]);
+  });
+
+  it('a non-caster gets no main profile from the feat; its DC is only in featCasting', () => {
+    const backgroundMi: GrantBundle = {
+      source: { origin: 'background', id: 'acolyte' },
+      grants: [{ type: 'spellcasting', ability: 'cha', source: 'feat' }],
+    };
+    const result = resolveSpellcasting([backgroundMi], makeAbilities({ cha: 14 }), 2, 1);
+    expect(result).toMatchObject({ ability: null, spellSaveDC: null, spellAttackBonus: null, slots: [] });
+    expect(result?.featCasting).toEqual([
+      { origin: 'background', sourceId: 'acolyte', ability: 'cha', spellSaveDC: 12, spellAttackBonus: 4 },
+    ]);
+  });
+
+  it('lists two copies of the feat with the same ability once, and different abilities separately', () => {
+    const wisCopy: GrantBundle = {
+      source: { origin: 'feat', id: 'magic-initiate' },
+      grants: [{ type: 'spellcasting', ability: 'wis', source: 'feat' }],
+    };
+    const abilitiesOf = (bundles: GrantBundle[]) =>
+      resolveSpellcasting(bundles, makeAbilities(), 2, 1)?.featCasting.map((e) => e.ability);
+    expect(abilitiesOf([miIntBundle, miIntBundle])).toEqual(['int']);
+    expect(abilitiesOf([miIntBundle, wisCopy])).toEqual(['int', 'wis']);
+  });
+
+  it('returns an empty featCasting list without feat spellcasting', () => {
+    expect(resolveSpellcasting(makeClericBundles(1), makeAbilities(), 2, 1)?.featCasting).toEqual([]);
+  });
+});

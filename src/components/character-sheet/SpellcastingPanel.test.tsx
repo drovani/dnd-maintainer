@@ -10,6 +10,9 @@ vi.mock('react-i18next', () => ({
       if (key.endsWith('chosenOfTarget') && opts) {
         return `${opts.chosen}/${opts.target}`;
       }
+      if (key.endsWith('featSpellcasting') && opts) {
+        return `${opts.source}|${opts.ability}|${opts.dc}|${opts.attack}`;
+      }
       const segments = key.split('.');
       return segments[segments.length - 1];
     },
@@ -37,11 +40,33 @@ function makeSpellcasting(overrides: Partial<ResolvedSpellcasting> = {}): Resolv
     slots: [],
     preparedCount: 0,
     pactMagic: null,
+    featCasting: [],
     ...overrides,
   };
 }
 
 describe('SpellcastingPanel', () => {
+  describe('feat spellcasting (Magic Initiate)', () => {
+    it('renders one line per feat/background spellcasting entry with its ability, DC and attack', () => {
+      render(
+        <SpellcastingPanel
+          spellcasting={makeSpellcasting({
+            featCasting: [
+              { origin: 'feat', sourceId: 'magic-initiate', ability: 'int', spellSaveDC: 11, spellAttackBonus: 3 },
+            ],
+          })}
+        />
+      );
+      // t('feats.magic-initiate.name') → 'name'; t('abilities.int') → 'int'
+      expect(screen.getByText('name|int|11|+3')).toBeDefined();
+    });
+
+    it('renders nothing extra without feat spellcasting', () => {
+      render(<SpellcastingPanel spellcasting={makeSpellcasting()} />);
+      expect(screen.queryByTestId('feat-spellcasting')).toBeNull();
+    });
+  });
+
   describe('spellcasting stats header', () => {
     it('renders spellcasting ability when set', () => {
       render(<SpellcastingPanel spellcasting={makeSpellcasting({ ability: 'wis' })} />);

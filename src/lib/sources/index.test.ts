@@ -642,21 +642,27 @@ describe('feat-origin feature-choice pipeline (build.feats: magic-initiate)', ()
     });
     const clericFeatures = result.features.filter((f) => f.feature.id === 'feat-magic-initiate-cleric');
     expect(clericFeatures, 'feat-magic-initiate-cleric should appear exactly once').toHaveLength(1);
-    // The list is chosen, so the list picker is done; the Cleric spell picks are now pending.
+    // The list is chosen, so the list picker is done; the spellcasting ability and the Cleric
+    // spell picks are now pending.
     const pendingMagicInitiate = result.pendingChoices.filter(
       (c) => 'choiceKey' in c && String(c.choiceKey).includes('magic-initiate')
     );
     expect(pendingMagicInitiate.map((c) => c.choiceKey)).toEqual([
+      createChoiceKey('feature-choice', 'feat', 'magic-initiate', 1),
       createChoiceKey('spell-choice', 'feat', 'magic-initiate', 0),
       createChoiceKey('spell-choice', 'feat', 'magic-initiate', 1),
     ]);
   });
 
-  it('with list and spells chosen: the cantrips and level 1 spell reach the sheet and nothing is pending', () => {
+  it('with list, ability and spells chosen: the cantrips and level 1 spell reach the sheet and nothing is pending', () => {
     const build: CharacterBuild = {
       ...buildWithDecision,
       choices: {
         ...buildWithDecision.choices,
+        [createChoiceKey('feature-choice', 'feat', 'magic-initiate', 1)]: {
+          type: 'feature-choice' as const,
+          optionId: 'wis',
+        },
         [createChoiceKey('spell-choice', 'feat', 'magic-initiate', 0)]: {
           type: 'spell-choice' as const,
           spellIds: ['guidance', 'sacred-flame'] as SpellId[],
@@ -682,6 +688,10 @@ describe('feat-origin feature-choice pipeline (build.feats: magic-initiate)', ()
     // The always-prepared pick doesn't count toward a known-spells target
     expect(result.spellcasting?.spellsKnown).toEqual([]);
     expect(result.spellcasting?.cantripsKnown).toBe(2);
+    // The chosen ability gives these spells their own DC and attack bonus
+    expect(result.spellcasting?.featCasting).toEqual([
+      expect.objectContaining({ origin: 'feat', sourceId: 'magic-initiate', ability: 'wis' }),
+    ]);
     expect(result.pendingChoices.filter((c) => String(c.choiceKey).includes('magic-initiate'))).toEqual([]);
   });
 
@@ -858,7 +868,11 @@ describe('Human feat-choice (Versatile) pipeline', () => {
     const featureChoicePending = result.pendingChoices.filter(
       (c) => c.type === 'feature-choice' && c.source.origin === 'feat'
     );
-    expect(featureChoicePending).toHaveLength(1);
+    // The spell list and the spellcasting ability
+    expect(featureChoicePending.map((c) => c.choiceKey)).toEqual([
+      createChoiceKey('feature-choice', 'feat', 'magic-initiate', 0),
+      createChoiceKey('feature-choice', 'feat', 'magic-initiate', 1),
+    ]);
   });
 
   it('(f) feat-choice→skill END-TO-END: Human + Versatile=skilled + 3 skills decided → skill proficiencies with source.origin feat', () => {
@@ -902,6 +916,10 @@ describe('Human feat-choice (Versatile) pipeline', () => {
       choices: {
         [featChoiceKey]: { type: 'feat-choice' as const, featId: 'magic-initiate' as FeatId },
         [magicInitiateFeatureChoiceKey]: { type: 'feature-choice' as const, optionId: 'cleric' },
+        [createChoiceKey('feature-choice', 'feat', 'magic-initiate', 1)]: {
+          type: 'feature-choice' as const,
+          optionId: 'cha',
+        },
       },
     };
     const { bundles, expandedFeats } = collectBundles(buildWithMagicInitiateDecided);
