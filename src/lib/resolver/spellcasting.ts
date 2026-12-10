@@ -1,6 +1,6 @@
 import type { GrantBundle } from '@/types/sources';
 import type { AbilityKey, ClassId } from '@/lib/dnd-helpers';
-import type { ResolvedAbility, ResolvedSpellcasting, SpellLevel } from '@/types/resolved';
+import type { ResolvedAbility, ResolvedFeatSpellcasting, ResolvedSpellcasting, SpellLevel } from '@/types/resolved';
 import { getPactMagicSlots, getPreparedSpellCount, getSpellSlots } from '@/lib/dnd-helpers';
 import { collectGrantsByType } from '@/lib/resolver/helpers';
 import { getSpellDef } from '@/lib/sources/spells';
@@ -32,13 +32,31 @@ export function resolveSpellcasting(
   let classId: ClassId | null = null;
   let abilityMod = 0;
 
-  if (spellcastingGrants.length > 0) {
-    const primary = spellcastingGrants.find((g) => g.grant.source === 'class') ?? spellcastingGrants[0];
+  // Feat spellcasting (Magic Initiate) is reported separately in `featCasting` below, so it never
+  // becomes the main profile.
+  const profileGrants = spellcastingGrants.filter((g) => g.grant.source !== 'feat');
+  if (profileGrants.length > 0) {
+    const primary = profileGrants.find((g) => g.grant.source === 'class') ?? profileGrants[0];
     ability = primary.grant.ability;
     abilityMod = abilities[ability].modifier;
     spellSaveDC = 8 + proficiencyBonus + abilityMod;
     spellAttackBonus = proficiencyBonus + abilityMod;
     classId = primary.source.origin === 'class' ? primary.source.id : null;
+  }
+
+  // Feat/background spellcasting (Magic Initiate): its spells use the ability picked with the feat,
+  // so each grant gets its own DC and attack bonus alongside the main (class) profile.
+  const featCasting: ResolvedFeatSpellcasting[] = [];
+  for (const { grant, source } of spellcastingGrants) {
+    if (grant.source !== 'feat' || (source.origin !== 'feat' && source.origin !== 'background')) continue;
+    const mod = abilities[grant.ability].modifier;
+    featCasting.push({
+      origin: source.origin,
+      sourceId: source.id,
+      ability: grant.ability,
+      spellSaveDC: 8 + proficiencyBonus + mod,
+      spellAttackBonus: proficiencyBonus + mod,
+    });
   }
 
   const cantrips: string[] = [];
@@ -100,5 +118,6 @@ export function resolveSpellcasting(
     slots,
     preparedCount,
     pactMagic,
+    featCasting,
   };
 }

@@ -54,17 +54,19 @@ export function OriginStep() {
   // list or background must not block the same spell in another picker.
   const decisions = useMemo(() => liveDecisions(build?.choices ?? {}, bundles), [build, bundles]);
 
-  // Feature-choices of origin feats (e.g. the Magic Initiate spell list). Collected from the
-  // bundles rather than resolved.pendingChoices so the picker stays on screen after a pick and
-  // the list can be changed. Feats taken at level-up are handled by the level-up dialog.
+  // Feature-choices of origin feats and backgrounds (e.g. the Magic Initiate spell list and
+  // spellcasting ability). Collected from the bundles rather than resolved.pendingChoices so the
+  // picker stays on screen after a pick and can be changed. Feats taken at level-up are handled
+  // by the level-up dialog.
   const featFeatureChoices = useMemo<readonly Extract<PendingChoice, { type: 'feature-choice' }>[]>(() => {
     return collectGrantsByType(bundles, 'feature-choice')
-      .filter(({ source }) => isOriginFeatSource(source))
+      .filter(({ source }) => source.origin === 'background' || isOriginFeatSource(source))
       .map(({ grant, source }) => ({
         type: 'feature-choice' as const,
         choiceKey: grant.key,
         source,
         options: mapNonEmpty(grant.options, (o) => ({ optionId: o.optionId, featureId: o.featureId })),
+        ...(grant.sameOptionOnRepeat ? { sameOptionOnRepeat: true } : {}),
       }));
   }, [bundles]);
 
@@ -215,7 +217,7 @@ export function OriginStep() {
       {/* Tool proficiency choices are owned by the Proficiencies (Details) step to avoid
           duplicating the picker in two places — see ProficienciesStep. */}
 
-      {/* Origin-feat feature-choices (e.g. the Magic Initiate spell list) */}
+      {/* Origin-feat and background feature-choices (e.g. the Magic Initiate spell list and ability) */}
       {featFeatureChoices.length > 0 && (
         <div className="space-y-4">
           {featFeatureChoices.map((choice) => (

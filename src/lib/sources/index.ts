@@ -421,10 +421,16 @@ export function collectBundles(build: CharacterBuild): CollectBundlesResult {
   }
 
   for (const { grant, source } of allFeatureChoiceGrants) {
-    // ClassStep handles 'class' and 'subclass' origins; OriginStep handles 'feat'.
+    // ClassStep handles 'class' and 'subclass' origins; OriginStep handles 'feat' and 'background'
+    // (the Magic Initiate spellcasting ability of Acolyte/Guide/Sage).
     // Any other origin (e.g. 'item') would produce an invisible pending choice;
     // surface as a warning so the CharacterBuilder amber banner shows it instead of failing silently.
-    if (source.origin !== 'class' && source.origin !== 'feat' && source.origin !== 'subclass') {
+    if (
+      source.origin !== 'class' &&
+      source.origin !== 'feat' &&
+      source.origin !== 'subclass' &&
+      source.origin !== 'background'
+    ) {
       const msg = `feature-choice "${grant.key}" has non-class origin "${source.origin}" — no builder UI exists for this origin, choice will be invisible`;
       warnings.push(msg);
       logger.warn(msg);
