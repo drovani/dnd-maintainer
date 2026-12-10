@@ -713,23 +713,23 @@
     },
     "draconicsorcery-elemental-affinity-acid": {
       "name": "Elemental Affinity: Acid",
-      "description": "You have Resistance to Acid damage. When you cast a spell that deals Acid damage, you can add your Charisma modifier to one damage roll of that spell."
+      "description": "Your Elemental Affinity damage type is Acid."
     },
     "draconicsorcery-elemental-affinity-cold": {
       "name": "Elemental Affinity: Cold",
-      "description": "You have Resistance to Cold damage. When you cast a spell that deals Cold damage, you can add your Charisma modifier to one damage roll of that spell."
+      "description": "Your Elemental Affinity damage type is Cold."
     },
     "draconicsorcery-elemental-affinity-fire": {
       "name": "Elemental Affinity: Fire",
-      "description": "You have Resistance to Fire damage. When you cast a spell that deals Fire damage, you can add your Charisma modifier to one damage roll of that spell."
+      "description": "Your Elemental Affinity damage type is Fire."
     },
     "draconicsorcery-elemental-affinity-lightning": {
       "name": "Elemental Affinity: Lightning",
-      "description": "You have Resistance to Lightning damage. When you cast a spell that deals Lightning damage, you can add your Charisma modifier to one damage roll of that spell."
+      "description": "Your Elemental Affinity damage type is Lightning."
     },
     "draconicsorcery-elemental-affinity-poison": {
       "name": "Elemental Affinity: Poison",
-      "description": "You have Resistance to Poison damage. When you cast a spell that deals Poison damage, you can add your Charisma modifier to one damage roll of that spell."
+      "description": "Your Elemental Affinity damage type is Poison."
     },
     "wildmagicsorcery-wild-magic-surge": {
       "name": "Wild Magic Surge",
