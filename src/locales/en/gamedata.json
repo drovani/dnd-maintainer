@@ -365,27 +365,43 @@
     },
     "warriorofmercy-hand-of-healing": {
       "name": "Hand of Healing",
-      "description": "Focus Point: when you use Flurry of Blows, you can replace one of the strikes with a healing touch — the target regains Hit Points equal to a roll of your Martial Arts die + your Wisdom modifier."
+      "description": "As a Magic action, you can expend 1 Focus Point to touch a creature and restore a number of Hit Points equal to a roll of your Martial Arts die plus your Wisdom modifier. When you use your Flurry of Blows, you can replace one of the Unarmed Strikes with a use of this feature without expending a Focus Point for the healing."
     },
     "warriorofmercy-hand-of-harm": {
       "name": "Hand of Harm",
-      "description": "Focus Point (1): when you hit a creature with an Unarmed Strike, you can spend 1 Focus Point to deal extra Necrotic damage equal to a roll of your Martial Arts die."
+      "description": "Once per turn, when you hit a creature with an Unarmed Strike and deal damage, you can expend 1 Focus Point to deal extra Necrotic damage equal to one roll of your Martial Arts die plus your Wisdom modifier."
     },
     "warriorofmercy-physicians-touch": {
       "name": "Physician's Touch",
-      "description": "Your Hand of Healing is enhanced: when you use it, you can also end one of the following conditions on the target — Diseased, Poisoned, Charmed, Frightened, Paralyzed, or Stunned. Your Hand of Harm is enhanced: the target must succeed on a CON saving throw (DC = 8 + your proficiency bonus + your WIS modifier) or have the Poisoned condition until the end of your next turn."
+      "description": "Your Hand of Harm and Hand of Healing improve. Hand of Harm: when you use it on a creature, you can also give that creature the Poisoned condition until the end of your next turn. Hand of Healing: when you use it, you can also end one of the following conditions on the creature you heal: Blinded, Deafened, Paralyzed, Poisoned, or Stunned."
+    },
+    "warriorofmercy-flurry-of-healing-and-harm": {
+      "name": "Flurry of Healing and Harm",
+      "description": "When you use Flurry of Blows, you can replace each of the Unarmed Strikes with a use of your Hand of Healing without expending Focus Points for the healing. In addition, when you make an Unarmed Strike with Flurry of Blows and deal damage, you can use Hand of Harm with that strike without expending a Focus Point for Hand of Harm. You can still use Hand of Harm only once per turn. You can use these benefits a total number of times equal to your Wisdom modifier (minimum of once), and you regain all expended uses when you finish a Long Rest."
+    },
+    "warriorofmercy-hand-of-ultimate-mercy": {
+      "name": "Hand of Ultimate Mercy",
+      "description": "Your mastery of life energy opens the door to the ultimate mercy. As a Magic action, you can touch the corpse of a creature that died within the past 24 hours and expend 5 Focus Points. The creature then returns to life with a number of Hit Points equal to 4d10 plus your Wisdom modifier. If the creature died with any of the following conditions, it revives with the conditions removed: Blinded, Deafened, Paralyzed, Poisoned, and Stunned. Once you use this feature, you can't use it again until you finish a Long Rest."
     },
     "warriorofshadow-shadow-arts": {
       "name": "Shadow Arts",
-      "description": "You gain the Minor Illusion cantrip (WIS is your spellcasting ability). You can also spend Focus Points to cast the following spells without material components, using your Monk level as the spellcaster level and WIS as your spellcasting ability: Darkness (1 Focus Point), Darkvision (1 Focus Point), Pass without Trace (2 Focus Points), Silence (2 Focus Points)."
+      "description": "You have learned to draw on the power of the Shadowfell. Darkness: you can expend 1 Focus Point to cast the Darkness spell without spell components, and you can see within the spell's area while it is active. Darkvision: you gain Darkvision with a range of 60 feet, or 60 more feet if you already have it. Shadowy Figments: you know the Minor Illusion cantrip; Wisdom is your spellcasting ability for it."
     },
     "warriorofshadow-shadow-step": {
       "name": "Shadow Step",
       "description": "Bonus Action: while in dim light or darkness, teleport up to 60 feet to an unoccupied space you can see that is also in dim light or darkness. The first melee attack you make before the end of the current turn has Advantage."
     },
+    "warriorofshadow-improved-shadow-step": {
+      "name": "Improved Shadow Step",
+      "description": "You can draw on your Shadow plane connection to empower your teleportation. When you use your Shadow Step, you can expend 1 Focus Point to remove the requirement that you must start and end in Dim Light or Darkness for that use of the feature. As part of this Bonus Action, you can make an Unarmed Strike immediately after you teleport."
+    },
+    "warriorofshadow-cloak-of-shadows": {
+      "name": "Cloak of Shadows",
+      "description": "As a Magic action while you are in an area of Dim Light or Darkness, you can expend 3 Focus Points to shroud yourself with shadows for 1 minute, until you have the Incapacitated condition, or until you end your turn in Bright Light. While shrouded, you have the Invisible condition, you can move through spaces occupied by other creatures as if they were Difficult Terrain (if you end your turn in such a space, you are shunted to the last unoccupied space you were in), and you can use your Flurry of Blows without expending any Focus Points."
+    },
     "warriorofelements-elemental-attunement": {
       "name": "Elemental Attunement",
-      "description": "Focus Point: as a Bonus Action, infuse your Unarmed Strikes with elemental energy, choosing Acid, Cold, Fire, Lightning, or Thunder. This lasts 10 minutes. While active, your Unarmed Strikes deal extra damage of the chosen type equal to a roll of your Martial Arts die, and you can push the target up to 10 feet away from you on a hit."
+      "description": "At the start of your turn, you can expend 1 Focus Point to imbue yourself with elemental energy. The energy lasts for 10 minutes or until you have the Incapacitated condition. While imbued, you gain the following benefits. Reach: when you make an Unarmed Strike, your reach is 10 feet greater than normal. Elemental Strikes: whenever you hit with your Unarmed Strike, you can cause it to deal your choice of Acid, Cold, Fire, Lightning, or Thunder damage rather than its normal damage type. When you deal one of these types with it, you can also force the target to make a Strength saving throw; on a failed save, you can move the target up to 10 feet toward or away from you."
     },
     "warriorofelements-manipulate-elements": {
       "name": "Manipulate Elements",
@@ -393,15 +409,31 @@
     },
     "warriorofelements-elemental-burst": {
       "name": "Elemental Burst",
-      "description": "Focus Point: as an Action, choose a point within 60 feet of you. All creatures within 20 feet of that point must make a DEX saving throw (DC = 8 + your proficiency bonus + your WIS modifier). On a failed save, a creature takes 2d8 + your Monk level damage of your attunement element; it takes half as much on a successful save."
+      "description": "As a Magic action, you can expend 2 Focus Points to cause elemental energy to burst in a 20-foot-radius Sphere centered on a point within 120 feet of yourself. Each creature in the area must make a Dexterity saving throw against your Monk save DC (8 + Wisdom modifier + Proficiency Bonus). On a failed save, a creature takes damage equal to three rolls of your Martial Arts die, of a type you choose (Acid, Cold, Fire, Lightning, or Thunder); on a successful save, it takes half as much damage."
+    },
+    "warriorofelements-stride-of-the-elements": {
+      "name": "Stride of the Elements",
+      "description": "While your Elemental Attunement is active, you also have a Fly Speed and a Swim Speed equal to your Speed."
+    },
+    "warriorofelements-elemental-epitome": {
+      "name": "Elemental Epitome",
+      "description": "While your Elemental Attunement is active, you also gain the following benefits. Damage Resistance: you have Resistance to one of the following damage types of your choice: Acid, Cold, Fire, Lightning, or Thunder. At the start of each of your turns, you can change this choice. Destructive Stride: when you use your Step of the Wind, your Speed increases by 20 feet until the end of the turn, and for that duration, any creature of your choice takes damage equal to one roll of your Martial Arts die when you enter a space within 5 feet of it; the damage type is your choice of Acid, Cold, Fire, Lightning, or Thunder, and a creature can take this damage only once per turn. Empowered Strikes: once on each of your turns, you can deal extra damage to a target equal to one roll of your Martial Arts die when you hit it with an Unarmed Strike; the extra damage is the same type dealt by that strike."
     },
     "warrioropenhand-open-hand-technique": {
       "name": "Open Hand Technique",
-      "description": "When you hit a creature with one of the attacks granted by your Flurry of Blows, you can impose one of the following effects on that target: it must succeed on a STR saving throw or be knocked Prone; it must succeed on a STR saving throw or be pushed up to 15 feet away from you; or it can't take Reactions until the end of your next turn (no saving throw)."
+      "description": "Whenever you hit a creature with an attack granted by your Flurry of Blows, you can impose one of the following effects on that target. Addle: the target can't make Opportunity Attacks until the start of its next turn. Push: the target must succeed on a Strength saving throw or be pushed up to 15 feet away from you. Topple: the target must succeed on a Dexterity saving throw or have the Prone condition."
     },
     "warrioropenhand-wholeness-of-body": {
       "name": "Wholeness of Body",
-      "description": "Bonus Action: you can heal yourself. Roll your Martial Arts die and regain Hit Points equal to 3 times the result. You can use this feature a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+      "description": "You gain the ability to heal yourself. As a Bonus Action, you can roll your Martial Arts die. You regain a number of Hit Points equal to the number rolled plus your Wisdom modifier (minimum of 1 Hit Point regained). You can use this feature a number of times equal to your Wisdom modifier (minimum of once), and you regain all expended uses when you finish a Long Rest."
+    },
+    "warrioropenhand-fleet-step": {
+      "name": "Fleet Step",
+      "description": "When you take a Bonus Action other than Step of the Wind, you can also use Step of the Wind immediately after that Bonus Action."
+    },
+    "warrioropenhand-quivering-palm": {
+      "name": "Quivering Palm",
+      "description": "You gain the ability to set up lethal vibrations in someone's body. When you hit a creature with an Unarmed Strike, you can expend 4 Focus Points to start these imperceptible vibrations, which last for a number of days equal to your Monk level. The vibrations are harmless unless you take an action to end them. Alternatively, when you take the Attack action on your turn, you can forgo one of the attacks to end the vibrations. To end them, you and the target must be on the same plane of existence. When you end them, the target must make a Constitution saving throw, taking 10d12 Force damage on a failed save or half as much damage on a successful one. You can have only one creature under the effect of this feature at a time. You can end the vibrations harmlessly (no action required)."
     },
     "fighting-style-archery": {
       "name": "Fighting Style: Archery",
@@ -2726,6 +2758,18 @@
     "cosmic-omen-use": {
       "name": "Cosmic Omen",
       "description": "After each Long Rest, roll a die: even (Weal) lets you add a d6, odd (Woe) lets you subtract a d6, from a D20 Test made by a creature within 30 feet. Uses equal your Wisdom modifier (minimum 1); regain all on a Long Rest."
+    },
+    "flurry-of-healing-and-harm": {
+      "name": "Flurry of Healing and Harm",
+      "description": "Use Hand of Healing or Hand of Harm through Flurry of Blows without spending Focus Points. Uses equal your Wisdom modifier (minimum 1); regain all on a Long Rest."
+    },
+    "hand-of-ultimate-mercy": {
+      "name": "Hand of Ultimate Mercy",
+      "description": "Return a creature that died within the past 24 hours to life (5 Focus Points). Once per Long Rest."
+    },
+    "wholeness-of-body": {
+      "name": "Wholeness of Body",
+      "description": "Heal yourself as a Bonus Action for a Martial Arts die roll plus your Wisdom modifier. Uses equal your Wisdom modifier (minimum 1); regain all on a Long Rest."
     },
     "moonlight-step": {
       "name": "Moonlight Step",

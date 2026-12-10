@@ -2488,7 +2488,6 @@ describe('Monk L6 + Warrior of Mercy integration', () => {
   const subclassKey = createChoiceKey('subclass', 'class', 'monk', 0);
   const asiKey = createChoiceKey('asi', 'class', 'monk', 0);
 
-  // WIS 16 → mod +3; PB at L6 = 3; physicians-touch DC = 8 + 3 + 3 = 14
   const monkL6Build: CharacterBuild = {
     speciesId: 'human',
     backgroundId: null,
@@ -2529,12 +2528,11 @@ describe('Monk L6 + Warrior of Mercy integration', () => {
     expect(focusPool[0].regen).toBe('short-rest');
   });
 
-  it('features contains warriorofmercy-physicians-touch with saveDC = 8 + PB(3) + wisMod(3) = 14', () => {
+  it('features contains warriorofmercy-physicians-touch with no save DC (2024: Poisoned, no save)', () => {
     const result = resolveCharacter(input);
     const physicians = result.features.find((f) => f.feature.id === 'warriorofmercy-physicians-touch');
     expect(physicians).toBeDefined();
-    // WIS 16 → mod +3; PB at L6 = 3; DC = 8 + 3 + 3 = 14
-    expect(physicians!.saveDC).toBe(14);
+    expect(physicians!.saveDC).toBeUndefined();
   });
 });
 describe('Psi Warrior Fighter L7 integration', () => {
