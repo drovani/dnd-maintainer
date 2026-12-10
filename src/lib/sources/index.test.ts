@@ -1368,6 +1368,12 @@ describe('gateGrantsByMinClassLevel (issue #189)', () => {
     expect(gateGrantsByMinClassLevel(bundles, new Map([['druid', 5]])).bundles[0].grants).toHaveLength(1);
   });
 
+  it("gates a resistance grant the same way (Nature's Ward at druid 10)", () => {
+    const bundles = [bundleWith(druidSubclassSource, [{ type: 'resistance', damageType: 'fire', minClassLevel: 10 }])];
+    expect(gateGrantsByMinClassLevel(bundles, new Map([['druid', 9]])).bundles[0].grants).toHaveLength(0);
+    expect(gateGrantsByMinClassLevel(bundles, new Map([['druid', 10]])).bundles[0].grants).toHaveLength(1);
+  });
+
   it('leaves grants without minClassLevel untouched (identity-preserving)', () => {
     const bundles = [
       bundleWith(druidSubclassSource, [{ type: 'spell', spellId: 'burning-hands', alwaysPrepared: true }]),

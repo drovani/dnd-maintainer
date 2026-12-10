@@ -1425,75 +1425,95 @@
     },
     "circleland-lands-aid": {
       "name": "Land's Aid",
-      "description": "As a Magic action, expend a use of Channel Nature to create a 10-foot radius bloom of vegetation centered on a point within 60 feet. Creatures of your choice within the bloom regain 2d6 Hit Points; other creatures make a CON save or take 2d6 Necrotic damage (save halves). The bloom persists until the start of your next turn."
+      "description": "As a Magic action, you can expend a use of your Wild Shape and choose a point within 60 feet of yourself. Vitality-giving flowers and life-draining thorns appear in a 10-foot-radius Sphere centered on that point. Each creature of your choice in the Sphere must make a Constitution saving throw against your spell save DC, taking 2d6 Necrotic damage on a failed save or half as much on a successful one. One creature of your choice in that area regains 2d6 Hit Points. The damage and healing increase by 1d6 when you reach Druid levels 10 (3d6) and 14 (4d6)."
     },
     "circleland-natural-recovery": {
       "name": "Natural Recovery",
-      "description": "During a Short Rest, you can recover expended spell slots with a combined level equal to half your Druid level (rounded up). You can't recover a slot of 6th level or higher. You can use this feature once per Long Rest."
+      "description": "You can cast one of the level 1+ spells that you have prepared from your Circle Spells feature without expending a spell slot, and you must finish a Long Rest before you do so again. In addition, when you finish a Short Rest, you can choose expended spell slots to recover. The spell slots can have a combined level that is equal to or less than half your Druid level (round up), and none of them can be level 6+. Once you recover spell slots with this feature, you can't do so again until you finish a Long Rest."
     },
     "circleland-natures-ward": {
       "name": "Nature's Ward",
-      "description": "You are immune to the Poisoned condition and to disease. You can't be Charmed or Frightened by Elementals or Fey."
+      "description": "You are immune to the Poisoned condition, and you have Resistance to a damage type associated with your current land choice: Fire (arid), Cold (polar), Lightning (temperate), or Poison (tropical)."
+    },
+    "circleland-natures-sanctuary": {
+      "name": "Nature's Sanctuary",
+      "description": "As a Magic action, you can expend a use of your Wild Shape and cause spectral trees and vines to appear in a 15-foot Cube on the ground within 120 feet of yourself. They last there for 1 minute or until you have the Incapacitated condition or die. You and your allies have Half Cover while in that area, and your allies gain the current Resistance of your Nature's Ward while there. As a Bonus Action, you can move the Cube up to 60 feet to ground within 120 feet of yourself."
     },
     "circleland-land-arid": {
       "name": "Land: Arid",
-      "description": "You attune to arid desert terrain. You have the following spells always prepared: Fire Bolt (cantrip), Burning Hands, Blur, Fireball, Blight, and Wall of Stone. Note: level-gating (L3/5/7/9 tiers) is a known simplification; all spells are granted at Druid level 3 pending per-tier implementation."
+      "description": "You attune to arid desert terrain. You always have these spells prepared: Fire Bolt (cantrip), Blur and Burning Hands (Druid level 3), Fireball (level 5), Blight (level 7), and Wall of Stone (level 9)."
     },
     "circleland-land-polar": {
       "name": "Land: Polar",
-      "description": "You attune to polar arctic terrain. You have the following spells always prepared: Ray of Frost (cantrip), Fog Cloud, Hold Person, Sleet Storm, Ice Storm, and Cone of Cold. Note: level-gating (L3/5/7/9 tiers) is a known simplification; all spells are granted at Druid level 3 pending per-tier implementation."
+      "description": "You attune to polar arctic terrain. You always have these spells prepared: Ray of Frost (cantrip), Fog Cloud and Hold Person (Druid level 3), Sleet Storm (level 5), Ice Storm (level 7), and Cone of Cold (level 9)."
     },
     "circleland-land-temperate": {
       "name": "Land: Temperate",
-      "description": "You attune to temperate forest and grassland terrain. You have the following spells always prepared: Shocking Grasp (cantrip), Sleep, Misty Step, Lightning Bolt, Freedom of Movement, and Tree Stride. Note: level-gating (L3/5/7/9 tiers) is a known simplification; all spells are granted at Druid level 3 pending per-tier implementation."
+      "description": "You attune to temperate forest and grassland terrain. You always have these spells prepared: Shocking Grasp (cantrip), Misty Step and Sleep (Druid level 3), Lightning Bolt (level 5), Freedom of Movement (level 7), and Tree Stride (level 9)."
     },
     "circleland-land-tropical": {
       "name": "Land: Tropical",
-      "description": "You attune to tropical jungle terrain. You have the following spells always prepared: Acid Splash (cantrip), Ray of Sickness, Web, Stinking Cloud, Polymorph, and Insect Plague. Note: level-gating (L3/5/7/9 tiers) is a known simplification; all spells are granted at Druid level 3 pending per-tier implementation."
+      "description": "You attune to tropical jungle terrain. You always have these spells prepared: Acid Splash (cantrip), Ray of Sickness and Web (Druid level 3), Stinking Cloud (level 5), Polymorph (level 7), and Insect Plague (level 9)."
     },
     "circlemoon-circle-forms": {
       "name": "Circle Forms",
-      "description": "You can use Wild Shape to transform into a Beast with a CR equal to one-third your Druid level (rounded down, minimum CR 1). Beasts with a Swim or Fly speed are available starting at level 3."
+      "description": "You can channel lunar magic when you assume a Wild Shape form. The maximum Challenge Rating for the form equals your Druid level divided by 3 (round down). Until you leave the form, your AC equals 13 plus your Wisdom modifier if that total is higher than the Beast's AC, and you gain a number of Temporary Hit Points equal to three times your Druid level."
     },
-    "circlemoon-improved-wild-shape": {
-      "name": "Improved Wild Shape",
-      "description": "You can use Wild Shape as a Bonus Action. In addition, you regain 2 expended uses of Wild Shape whenever you finish a Short Rest."
+    "circlemoon-circle-spells": {
+      "name": "Circle of the Moon Spells",
+      "description": "When you reach a Druid level specified in the Circle of the Moon Spells table, you thereafter always have the listed spells prepared: Cure Wounds, Moonbeam, and Starry Wisp (level 3), Conjure Animals (level 5), Fount of Moonlight (level 7), and Mass Cure Wounds (level 9). You can cast the spells from this feature while in a Wild Shape form."
     },
     "circlemoon-improved-circle-forms": {
       "name": "Improved Circle Forms",
-      "description": "While in a Wild Shape form, you can expend a spell slot as a Bonus Action to regain a number of Hit Points equal to 1d8 times the level of the spell slot expended."
+      "description": "While in a Wild Shape form, you gain the following benefits. Lunar Radiance: each of your attacks in a Wild Shape form can deal its normal damage type or Radiant damage. Increased Toughness: you can add your Wisdom modifier to your Constitution saving throws."
     },
-    "circlemoon-elemental-wild-shape": {
-      "name": "Elemental Wild Shape",
-      "description": "You can expend 2 uses of Wild Shape to transform into an Air Elemental, Earth Elemental, Fire Elemental, or Water Elemental using the corresponding stat block."
+    "circlemoon-moonlight-step": {
+      "name": "Moonlight Step",
+      "description": "You magically transport yourself, reappearing amid a burst of moonlight. As a Bonus Action, you teleport up to 30 feet to an unoccupied space you can see, and you have Advantage on the next attack roll you make before the end of this turn. You can use this feature a number of times equal to your Wisdom modifier (minimum of once), and you regain all expended uses when you finish a Long Rest. You can also regain uses by expending a level 2+ spell slot for each use you want to restore (no action required)."
+    },
+    "circlemoon-lunar-form": {
+      "name": "Lunar Form",
+      "description": "The power of the moon suffuses you. Improved Lunar Radiance: once per turn, you can deal an extra 2d10 Radiant damage to a target you hit with a Wild Shape form's attack. Shared Moonlight: whenever you use Moonlight Step, you can also teleport one willing creature. That creature must be within 10 feet of you, and you teleport it to an unoccupied space you can see within 10 feet of your destination space."
+    },
+    "circlesea-circle-spells": {
+      "name": "Circle of the Sea Spells",
+      "description": "When you reach a Druid level specified in the Circle of the Sea Spells table, you thereafter always have the listed spells prepared: Fog Cloud, Gust of Wind, Ray of Frost, Shatter, and Thunderwave (level 3), Lightning Bolt and Water Breathing (level 5), Control Water and Ice Storm (level 7), and Conjure Elemental and Hold Monster (level 9)."
     },
     "circlesea-wrath-of-the-sea": {
       "name": "Wrath of the Sea",
-      "description": "When you enter Wild Shape, you conjure a Wrath of the Sea aura within 10 feet of you that lasts until your Wild Shape ends. As a Bonus Action on each of your turns, you can choose Cold or Lightning damage and deal that damage to one creature within the aura (no save)."
+      "description": "As a Bonus Action, you can expend a use of your Wild Shape to manifest a 5-foot Emanation that takes the form of ocean spray and lasts for 10 minutes. It ends early if you dismiss it (no action required), manifest it again, or have the Incapacitated condition. When you manifest it and as a Bonus Action on later turns, you can choose another creature you can see in the Emanation. The target must succeed on a Constitution saving throw against your spell save DC or take Cold damage and, if Large or smaller, be pushed up to 15 feet away from you. The damage is a number of d6s equal to your Wisdom modifier (minimum of one die)."
     },
     "circlesea-aquatic-affinity": {
       "name": "Aquatic Affinity",
-      "description": "You can breathe underwater, and you gain a Swim speed equal to your walking speed."
+      "description": "The size of the Emanation created by your Wrath of the Sea increases to 10 feet. In addition, you gain a Swim Speed equal to your Speed."
     },
     "circlesea-stormborn": {
       "name": "Stormborn",
-      "description": "You gain a Fly speed of 30 feet while you are not in an enclosed space, such as a cave or a building."
+      "description": "Your Wrath of the Sea confers two more benefits while active: Flight (you gain a Fly Speed equal to your Speed) and Resistance (you have Resistance to Cold, Lightning, and Thunder damage)."
+    },
+    "circlesea-oceanic-gift": {
+      "name": "Oceanic Gift",
+      "description": "Instead of manifesting the Emanation of Wrath of the Sea around yourself, you can manifest it around one willing creature within 60 feet of yourself. That creature gains all the benefits of the Emanation and uses your spell save DC and Wisdom modifier for it. In addition, you can manifest the Emanation around both yourself and the other creature if you expend two uses of your Wild Shape instead of one."
     },
     "circlestars-star-map": {
       "name": "Star Map",
-      "description": "You have a star map that serves as a spellcasting focus and grants access to your three constellation forms — Archer, Chalice, and Dragon — usable when you activate Starry Form."
+      "description": "You've created a star chart as part of your heavenly studies. It is a Tiny object, and you can use it as a Spellcasting Focus for your Druid spells. While holding the map, you have the Guidance and Guiding Bolt spells prepared, and you can cast Guiding Bolt without expending a spell slot a number of times equal to your Wisdom modifier (minimum of once), regaining all expended uses when you finish a Long Rest."
     },
     "circlestars-starry-form": {
       "name": "Starry Form",
-      "description": "You can use Wild Shape to assume a starry form instead of a Beast shape. While in this form, you shed dim light in a 10-foot radius and gain benefits depending on the constellation chosen: Archer (ranged radiant attack as a Bonus Action), Chalice (heal yourself when you cast a healing spell), or Dragon (make CON saves with advantage)."
+      "description": "As a Bonus Action, you can expend a use of your Wild Shape feature to take on a starry form rather than shape-shifting. While in it, you retain your game statistics, but your body becomes luminous, shedding Bright Light in a 10-foot radius and Dim Light for an additional 10 feet. The form lasts for 10 minutes. Choose a constellation: Archer (when you activate the form and as a Bonus Action on later turns, make a ranged spell attack for 1d8 + your Wisdom modifier Radiant damage), Chalice (whenever you cast a spell using a spell slot that restores Hit Points, you or another creature within 30 feet regains 1d8 + your Wisdom modifier Hit Points), or Dragon (when you make an Intelligence or Wisdom check or a Constitution saving throw to maintain Concentration, you can treat a roll of 9 or lower on the d20 as a 10)."
     },
     "circlestars-cosmic-omen": {
       "name": "Cosmic Omen",
-      "description": "After each Long Rest, roll a d6. On an even result you have Weal; on an odd result you have Woe. Once per turn, you can use a Reaction to add a d6 to (Weal) or subtract a d6 from (Woe) an attack roll, saving throw, or ability check made by a creature you can see within 30 feet."
+      "description": "Whenever you finish a Long Rest, you can consult your Star Map for omens and roll a die. Until you finish your next Long Rest, you gain access to a special Reaction based on whether you rolled an even or an odd number: Weal (even), add 1d6 to a D20 Test made by a creature you can see within 30 feet; Woe (odd), subtract 1d6 from it. You can use this Reaction a number of times equal to your Wisdom modifier (minimum of once), and you regain all expended uses when you finish a Long Rest."
     },
     "circlestars-twinkling-constellations": {
       "name": "Twinkling Constellations",
-      "description": "Your Starry Form benefits improve: Archer's Bonus Action attack deals 1d10 + WIS radiant damage; Chalice healing improves to 1d8 + WIS; Dragon grants a Fly speed of 20 feet. While in Starry Form, you can switch constellations as a Bonus Action."
+      "description": "The constellations of your Starry Form improve. The 1d8 of the Archer and the Chalice becomes 2d8, and while the Dragon is active, you have a Fly Speed of 20 feet and can hover. Moreover, at the start of each of your turns while in your Starry Form, you can change which constellation glimmers on your body."
+    },
+    "circlestars-full-of-stars": {
+      "name": "Full of Stars",
+      "description": "While in your Starry Form, you become partially incorporeal, giving you Resistance to Bludgeoning, Piercing, and Slashing damage."
     },
     "monk-martial-arts": {
       "name": "Martial Arts",
@@ -2705,7 +2725,11 @@
     },
     "cosmic-omen-use": {
       "name": "Cosmic Omen",
-      "description": "After each Long Rest, roll a d6: even (Weal) lets you add a d6, odd (Woe) lets you subtract a d6, from a roll made by a creature within 30 feet. One Reaction use; regain on a Long Rest."
+      "description": "After each Long Rest, roll a die: even (Weal) lets you add a d6, odd (Woe) lets you subtract a d6, from a D20 Test made by a creature within 30 feet. Uses equal your Wisdom modifier (minimum 1); regain all on a Long Rest."
+    },
+    "moonlight-step": {
+      "name": "Moonlight Step",
+      "description": "Teleport up to 30 feet as a Bonus Action and gain Advantage on your next attack roll this turn. Uses equal your Wisdom modifier (minimum 1); regain all on a Long Rest, or expend a level 2+ spell slot to restore a use."
     }
   },
   "spells": {
