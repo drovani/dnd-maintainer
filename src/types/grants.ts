@@ -53,6 +53,12 @@ export interface FeatureDef {
    * and exposes it on `ResolvedFeature.saveDC`. Used for features that force targets to make saves.
    */
   readonly saveDC?: { readonly dcAbility: AbilityKey };
+  /**
+   * The feature works inside the Paladin's Aura of Protection (Aura of Protection itself, Aura of
+   * Courage, oath auras). The resolver exposes the aura's current size on `ResolvedFeature.auraRadiusFt`:
+   * a 10-foot Emanation, or 30 feet once the character has Aura Expansion (Paladin 18).
+   */
+  readonly inAuraOfProtection?: boolean;
 }
 
 // Grant variants

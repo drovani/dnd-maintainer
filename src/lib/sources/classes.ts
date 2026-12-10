@@ -1441,7 +1441,7 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
           { type: 'feature', feature: { id: 'paladin-faithful-steed' } },
         ],
       },
-      { grants: [{ type: 'feature', feature: { id: 'paladin-aura-of-protection' } }] },
+      { grants: [{ type: 'feature', feature: { id: 'paladin-aura-of-protection', inAuraOfProtection: true } }] },
       EMPTY_LEVEL,
       {
         grants: [
@@ -1455,7 +1455,7 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
         ],
       },
       { grants: [{ type: 'feature', feature: { id: 'paladin-abjure-foes' } }] },
-      { grants: [{ type: 'feature', feature: { id: 'paladin-aura-of-courage' } }] },
+      { grants: [{ type: 'feature', feature: { id: 'paladin-aura-of-courage', inAuraOfProtection: true } }] },
       { grants: [{ type: 'feature', feature: { id: 'paladin-radiant-strikes' } }] },
       {
         grants: [

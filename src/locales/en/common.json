@@ -471,7 +471,8 @@
       "speedFt": "{{value}} ft",
       "qtyAndWeight": "Qty: {{qty}} | Wt: {{weight}}",
       "size": "Size",
-      "saveDC": "DC {{dc}} ({{ability}})"
+      "saveDC": "DC {{dc}} ({{ability}})",
+      "auraRadius": "Aura of Protection: {{radius}}-foot Emanation"
     },
     "personality": {
       "traits": "Traits",

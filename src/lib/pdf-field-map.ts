@@ -105,7 +105,8 @@ function featureLabel(f: ResolvedFeature, t: GamedataT): string {
 
 /** "Name — description" line for a feature, with the i18n description appended when present. */
 function featureLine(f: ResolvedFeature, t: GamedataT): string {
-  const name = featureLabel(f, t);
+  // Aura features carry their current Aura of Protection size (10 or 30 ft) in the name.
+  const name = f.auraRadiusFt !== undefined ? `${featureLabel(f, t)} (${f.auraRadiusFt} ft)` : featureLabel(f, t);
   const desc = t(`features.${f.feature.id}.description` as `features.${string}.description`, { defaultValue: '' });
   return desc ? `${name} — ${desc}` : name;
 }

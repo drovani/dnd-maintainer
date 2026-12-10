@@ -90,3 +90,39 @@ describe('resolveFeatures saveDC', () => {
     expect(features[0].saveDC).toBe(15);
   });
 });
+
+describe('resolveFeatures Aura of Protection size (SRD 5.2.1)', () => {
+  const auraGrant = (id: string) => ({ type: 'feature' as const, feature: { id, inAuraOfProtection: true } });
+  const paladin = (level: number): GrantBundle => ({
+    source: { origin: 'class', id: 'paladin', level },
+    grants: [auraGrant('paladin-aura-of-protection'), auraGrant('paladin-aura-of-courage')],
+  });
+  const devotion: GrantBundle = {
+    source: { origin: 'subclass', id: 'oathofdevotion', classId: 'paladin', level: 7 },
+    grants: [auraGrant('oathofdevotion-aura-of-devotion')],
+  };
+  const expansion: GrantBundle = {
+    source: { origin: 'class', id: 'paladin', level: 18 },
+    grants: [{ type: 'feature', feature: { id: 'paladin-aura-expansion' } }],
+  };
+
+  it('is a 10-foot Emanation before Aura Expansion, on every aura feature', () => {
+    const features = resolveFeatures([paladin(10), devotion], abilityMap({}), 4);
+    expect(features.map((f) => f.auraRadiusFt)).toEqual([10, 10, 10]);
+  });
+
+  it('is a 30-foot Emanation with Aura Expansion', () => {
+    const features = resolveFeatures([paladin(18), devotion, expansion], abilityMap({}), 6);
+    const byId = Object.fromEntries(features.map((f) => [f.feature.id, f.auraRadiusFt]));
+    expect(byId).toEqual({
+      'paladin-aura-of-protection': 30,
+      'paladin-aura-of-courage': 30,
+      'oathofdevotion-aura-of-devotion': 30,
+      'paladin-aura-expansion': undefined,
+    });
+  });
+
+  it('leaves auraRadiusFt off features that are not auras', () => {
+    expect(resolveFeatures([expansion], abilityMap({}), 6)[0]).not.toHaveProperty('auraRadiusFt');
+  });
+});

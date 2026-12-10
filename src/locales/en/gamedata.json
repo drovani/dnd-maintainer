@@ -1685,7 +1685,7 @@
     },
     "paladin-aura-of-protection": {
       "name": "Aura of Protection",
-      "description": "Whenever you or a friendly creature within 10 feet of you must make a saving throw, the creature gains a bonus to the saving throw equal to your Charisma modifier."
+      "description": "You radiate a protective, unseeable aura in an Emanation that originates from you (10 feet, or 30 feet once you have Aura Expansion). The aura is inactive while you have the Incapacitated condition. You and your allies in the aura gain a bonus to saving throws equal to your Charisma modifier (minimum bonus of +1). If another Paladin is present, a creature can benefit from only one Aura of Protection at a time and chooses which aura while in them."
     },
     "paladin-abjure-foes": {
       "name": "Abjure Foes",
@@ -1693,7 +1693,7 @@
     },
     "paladin-aura-of-courage": {
       "name": "Aura of Courage",
-      "description": "You and friendly creatures within 10 feet of you can't be frightened while you are conscious."
+      "description": "You and your allies have Immunity to the Frightened condition while in your Aura of Protection. If a Frightened ally enters the aura, that condition has no effect on that ally while there."
     },
     "paladin-radiant-strikes": {
       "name": "Radiant Strikes",
@@ -1705,7 +1705,7 @@
     },
     "paladin-aura-expansion": {
       "name": "Aura Expansion",
-      "description": "Your Aura of Protection now extends 30 feet rather than 10 feet."
+      "description": "Your Aura of Protection is now a 30-foot Emanation."
     },
     "oathofdevotion-sacred-weapon": {
       "name": "Sacred Weapon",
@@ -1713,7 +1713,7 @@
     },
     "oathofdevotion-aura-of-devotion": {
       "name": "Aura of Devotion",
-      "description": "You and friendly creatures within 10 feet of you can't be Charmed while you are conscious. At level 18, the range of this aura increases to 30 feet."
+      "description": "You and your allies have Immunity to the Charmed condition while in your Aura of Protection. If a Charmed ally enters the aura, that condition has no effect on that ally while there."
     },
     "oathofglory-peerless-athlete": {
       "name": "Peerless Athlete",
@@ -1725,7 +1725,7 @@
     },
     "oathofglory-aura-of-alacrity": {
       "name": "Aura of Alacrity",
-      "description": "You and friendly creatures within 10 feet of you gain a +10-foot bonus to walking speed while you are conscious. At level 18, the range of this aura increases."
+      "description": "Your Speed increases by 10 feet. In addition, whenever an ally enters your Aura of Protection for the first time on a turn or starts its turn there, the ally's Speed increases by 10 feet until the end of its next turn."
     },
     "oathofancients-natures-wrath": {
       "name": "Nature's Wrath",
@@ -1733,7 +1733,7 @@
     },
     "oathofancients-aura-of-warding": {
       "name": "Aura of Warding",
-      "description": "Ancient magic lies so heavily upon you that it forms an aura. While you aren't Incapacitated, you and your allies within 10 feet of you have Resistance to Necrotic, Psychic, and Radiant damage. At level 18, the range of this aura increases to 30 feet."
+      "description": "Ancient magic lies so heavily upon you that it forms an eldritch ward. You and your allies have Resistance to Necrotic, Psychic, and Radiant damage while in your Aura of Protection."
     },
     "oathofvengeance-vow-of-enmity": {
       "name": "Vow of Enmity",
