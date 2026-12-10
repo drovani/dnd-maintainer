@@ -1227,9 +1227,8 @@ describe('2024 ASI and Epic Boon levels (all classes)', () => {
       expect(grants).toHaveLength(1);
       expect(grants[0]).toMatchObject({ type: 'feat-choice', category: 'epicBoon', from: null });
       if (grants[0].type === 'feat-choice') {
-        // The key index follows the class's ASI indices so it never pairs with an ASI companion.
-        const asiCount = 4 + (extraAsi[id]?.length ?? 0);
-        expect(grants[0].key).toBe(createChoiceKey('feat-choice', 'class', id, asiCount));
+        // Index 19 never pairs with an ASI companion (the either-or pairing is by index).
+        expect(grants[0].key).toBe(createChoiceKey('feat-choice', 'class', id, 19));
       }
     }
   );

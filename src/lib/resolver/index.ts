@@ -175,6 +175,12 @@ export function resolveCharacter(input: ResolverInput): ResolvedCharacter {
     }
   }
 
+  // Either-or ASI/feat pairs only count when both grants are present in the bundles.
+  const asiGrantKeys = new Set<ChoiceKey>(collectGrantsByType(bundles, 'asi').map(({ grant }) => grant.key));
+  const featChoiceGrantKeys = new Set<ChoiceKey>(
+    collectGrantsByType(bundles, 'feat-choice').map(({ grant }) => grant.key)
+  );
+
   // Unresolved or invalid ASI grants
   for (const { grant, source } of collectGrantsByType(bundles, 'asi')) {
     const decision = choices[grant.key];
@@ -195,7 +201,10 @@ export function resolveCharacter(input: ResolverInput): ResolvedCharacter {
       const parsed = parseChoiceKey(grant.key);
       const companionFeatKey = createChoiceKey('feat-choice', parsed.origin, parsed.id, parsed.index);
       const companionFeatDecision = choices[companionFeatKey];
-      const featSatisfied = companionFeatDecision?.type === 'feat-choice' && companionFeatDecision.featId.length > 0;
+      const featSatisfied =
+        featChoiceGrantKeys.has(companionFeatKey) &&
+        companionFeatDecision?.type === 'feat-choice' &&
+        companionFeatDecision.featId.length > 0;
       if (!featSatisfied) {
         pendingChoices.push({
           type: 'asi',
@@ -366,7 +375,10 @@ export function resolveCharacter(input: ResolverInput): ResolvedCharacter {
       const parsed = parseChoiceKey(grant.key);
       const companionAsiKey = createChoiceKey('asi', parsed.origin, parsed.id, parsed.index);
       const companionAsiDecision = choices[companionAsiKey];
+      // Only a live ASI grant can satisfy the pair: a decision left behind by a removed grant
+      // (e.g. the 2014-style L19 ASI) must not hide this feat-choice.
       const asiSatisfied =
+        asiGrantKeys.has(companionAsiKey) &&
         companionAsiDecision?.type === 'asi' &&
         Object.values(companionAsiDecision.allocation).reduce((sum, v) => sum + (v ?? 0), 0) > 0;
       if (!asiSatisfied) {

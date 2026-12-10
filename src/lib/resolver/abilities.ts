@@ -80,12 +80,22 @@ export function resolveAbilities(
     const total = applyBonusesWithCaps(base, bonuses);
     result[key] = {
       base,
-      bonuses: bonuses.map(({ value, source }) => ({ value, source })),
+      bonuses,
       total,
       modifier: Math.floor((total - 10) / 2),
     };
   }
   return result;
+}
+
+/**
+ * The part of a resolved score that counts toward the standard 20 maximum: base plus every
+ * bonus without a raised ceiling, capped at 20. ASI pickers compare against this, so a
+ * capstone like Primal Champion (+4, max 25) does not block a legal ASI allocation.
+ */
+export function standardAbilityTotal(ability: ResolvedAbility): number {
+  const sum = ability.bonuses.filter((b) => b.maxScore === undefined).reduce((acc, b) => acc + b.value, 0);
+  return Math.min(ability.base + sum, STANDARD_ABILITY_MAX);
 }
 
 /**

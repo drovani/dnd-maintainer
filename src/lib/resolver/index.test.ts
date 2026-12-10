@@ -1803,7 +1803,11 @@ describe('Weapon mastery resolver', () => {
     });
     // L19 is now an Epic Boon feat-choice rather than a flat feature (#302).
     expect(result.pendingChoices).toContainEqual(
-      expect.objectContaining({ type: 'feat-choice', choiceKey: 'feat-choice:class:barbarian:4', category: 'epicBoon' })
+      expect.objectContaining({
+        type: 'feat-choice',
+        choiceKey: 'feat-choice:class:barbarian:19',
+        category: 'epicBoon',
+      })
     );
     // Every barbarian level adds a d12 Hit Die (#304).
     expect(result.hitDie).toEqual([{ die: 12, count: 19 }]);
@@ -3610,5 +3614,35 @@ describe('Hit Dice pool scales with class level (#304)', () => {
       ])
     );
     expect(result.hitDie).toHaveLength(2);
+  });
+});
+
+describe('ASI / feat either-or pairing needs both grants (#302)', () => {
+  it('a stale ASI decision with no live ASI grant does not hide the Epic Boon feat-choice', () => {
+    const levels = Array.from({ length: 19 }, (_, i) => ({
+      classId: 'barbarian' as const,
+      classLevel: i + 1,
+      hpRoll: null,
+    }));
+    const build: CharacterBuild = {
+      speciesId: 'human',
+      backgroundId: 'soldier',
+      baseAbilities: { str: 15, dex: 13, con: 14, int: 8, wis: 10, cha: 12 },
+      abilityMethod: 'standard-array',
+      // Saved under a key whose ASI grant no longer exists.
+      choices: { 'asi:class:barbarian:19': { type: 'asi', allocation: { str: 2 } } },
+      levels,
+      feats: [],
+      activeItems: [],
+    };
+    const { bundles } = collectBundles(build);
+    const result = resolveCharacter({
+      baseAbilities: build.baseAbilities,
+      level: 19,
+      bundles,
+      choices: build.choices,
+      levels,
+    });
+    expect(result.pendingChoices.map((c) => c.choiceKey)).toContain('feat-choice:class:barbarian:19');
   });
 });

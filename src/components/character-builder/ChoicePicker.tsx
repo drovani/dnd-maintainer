@@ -331,7 +331,8 @@ export function ChoicePicker({
     // Union with currentFeatId for no-data-loss (keep current selection visible even if its
     // book is now disabled).
     // An Epic Boon slot (level 19) accepts "an Epic Boon feat or another feat of your choice for
-    // which you qualify" (2024 PHB / SRD 5.2.1), so it offers General feats alongside the boons.
+    // which you qualify" (SRD 5.2.1). Like the ASI slots, it offers General feats alongside the
+    // boons; Origin and Fighting Style feats are not offered and prerequisites are not checked.
     const poolCategories: readonly FeatCategory[] = category === 'epicBoon' ? ['epicBoon', 'general'] : [category];
     const basePool: readonly FeatId[] =
       from ?? featSource.filter((f) => poolCategories.includes(f.category)).map((f) => f.id);

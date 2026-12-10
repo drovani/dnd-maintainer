@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveAbilities } from '@/lib/resolver/abilities';
+import { resolveAbilities, standardAbilityTotal } from '@/lib/resolver/abilities';
 import type { GrantBundle } from '@/types/sources';
 import type { ChoiceKey, ChoiceDecision } from '@/types/choices';
 import type { AbilityScores } from '@/types/database';
@@ -448,9 +448,17 @@ describe('resolveAbilities — raised ability-score maximum (maxScore)', () => {
     expect(result.str.total).toBe(20);
   });
 
-  it('lists the capstone in bonuses without leaking maxScore', () => {
+  it('lists the capstone in bonuses with its raised maximum', () => {
     const result = resolveAbilities({ ...BASE, con: 15 }, [capstone('con')], NO_CHOICES);
     expect(result.con.total).toBe(19);
-    expect(result.con.bonuses).toEqual([{ value: 4, source: { origin: 'class', id: 'barbarian', level: 20 } }]);
+    expect(result.con.bonuses).toEqual([
+      { value: 4, source: { origin: 'class', id: 'barbarian', level: 20 }, maxScore: 25 },
+    ]);
+  });
+
+  it('standardAbilityTotal leaves out raised-ceiling bonuses', () => {
+    const result = resolveAbilities({ ...BASE, str: 15 }, [standard(2), capstone('str')], NO_CHOICES);
+    expect(result.str.total).toBe(21);
+    expect(standardAbilityTotal(result.str)).toBe(17);
   });
 });
