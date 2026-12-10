@@ -1393,3 +1393,38 @@ describe('level-down with choices saved by older builds on the first row (#305)'
     ).toBeDefined();
   });
 });
+
+describe('level-down keeps a choice whose grant moved to a lower level', () => {
+  it("moves a Champion's Fighting Style saved on the level-10 row to the level-7 row", () => {
+    const character = buildSeedCharacter();
+    const row = (classLevel: number, choices: BuildLevelRow['choices'] = null): BuildLevelRow => ({
+      sequence: classLevel,
+      base_abilities: null,
+      ability_method: null,
+      class_id: 'fighter',
+      class_level: classLevel,
+      subclass_id: classLevel === 3 ? 'champion' : null,
+      asi_allocation: null,
+      feat_id: null,
+      hp_roll: null,
+      choices,
+      deleted_at: null,
+    });
+    const key = 'fighting-style-choice:class:fighter:1';
+    const style = { type: 'fighting-style-choice', styles: ['defense'] } as const;
+    // Saved before the grant moved from Fighter 10 to Fighter 7.
+    const rows = Array.from({ length: 10 }, (_, i) =>
+      row(i + 1, i === 9 ? ({ [key]: style } as BuildLevelRow['choices']) : null)
+    );
+    expect(findChoiceGrantLevel(key)).toEqual({ classId: 'fighter', classLevel: 7 });
+    const { result } = renderHook(() => useCharacterContext(), {
+      wrapper: createWrapper(character, [creationRow, ...rows]),
+    });
+
+    act(() => result.current.levelDown());
+    expect(result.current.rows.find((r) => r.sequence === 7)?.choices?.[key]).toEqual(style);
+    const removed = result.current.rows.find((r) => r.sequence === 10);
+    expect(removed?.deleted_at).toBeTruthy();
+    expect(removed?.choices?.[key]).toBeUndefined();
+  });
+});
