@@ -2061,7 +2061,7 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
             category: 'skill',
             key: createChoiceKey('skill-choice', 'class', 'wizard', 0),
             count: 2,
-            from: ['arcana', 'history', 'insight', 'investigation', 'medicine', 'religion'],
+            from: ['arcana', 'history', 'insight', 'investigation', 'medicine', 'nature', 'religion'],
           },
           { type: 'spellcasting', ability: 'int', source: 'class' },
           { type: 'feature', feature: { id: 'wizard-arcane-recovery' } },

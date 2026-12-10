@@ -102,7 +102,7 @@ export function getSpellSlots(className: string, level: number): number[] {
       20: [4, 3, 3, 3, 3, 2, 2, 1, 1],
     },
     paladin: {
-      1: [],
+      1: [2], // 2024: half casters have two 1st-level slots at level 1 (SRD 5.2.1)
       2: [2],
       3: [3],
       4: [3],
@@ -124,7 +124,7 @@ export function getSpellSlots(className: string, level: number): number[] {
       20: [4, 3, 3, 3, 2],
     },
     ranger: {
-      1: [],
+      1: [2], // 2024: half casters have two 1st-level slots at level 1 (SRD 5.2.1)
       2: [2],
       3: [3],
       4: [3],

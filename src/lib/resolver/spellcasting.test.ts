@@ -229,9 +229,9 @@ describe('resolveSpellcasting', () => {
   describe('half caster (paladin) spell slots', () => {
     const abilities = makeAbilities({ cha: 12 });
 
-    it('level 1: empty slots (not yet a caster)', () => {
+    it('level 1: two 1st-level slots (2024 half casters cast from level 1)', () => {
       const result = resolveSpellcasting(makePaladinBundles(1), abilities, 2, 1);
-      expect(result!.slots).toEqual([]);
+      expect(result!.slots).toEqual([2]);
     });
 
     it('level 5: [4, 2]', () => {
@@ -881,5 +881,29 @@ describe('resolveSpellcasting', () => {
       expect(l1Entry).toBeDefined();
       expect(l1Entry!.count).toBe(2);
     });
+  });
+});
+
+describe('resolveSpellcasting — always-prepared dedupe', () => {
+  it('lists a spell granted by two sources once', () => {
+    const result = resolveSpellcasting(
+      [
+        {
+          source: { origin: 'class', id: 'ranger', level: 1 },
+          grants: [
+            { type: 'spellcasting', ability: 'wis', source: 'class' },
+            { type: 'spell', spellId: 'hunters-mark', alwaysPrepared: true },
+          ],
+        },
+        {
+          source: { origin: 'subclass', id: 'oathofvengeance', classId: 'paladin', level: 3 },
+          grants: [{ type: 'spell', spellId: 'hunters-mark', alwaysPrepared: true }],
+        },
+      ],
+      makeAbilities(),
+      2,
+      1
+    );
+    expect(result?.alwaysPreparedSpells).toEqual(['hunters-mark']);
   });
 });

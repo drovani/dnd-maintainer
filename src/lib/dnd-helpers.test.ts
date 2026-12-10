@@ -106,8 +106,9 @@ describe('getSpellSlots', () => {
     expect(getSpellSlots('wizard', 20)).toEqual([4, 3, 3, 3, 3, 2, 2, 1, 1]);
   });
 
-  it('returns empty array for paladin (half caster) at level 1', () => {
-    expect(getSpellSlots('paladin', 1)).toEqual([]);
+  it('returns two 1st-level slots for paladin (half caster) at level 1 (2024)', () => {
+    expect(getSpellSlots('paladin', 1)).toEqual([2]);
+    expect(getSpellSlots('ranger', 1)).toEqual([2]);
   });
 
   it('returns correct slots for paladin at level 5', () => {
