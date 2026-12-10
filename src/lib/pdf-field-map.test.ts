@@ -4,6 +4,7 @@ import {
   characterDisplayName,
   collectFeatSources,
   signed,
+  splitClassFeatureColumns,
   PDF_SKILLS,
   PDF_ABILITIES,
   TEXT_FIELD_NAMES,
@@ -401,9 +402,20 @@ describe('buildFieldValues — features split (2024 sections)', () => {
         { feature: { id: 'barbarian-rage' }, source: { origin: 'class', id: 'barbarian', level: 1 } },
       ] as ResolvedCharacter['features'],
     });
-    const { text } = bfv(resolved, makeCharacter());
+    const { text, overflowing } = bfv(resolved, makeCharacter());
     expect(text.classFeatures).toContain('Rage');
     expect(text.classFeatures2).toBe('');
+    expect(overflowing).toEqual([]);
+  });
+
+  it('reports classFeatures as overflowing when both columns are full', () => {
+    // 40 one-line features: 17 fill column one, 17 fill column two, 6 are clipped.
+    const features = Array.from({ length: 40 }, (_, i) => ({
+      feature: { id: `test-feature-${i}` },
+      source: { origin: 'class', id: 'barbarian', level: 1 },
+    })) as unknown as ResolvedCharacter['features'];
+    const { overflowing } = bfv(makeResolved({ features }), makeCharacter());
+    expect(overflowing).toEqual(['classFeatures']);
   });
 
   it('lists feats as "Name (Source)" with the feat description appended', () => {
@@ -478,6 +490,32 @@ describe('buildFieldValues — equipment & backstory', () => {
   });
 });
 
+describe('splitClassFeatureColumns', () => {
+  const short = (n: number) => Array.from({ length: n }, (_, i) => `Feature ${i}`);
+
+  it('does not overflow when everything fits in the two columns', () => {
+    const { columns, overflows } = splitClassFeatureColumns(short(34));
+    expect(columns[0].split('\n')).toHaveLength(17);
+    expect(columns[1].split('\n')).toHaveLength(17);
+    expect(overflows).toBe(false);
+  });
+
+  it('overflows when the second column needs more than its capacity', () => {
+    expect(splitClassFeatureColumns(short(35)).overflows).toBe(true);
+  });
+
+  it('overflows when a single feature is taller than the first column', () => {
+    // 40 chars per line × 17 lines = 680 chars per column; one 800-char line cannot fit.
+    const { columns, overflows } = splitClassFeatureColumns(['x'.repeat(800)]);
+    expect(columns[1]).toBe('');
+    expect(overflows).toBe(true);
+  });
+
+  it('does not overflow for an empty list', () => {
+    expect(splitClassFeatureColumns([])).toEqual({ columns: ['', ''], overflows: false });
+  });
+});
+
 describe('buildFieldValues — 2024 proficiencies & languages', () => {
   it('renders weapon/tool/language text and armor-training checkboxes', () => {
     const sourced = <T>(value: T) => ({ value, sources: [] });
@@ -500,6 +538,16 @@ describe('buildFieldValues — 2024 proficiencies & languages', () => {
     expect(checks.armorMedium).toBe(true);
     expect(checks.armorHeavy).toBe(false);
     expect(checks.armorShields).toBe(true);
+  });
+
+  it('marks tools with Expertise, leaving the others plain', () => {
+    const sourced = <T>(value: T) => ({ value, sources: [] });
+    const resolved = makeResolved({
+      toolProficiencies: [sourced('thievestools'), sourced('herbalismkit')] as ResolvedCharacter['toolProficiencies'],
+      toolExpertise: ['thievestools'] as ResolvedCharacter['toolExpertise'],
+    });
+    const { text } = bfv(resolved, makeCharacter());
+    expect(text.toolProficienciesText).toBe("Thieves' Tools (Expertise), Herbalism Kit");
   });
 });
 

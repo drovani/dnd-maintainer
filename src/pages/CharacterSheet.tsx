@@ -191,11 +191,15 @@ function CharacterSheetInner({
     setExportingPdf(true);
     try {
       const featSources = collectFeatSources(bundles, build?.choices ?? {});
-      const { missingFields } = await exportCharacterPdf(resolved, character, tg, featSources);
+      const { missingFields, overflowingFields } = await exportCharacterPdf(resolved, character, tg, featSources);
+      const overflowed = overflowingFields.includes('classFeatures');
+      if (overflowed) {
+        toast.warning(tc('characterSheet.export.classFeaturesOverflow'));
+      }
       if (missingFields.length > 0) {
         toast.warning(tc('characterSheet.export.successWithMissing', { count: missingFields.length }));
         logger.warn('PDF template missing mapped fields:', missingFields);
-      } else {
+      } else if (!overflowed) {
         toast.success(tc('characterSheet.export.success'));
       }
     } catch (err: unknown) {

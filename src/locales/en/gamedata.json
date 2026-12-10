@@ -3157,5 +3157,8 @@
   },
   "sourceBooks": {
     "phb-2024": "Player's Handbook 2024"
+  },
+  "sheetLabels": {
+    "toolWithExpertise": "{{name}} (Expertise)"
   }
 }
