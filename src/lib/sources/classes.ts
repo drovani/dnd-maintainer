@@ -764,12 +764,29 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
             ],
           },
           { type: 'armor-class', calculation: { mode: 'armored' } },
+          { type: 'feature', feature: { id: 'druid-druidic' } },
+          { type: 'spell', spellId: 'speak-with-animals', alwaysPrepared: true },
         ],
       },
       {
         grants: [
           { type: 'feature', feature: { id: 'druid-wild-shape' } },
           { type: 'feature', feature: { id: 'druid-wild-companion' } },
+          // Wild Shape uses: 2, 3 at L6, 4 at L17; regain one on a Short Rest, all on a Long Rest (SRD 5.2.1),
+          {
+            type: 'resource-pool',
+            poolId: 'wild-shape',
+            max: {
+              mode: 'level-steps',
+              classId: 'druid',
+              steps: [
+                { minLevel: 2, value: 2 },
+                { minLevel: 6, value: 3 },
+                { minLevel: 17, value: 4 },
+              ],
+            },
+            regen: { mode: 'compound', shortRestAmount: 1 },
+          },
         ],
       },
       { grants: [{ type: 'subclass', classId: 'druid', key: createChoiceKey('subclass', 'class', 'druid', 0) }] },
@@ -950,9 +967,43 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
             category: 'pack',
             bundleIds: ['dungeoneers-pack', 'explorers-pack'],
           },
+          // Second Wind uses: 2, 3 at L4, 4 at L10; regain one on a Short Rest, all on a Long Rest (SRD 5.2.1),
+          {
+            type: 'resource-pool',
+            poolId: 'second-wind',
+            max: {
+              mode: 'level-steps',
+              classId: 'fighter',
+              steps: [
+                { minLevel: 1, value: 2 },
+                { minLevel: 4, value: 3 },
+                { minLevel: 10, value: 4 },
+              ],
+            },
+            regen: { mode: 'compound', shortRestAmount: 1 },
+          },
         ],
       },
-      { grants: [{ type: 'feature', feature: { id: 'fighter-action-surge' } }] },
+      {
+        grants: [
+          { type: 'feature', feature: { id: 'fighter-action-surge' } },
+          { type: 'feature', feature: { id: 'fighter-tactical-mind' } },
+          // Action Surge: one use, two at L17 (still once per turn); regained on a Short or Long Rest,
+          {
+            type: 'resource-pool',
+            poolId: 'action-surge',
+            max: {
+              mode: 'level-steps',
+              classId: 'fighter',
+              steps: [
+                { minLevel: 2, value: 1 },
+                { minLevel: 17, value: 2 },
+              ],
+            },
+            regen: 'short-rest',
+          },
+        ],
+      },
       { grants: [{ type: 'subclass', classId: 'fighter', key: createChoiceKey('subclass', 'class', 'fighter', 0) }] },
       {
         grants: [
@@ -970,7 +1021,12 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
           },
         ],
       },
-      { grants: [{ type: 'feature', feature: { id: 'fighter-extra-attack' } }] },
+      {
+        grants: [
+          { type: 'feature', feature: { id: 'fighter-extra-attack' } },
+          { type: 'feature', feature: { id: 'fighter-tactical-shift' } },
+        ],
+      },
       {
         grants: [
           { type: 'asi', key: createChoiceKey('asi', 'class', 'fighter', 1), points: 2, from: null },
@@ -994,7 +1050,27 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
           },
         ],
       },
-      { grants: [{ type: 'feature', feature: { id: 'fighter-indomitable' } }] },
+      {
+        grants: [
+          { type: 'feature', feature: { id: 'fighter-indomitable' } },
+          { type: 'feature', feature: { id: 'fighter-tactical-master' } },
+          // Indomitable uses: 1, 2 at L13, 3 at L17; regained on a Long Rest,
+          {
+            type: 'resource-pool',
+            poolId: 'indomitable',
+            max: {
+              mode: 'level-steps',
+              classId: 'fighter',
+              steps: [
+                { minLevel: 9, value: 1 },
+                { minLevel: 13, value: 2 },
+                { minLevel: 17, value: 3 },
+              ],
+            },
+            regen: 'long-rest',
+          },
+        ],
+      },
       {
         grants: [
           {
@@ -1004,7 +1080,9 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
           },
         ],
       },
-      EMPTY_LEVEL,
+      {
+        grants: [{ type: 'feature', feature: { id: 'fighter-two-extra-attacks' } }],
+      },
       {
         grants: [
           { type: 'asi', key: createChoiceKey('asi', 'class', 'fighter', 3), points: 2, from: null },
@@ -1016,7 +1094,9 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
           },
         ],
       },
-      EMPTY_LEVEL,
+      {
+        grants: [{ type: 'feature', feature: { id: 'fighter-studied-attacks' } }],
+      },
       {
         grants: [
           { type: 'asi', key: createChoiceKey('asi', 'class', 'fighter', 4), points: 2, from: null },
@@ -1132,10 +1212,7 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
       },
       { grants: [{ type: 'feature', feature: { id: 'monk-empowered-strikes' } }] },
       {
-        grants: [
-          { type: 'feature', feature: { id: 'monk-evasion' } },
-          { type: 'feature', feature: { id: 'monk-stillness-of-mind' } },
-        ],
+        grants: [{ type: 'feature', feature: { id: 'monk-evasion' } }],
       },
       {
         grants: [
@@ -1165,12 +1242,24 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
             from: null,
             category: 'general',
           },
-          { type: 'feature', feature: { id: 'monk-disciplined-survivor' } },
         ],
       },
-      { grants: [{ type: 'feature', feature: { id: 'monk-perfect-focus' } }] },
-      { grants: [{ type: 'feature', feature: { id: 'monk-diamond-soul' } }] },
-      { grants: [{ type: 'feature', feature: { id: 'monk-superior-defense' } }] },
+      {
+        grants: [{ type: 'feature', feature: { id: 'monk-deflect-energy' } }],
+      },
+      {
+        grants: [
+          { type: 'feature', feature: { id: 'monk-disciplined-survivor' } },
+          // Disciplined Survivor: proficiency in all saving throws (STR/DEX come from level 1),
+          { type: 'proficiency', category: 'saving-throw', id: 'con' },
+          { type: 'proficiency', category: 'saving-throw', id: 'int' },
+          { type: 'proficiency', category: 'saving-throw', id: 'wis' },
+          { type: 'proficiency', category: 'saving-throw', id: 'cha' },
+        ],
+      },
+      {
+        grants: [{ type: 'feature', feature: { id: 'monk-perfect-focus' } }],
+      },
       {
         grants: [
           { type: 'asi', key: createChoiceKey('asi', 'class', 'monk', 3), points: 2, from: null },
@@ -1183,7 +1272,9 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
         ],
       },
       EMPTY_LEVEL,
-      EMPTY_LEVEL,
+      {
+        grants: [{ type: 'feature', feature: { id: 'monk-superior-defense' } }],
+      },
       {
         // L19: Epic Boon — an Epic Boon feat or another feat the character qualifies for (SRD 5.2.1).
         // Index 19 (the level) keeps this key clear of the ASI either-or pairs and of decisions
@@ -1237,7 +1328,6 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
           },
           { type: 'spellcasting', ability: 'cha', source: 'class' },
           { type: 'feature', feature: { id: 'paladin-lay-on-hands' } },
-          { type: 'feature', feature: { id: 'paladin-divine-sense' } },
           { type: 'armor-class', calculation: { mode: 'armored' } },
           {
             type: 'weapon-mastery-choice',
@@ -1249,17 +1339,36 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
       {
         grants: [
           { type: 'feature', feature: { id: 'paladin-divine-smite' } },
-          { type: 'feature', feature: { id: 'paladin-channel-divinity' } },
-          // Channel Divinity uses = Proficiency Bonus per rest (2024 PHB); regained on a Short or Long Rest.
+          // Fighting Style (L2). The Blessed Warrior alternative (two Cleric cantrips) is not modeled yet.
           {
-            type: 'resource-pool',
-            poolId: 'channel-divinity',
-            max: { mode: 'proficiency-bonus', classId: 'paladin' },
-            regen: 'short-rest',
+            type: 'fighting-style-choice',
+            key: createChoiceKey('fighting-style-choice', 'class', 'paladin', 0),
+            count: 1,
+            from: FIGHTING_STYLE_IDS,
           },
         ],
       },
-      { grants: [{ type: 'subclass', classId: 'paladin', key: createChoiceKey('subclass', 'class', 'paladin', 0) }] },
+      {
+        grants: [
+          { type: 'subclass', classId: 'paladin', key: createChoiceKey('subclass', 'class', 'paladin', 0) },
+          { type: 'feature', feature: { id: 'paladin-channel-divinity' } },
+          { type: 'feature', feature: { id: 'paladin-divine-sense' } },
+          // Channel Divinity uses: 2, 3 at L11; regain one on a Short Rest, all on a Long Rest (SRD 5.2.1),
+          {
+            type: 'resource-pool',
+            poolId: 'channel-divinity',
+            max: {
+              mode: 'level-steps',
+              classId: 'paladin',
+              steps: [
+                { minLevel: 3, value: 2 },
+                { minLevel: 11, value: 3 },
+              ],
+            },
+            regen: { mode: 'compound', shortRestAmount: 1 },
+          },
+        ],
+      },
       {
         grants: [
           { type: 'asi', key: createChoiceKey('asi', 'class', 'paladin', 0), points: 2, from: null },
@@ -1381,11 +1490,29 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
             key: createChoiceKey('weapon-mastery-choice', 'class', 'ranger', 0),
             count: 2,
           },
+          { type: 'spellcasting', ability: 'wis', source: 'class' },
+          // Favored Enemy: Hunter's Mark always prepared, cast without a slot 2/3/4/5/6 times (L1/5/9/13/17) per Long Rest,
+          { type: 'spell', spellId: 'hunters-mark', alwaysPrepared: true },
+          {
+            type: 'resource-pool',
+            poolId: 'favored-enemy',
+            max: {
+              mode: 'level-steps',
+              classId: 'ranger',
+              steps: [
+                { minLevel: 1, value: 2 },
+                { minLevel: 5, value: 3 },
+                { minLevel: 9, value: 4 },
+                { minLevel: 13, value: 5 },
+                { minLevel: 17, value: 6 },
+              ],
+            },
+            regen: 'long-rest',
+          },
         ],
       },
       {
         grants: [
-          { type: 'spellcasting', ability: 'wis', source: 'class' },
           { type: 'feature', feature: { id: 'ranger-deft-explorer' } },
           {
             type: 'fighting-style-choice',
@@ -1412,19 +1539,9 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
       { grants: [{ type: 'feature', feature: { id: 'ranger-extra-attack' } }] },
       {
         grants: [
-          {
-            type: 'expertise-choice',
-            key: createChoiceKey('expertise-choice', 'class', 'ranger', 0),
-            count: 2,
-            from: null,
-            fromTools: [],
-          },
-          // Roving (L6, 2024 PHB): climb + swim equal to walking speed. The +10
-          // walking-speed bump (and its heavy-armor restriction) stays in feature
-          // text — needs additive-speed and conditional-grant infrastructure
-          // that don't exist yet. The co-located expertise-choice is itself
-          // misplaced in 2024 (PHB has Expertise at L9, not L6) — see issue
-          // tracker for the full Ranger feature-placement audit.
+          // Roving (L6): climb + swim equal to walking speed. The +10 walking-speed
+          // bump (and its heavy-armor restriction) stays in feature text — needs
+          // additive-speed and conditional-grant infrastructure that don't exist yet.
           { type: 'feature', feature: { id: 'ranger-roving' } },
           { type: 'speed', mode: 'climb', value: 'walk-equivalent' },
           { type: 'speed', mode: 'swim', value: 'walk-equivalent' },
@@ -1442,7 +1559,18 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
           },
         ],
       },
-      { grants: [{ type: 'feature', feature: { id: 'ranger-conjure-barrage' } }] },
+      {
+        grants: [
+          // Expertise (L9): two skill proficiencies (SRD 5.2.1)
+          {
+            type: 'expertise-choice',
+            key: createChoiceKey('expertise-choice', 'class', 'ranger', 0),
+            count: 2,
+            from: null,
+            fromTools: [],
+          },
+        ],
+      },
       { grants: [{ type: 'feature', feature: { id: 'ranger-tireless' } }] },
       EMPTY_LEVEL,
       {
@@ -1470,8 +1598,8 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
           },
         ],
       },
-      { grants: [{ type: 'feature', feature: { id: 'ranger-conjure-volley' } }] },
-      { grants: [{ type: 'feature', feature: { id: 'ranger-swift-quiver' } }] },
+      { grants: [{ type: 'feature', feature: { id: 'ranger-precise-hunter' } }] },
+      { grants: [{ type: 'feature', feature: { id: 'ranger-feral-senses' } }] },
       {
         // L19: Epic Boon — an Epic Boon feat or another feat the character qualifies for (SRD 5.2.1).
         // Index 19 (the level) keeps this key clear of the ASI either-or pairs and of decisions
@@ -1560,7 +1688,12 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
         ],
       },
       { grants: [{ type: 'feature', feature: { id: 'rogue-cunning-action' } }] },
-      { grants: [{ type: 'subclass', classId: 'rogue', key: createChoiceKey('subclass', 'class', 'rogue', 0) }] },
+      {
+        grants: [
+          { type: 'subclass', classId: 'rogue', key: createChoiceKey('subclass', 'class', 'rogue', 0) },
+          { type: 'feature', feature: { id: 'rogue-steady-aim' } },
+        ],
+      },
       {
         grants: [
           { type: 'asi', key: createChoiceKey('asi', 'class', 'rogue', 0), points: 2, from: null },
@@ -1572,7 +1705,12 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
           },
         ],
       },
-      { grants: [{ type: 'feature', feature: { id: 'rogue-uncanny-dodge' } }] },
+      {
+        grants: [
+          { type: 'feature', feature: { id: 'rogue-cunning-strike' } },
+          { type: 'feature', feature: { id: 'rogue-uncanny-dodge' } },
+        ],
+      },
       {
         grants: [
           {
@@ -1584,7 +1722,12 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
           },
         ],
       },
-      { grants: [{ type: 'feature', feature: { id: 'rogue-evasion' } }] },
+      {
+        grants: [
+          { type: 'feature', feature: { id: 'rogue-evasion' } },
+          { type: 'feature', feature: { id: 'rogue-reliable-talent' } },
+        ],
+      },
       {
         grants: [
           { type: 'asi', key: createChoiceKey('asi', 'class', 'rogue', 1), points: 2, from: null },
@@ -1608,7 +1751,9 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
           },
         ],
       },
-      EMPTY_LEVEL,
+      {
+        grants: [{ type: 'feature', feature: { id: 'rogue-improved-cunning-strike' } }],
+      },
       {
         grants: [
           { type: 'asi', key: createChoiceKey('asi', 'class', 'rogue', 3), points: 2, from: null },
@@ -1621,8 +1766,16 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
         ],
       },
       EMPTY_LEVEL,
-      EMPTY_LEVEL,
-      EMPTY_LEVEL,
+      {
+        grants: [{ type: 'feature', feature: { id: 'rogue-devious-strikes' } }],
+      },
+      {
+        grants: [
+          { type: 'feature', feature: { id: 'rogue-slippery-mind' } },
+          { type: 'proficiency', category: 'saving-throw', id: 'wis' },
+          { type: 'proficiency', category: 'saving-throw', id: 'cha' },
+        ],
+      },
       {
         grants: [
           { type: 'asi', key: createChoiceKey('asi', 'class', 'rogue', 4), points: 2, from: null },
@@ -1635,7 +1788,9 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
         ],
       },
       EMPTY_LEVEL,
-      EMPTY_LEVEL,
+      {
+        grants: [{ type: 'feature', feature: { id: 'rogue-elusive' } }],
+      },
       {
         // L19: Epic Boon — an Epic Boon feat or another feat the character qualifies for (SRD 5.2.1).
         // Index 19 (the level) keeps this key clear of the ASI either-or pairs and of decisions
@@ -1753,7 +1908,9 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
           },
         ],
       },
-      EMPTY_LEVEL,
+      {
+        grants: [{ type: 'feature', feature: { id: 'sorcerer-metamagic-17' } }],
+      },
       EMPTY_LEVEL,
       {
         // L19: Epic Boon — an Epic Boon feat or another feat the character qualifies for (SRD 5.2.1).
@@ -1798,16 +1955,12 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
           },
           { type: 'spellcasting', ability: 'cha', source: 'class' },
           { type: 'feature', feature: { id: 'warlock-eldritch-invocations' } },
-          { type: 'feature', feature: { id: 'warlock-magical-cunning' } },
           { type: 'armor-class', calculation: { mode: 'armored' } },
         ],
       },
-      { grants: [{ type: 'feature', feature: { id: 'warlock-pact-magic-enhancement' } }] },
+      { grants: [{ type: 'feature', feature: { id: 'warlock-magical-cunning' } }] },
       {
-        grants: [
-          { type: 'subclass', classId: 'warlock', key: createChoiceKey('subclass', 'class', 'warlock', 0) },
-          { type: 'feature', feature: { id: 'warlock-pact-boon' } },
-        ],
+        grants: [{ type: 'subclass', classId: 'warlock', key: createChoiceKey('subclass', 'class', 'warlock', 0) }],
       },
       {
         grants: [
@@ -1834,7 +1987,9 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
           },
         ],
       },
-      EMPTY_LEVEL,
+      {
+        grants: [{ type: 'feature', feature: { id: 'warlock-contact-patron' } }],
+      },
       EMPTY_LEVEL,
       { grants: [{ type: 'feature', feature: { id: 'warlock-mystic-arcanum-6' } }] },
       {
@@ -1911,9 +2066,21 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
           { type: 'spellcasting', ability: 'int', source: 'class' },
           { type: 'feature', feature: { id: 'wizard-arcane-recovery' } },
           { type: 'armor-class', calculation: { mode: 'armored' } },
+          { type: 'feature', feature: { id: 'wizard-ritual-adept' } },
         ],
       },
-      { grants: [{ type: 'feature', feature: { id: 'wizard-scholar' } }] },
+      {
+        grants: [
+          { type: 'feature', feature: { id: 'wizard-scholar' } },
+          {
+            type: 'expertise-choice',
+            key: createChoiceKey('expertise-choice', 'class', 'wizard', 0),
+            count: 1,
+            from: ['arcana', 'history', 'investigation', 'medicine', 'nature', 'religion'],
+            fromTools: [],
+          },
+        ],
+      },
       { grants: [{ type: 'subclass', classId: 'wizard', key: createChoiceKey('subclass', 'class', 'wizard', 0) }] },
       {
         grants: [
