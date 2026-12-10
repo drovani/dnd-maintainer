@@ -79,21 +79,13 @@ export type ProficiencyGrant =
   | { readonly type: 'proficiency'; readonly category: 'saving-throw'; readonly id: AbilityKey }
   | { readonly type: 'proficiency'; readonly category: 'language'; readonly id: LanguageId };
 
+/**
+ * A choice of proficiencies. Armor and weapon choices are deliberately not part of this union:
+ * no 2024 source grants one, and the resolver, decision types and pickers have no handling for
+ * them. Add a variant here only together with that handling (#277), so a new source can't
+ * declare a choice that silently resolves to nothing.
+ */
 export type ProficiencyChoiceGrant =
-  | {
-      readonly type: 'proficiency-choice';
-      readonly category: 'armor';
-      readonly key: ChoiceKey;
-      readonly count: number;
-      readonly from: readonly ArmorProficiencyId[] | null;
-    }
-  | {
-      readonly type: 'proficiency-choice';
-      readonly category: 'weapon';
-      readonly key: ChoiceKey;
-      readonly count: number;
-      readonly from: readonly WeaponProficiencyId[] | null;
-    }
   | {
       readonly type: 'proficiency-choice';
       readonly category: 'tool';
