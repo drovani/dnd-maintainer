@@ -879,41 +879,49 @@
       "name": "Rage of the Gods",
       "description": "When you activate your Rage, you can take a divine form for 1 minute or until you have 0 Hit Points: you have a Fly Speed equal to your Speed and can hover, you have Resistance to Necrotic, Psychic, and Radiant damage, and when a creature within 30 feet of you would drop to 0 Hit Points, you can take a Reaction and expend a use of Rage to set its Hit Points to your Barbarian level instead. Once you use this form, you can't do so again until you finish a Long Rest."
     },
-    "collegedance-inspirational-dance": {
-      "name": "Inspirational Dance",
-      "description": "When you hit a creature with an Unarmed Strike, you can expend one use of your Bardic Inspiration and roll the Bardic Inspiration die. The Unarmed Strike deals extra damage equal to the number rolled, and you gain a bonus to your AC equal to the number rolled until the start of your next turn."
+    "collegedance-dazzling-footwork": {
+      "name": "Dazzling Footwork",
+      "description": "While you aren't wearing armor or wielding a Shield, you gain these benefits. Dance Virtuoso: you have Advantage on Charisma (Performance) checks that involve dancing. Unarmored Defense: your base AC equals 10 plus your Dexterity and Charisma modifiers. Agile Strikes: when you expend a use of Bardic Inspiration as part of an action, a Bonus Action, or a Reaction, you can make one Unarmed Strike as part of it. Bardic Damage: you can use Dexterity instead of Strength for the attack rolls of your Unarmed Strikes, and when you deal damage with one, you can deal Bludgeoning damage equal to a roll of your Bardic Inspiration die plus your Dexterity modifier, without expending the use."
     },
-    "collegedance-unarmored-defense": {
-      "name": "Unarmored Defense (College of Dance)",
-      "description": "While you aren't wearing armor or wielding a Shield, your AC equals 10 plus your Dexterity modifier plus your Bardic Inspiration die size modifier (determined by your Bard level)."
+    "collegedance-inspiring-movement": {
+      "name": "Inspiring Movement",
+      "description": "When an enemy you can see ends its turn within 5 feet of you, you can take a Reaction and expend one use of Bardic Inspiration to move up to half your Speed. Then one ally of your choice within 30 feet of you can also move up to half its Speed using its Reaction. None of this movement provokes Opportunity Attacks."
     },
-    "collegedance-frolicking-steps": {
-      "name": "Frolicking Steps",
-      "description": "When you take the Dash action, you can move through the space of any hostile creature once during that action."
+    "collegedance-tandem-footwork": {
+      "name": "Tandem Footwork",
+      "description": "When you roll Initiative, you can expend one use of Bardic Inspiration if you don't have the Incapacitated condition. Roll the die; you and each ally within 30 feet of you who can see or hear you gain a bonus to Initiative equal to the number rolled."
     },
-    "collegedance-dance-of-victory": {
-      "name": "Dance of Victory",
-      "description": "When you use Bardic Inspiration to add damage to an attack, the target takes additional damage equal to your Bardic Inspiration die at the start of your next turn."
+    "collegedance-leading-evasion": {
+      "name": "Leading Evasion",
+      "description": "When you are subjected to an effect that allows a Dexterity saving throw to take only half damage, you instead take no damage if you succeed and only half damage if you fail. If any creatures within 5 feet of you are making the same saving throw, you can share this benefit with them for that save. You can't use this feature if you have the Incapacitated condition."
+    },
+    "collegeglamour-beguiling-magic": {
+      "name": "Beguiling Magic",
+      "description": "You always have the Charm Person and Mirror Image spells prepared. Immediately after you cast an Enchantment or Illusion spell using a spell slot, you can cause a creature you can see within 60 feet of you to make a Wisdom saving throw against your spell save DC. On a failed save, the target has the Charmed or Frightened condition (your choice) for 1 minute. It repeats the save at the end of each of its turns, ending the effect on itself on a success. Once you use this benefit, you can't use it again until you finish a Long Rest. You can also restore your use of it by expending one use of Bardic Inspiration (no action required)."
     },
     "collegeglamour-mantle-of-inspiration": {
       "name": "Mantle of Inspiration",
-      "description": "As a Bonus Action, you expend one use of your Bardic Inspiration and choose a number of creatures within 60 feet equal to your CHA modifier (minimum 1). Each creature gains Temporary Hit Points equal to your Bardic Inspiration die roll, plus a free Reaction to move up to their speed without provoking Opportunity Attacks."
-    },
-    "collegeglamour-enthralling-performance": {
-      "name": "Enthralling Performance",
-      "description": "If you perform for at least 1 minute, you can attempt to inspire wonder in your audience. Each humanoid within 60 feet that watched and listened must succeed on a WIS save (DC = 8 + your proficiency bonus + your CHA modifier) or be charmed for 1 hour. While charmed, the creature regards you as a wondrous performer; it is not hostile toward you. The effect ends if the creature takes damage. You can use this feature once per Short or Long Rest."
+      "description": "As a Bonus Action, you can expend one use of Bardic Inspiration and roll the Bardic Inspiration die. Choose a number of other creatures within 60 feet of you, up to your Charisma modifier (minimum of one). Each of them gains Temporary Hit Points equal to two times the number rolled, and each can immediately use its Reaction to move up to its Speed without provoking Opportunity Attacks."
     },
     "collegeglamour-mantle-of-majesty": {
       "name": "Mantle of Majesty",
-      "description": "As a Bonus Action, you cast Command on yourself without expending a spell slot, and it requires no Concentration. For 1 minute, you can cast Command as a Bonus Action on each of your turns without expending a spell slot, and the targets are automatically charmed by you for the duration. Once you use this feature, you can't use it again until you finish a Long Rest, unless you expend a spell slot of 3rd level or higher to use it again."
+      "description": "You always have the Command spell prepared. As a Bonus Action, you cast Command without expending a spell slot, and you take on an unearthly appearance for 1 minute or until your Concentration ends. During this time, you can cast Command as a Bonus Action without expending a spell slot, and any creature Charmed by you automatically fails its saving throw against the Command you cast with this feature. Once you use this feature, you can't use it again until you finish a Long Rest. You can also restore your use of it by expending a level 3+ spell slot (no action required)."
+    },
+    "collegeglamour-unbreakable-majesty": {
+      "name": "Unbreakable Majesty",
+      "description": "As a Bonus Action, you can assume a magically majestic presence for 1 minute or until you have the Incapacitated condition. For the duration, whenever any creature hits you with an attack roll for the first time on a turn, the attacker must succeed on a Charisma saving throw against your spell save DC, or the attack misses instead. Once you assume this presence, you can't do so again until you finish a Short or Long Rest."
     },
     "collegelore-cutting-words": {
       "name": "Cutting Words",
       "description": "As a Reaction when a creature you can see within 60 feet makes an attack roll, ability check, or damage roll, you expend one use of your Bardic Inspiration and subtract the number rolled from the creature's roll."
     },
-    "collegelore-magical-secrets": {
+    "collegelore-magical-discoveries": {
       "name": "Magical Discoveries",
       "description": "You learn two spells of your choice from the Cleric, Druid, or Wizard spell list, each a cantrip or a spell of a level you have spell slots for. They are always prepared and count as Bard spells for you. Whenever you gain a Bard level, you can replace one of them with another spell that meets these requirements."
+    },
+    "collegelore-peerless-skill": {
+      "name": "Peerless Skill",
+      "description": "When you make an ability check or attack roll and fail, you can expend one use of Bardic Inspiration. Roll the Bardic Inspiration die and add the number rolled to the d20, potentially turning the failure into a success. If the roll still fails, the Bardic Inspiration isn't expended."
     },
     "collegevalor-combat-inspiration": {
       "name": "Combat Inspiration",
@@ -921,7 +929,15 @@
     },
     "collegevalor-extra-attack": {
       "name": "Extra Attack",
-      "description": "You can attack twice, instead of once, whenever you take the Attack action on your turn."
+      "description": "You can attack twice instead of once whenever you take the Attack action on your turn. In addition, you can cast one of your cantrips that has a casting time of an action in place of one of those attacks."
+    },
+    "collegevalor-martial-training": {
+      "name": "Martial Training",
+      "description": "You gain proficiency with Martial weapons and training with Medium armor and Shields. In addition, you can use a Simple or Martial weapon as a Spellcasting Focus to cast spells from your Bard spell list."
+    },
+    "collegevalor-battle-magic": {
+      "name": "Battle Magic",
+      "description": "After you cast a spell that has a casting time of an action, you can make one attack with a weapon as a Bonus Action."
     },
     "human-resourceful": {
       "name": "Resourceful",
@@ -1226,10 +1242,6 @@
     "bard-jack-of-all-trades": {
       "name": "Jack of All Trades",
       "description": "You can add half your proficiency bonus, rounded down, to any ability check you make that doesn't already include your proficiency bonus."
-    },
-    "bard-song-of-rest": {
-      "name": "Song of Rest",
-      "description": "You can use soothing music or oration to help revitalize your wounded allies during a short rest."
     },
     "bard-font-of-inspiration": {
       "name": "Font of Inspiration",
@@ -2297,16 +2309,32 @@
       "ball-bearings-1000": { "name": "Ball Bearings (bag of 1,000)" },
       "string-10ft": { "name": "String (10 ft.)" },
       "bell": { "name": "Bell" },
-      "candles-5": { "name": "Candles (5)" }
+      "candles-5": { "name": "Candles (5)" },
+      "bullseye-lantern": { "name": "Bullseye Lantern" },
+      "costume": { "name": "Costume" },
+      "mirror": { "name": "Mirror" },
+      "rations-1": { "name": "Rations (1 day)" },
+      "bagpipes": { "name": "Bagpipes" },
+      "drum": { "name": "Drum" },
+      "dulcimer": { "name": "Dulcimer" },
+      "flute": { "name": "Flute" },
+      "horn": { "name": "Horn" },
+      "lute": { "name": "Lute" },
+      "lyre": { "name": "Lyre" },
+      "panflute": { "name": "Pan Flute" },
+      "shawm": { "name": "Shawm" },
+      "viol": { "name": "Viol" }
     },
     "packs": {
       "burglars-pack": { "name": "Burglar's Pack" },
       "explorers-pack": { "name": "Explorer's Pack" },
+      "entertainers-pack": { "name": "Entertainer's Pack" },
       "dungeoneers-pack": { "name": "Dungeoneer's Pack" }
     }
   },
   "bundles": {
     "barbarian-loadout": { "name": "Greataxe + 4 Handaxes + Explorer's Pack" },
+    "bard-loadout": { "name": "Leather Armor + 2 Daggers + Entertainer's Pack + a Musical Instrument" },
     "rogue-loadout": { "name": "Leather Armor + 2 Daggers + Thieves' Tools" },
     "rogue-rapier": { "name": "Rapier" },
     "rogue-shortsword-melee": { "name": "Shortsword" },
@@ -2853,6 +2881,10 @@
     "disguise-self": {
       "name": "Disguise Self",
       "description": "You make yourself — including your clothing, armor, weapons, and other belongings on your person — look different until the spell ends or until you use your action to dismiss it. You can seem 1 foot shorter or taller and can appear thin, fat, or in between."
+    },
+    "mirror-image": {
+      "name": "Mirror Image",
+      "description": "Three illusory duplicates of you appear in your space. They move with you and mimic your actions, so it's hard to tell which one is real. Whenever a creature hits you with an attack roll during the spell, roll a d6 for each remaining duplicate. If any of the rolls is a 3 or higher, one of the duplicates is hit instead of you and is destroyed. The duplicates otherwise ignore all other damage and effects. The spell ends when all three duplicates are destroyed. A creature is unaffected by this spell if it has the Blinded condition, Blindsight, or Truesight."
     },
     "invisibility": {
       "name": "Invisibility",

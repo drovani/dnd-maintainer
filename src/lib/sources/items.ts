@@ -714,6 +714,22 @@ export const GEAR_CATALOG: readonly ({ readonly type: 'gear' } & GearDef)[] = [
   { type: 'gear', id: 'string-10ft', weight: 0, costGp: 0.01 },
   { type: 'gear', id: 'bell', weight: 0, costGp: 0.1 },
   { type: 'gear', id: 'candles-5', weight: 0, costGp: 0.05 },
+  // Entertainer's Pack contents (SRD 5.2.1 Adventuring Gear)
+  { type: 'gear', id: 'bullseye-lantern', weight: 2, costGp: 10 },
+  { type: 'gear', id: 'costume', weight: 4, costGp: 5 },
+  { type: 'gear', id: 'mirror', weight: 0.5, costGp: 5 },
+  { type: 'gear', id: 'rations-1', weight: 2, costGp: 0.5 },
+  // Musical instruments (SRD 5.2.1 Tools); ids match the tool proficiency ids.
+  { type: 'gear', id: 'bagpipes', weight: 6, costGp: 30, instrument: true },
+  { type: 'gear', id: 'drum', weight: 3, costGp: 6, instrument: true },
+  { type: 'gear', id: 'dulcimer', weight: 10, costGp: 25, instrument: true },
+  { type: 'gear', id: 'flute', weight: 1, costGp: 2, instrument: true },
+  { type: 'gear', id: 'horn', weight: 2, costGp: 3, instrument: true },
+  { type: 'gear', id: 'lute', weight: 2, costGp: 35, instrument: true },
+  { type: 'gear', id: 'lyre', weight: 2, costGp: 30, instrument: true },
+  { type: 'gear', id: 'panflute', weight: 2, costGp: 12, instrument: true },
+  { type: 'gear', id: 'shawm', weight: 1, costGp: 2, instrument: true },
+  { type: 'gear', id: 'viol', weight: 1, costGp: 30, instrument: true },
 ];
 
 // ---------------------------------------------------------------------------
@@ -754,6 +770,23 @@ export const PACK_CATALOG: readonly ({ readonly type: 'pack' } & PackDef)[] = [
       { itemId: 'tinderbox', quantity: 1 },
       { itemId: 'waterskin', quantity: 1 },
       { itemId: 'hemp-rope-50ft', quantity: 1 },
+    ],
+  },
+  {
+    type: 'pack',
+    id: 'entertainers-pack',
+    costGp: 40,
+    contents: [
+      { itemId: 'backpack', quantity: 1 },
+      { itemId: 'bedroll', quantity: 1 },
+      { itemId: 'bell', quantity: 1 },
+      { itemId: 'bullseye-lantern', quantity: 1 },
+      { itemId: 'costume', quantity: 3 },
+      { itemId: 'mirror', quantity: 1 },
+      { itemId: 'oil-flasks-2', quantity: 4 },
+      { itemId: 'rations-1', quantity: 9 },
+      { itemId: 'tinderbox', quantity: 1 },
+      { itemId: 'waterskin', quantity: 1 },
     ],
   },
   {

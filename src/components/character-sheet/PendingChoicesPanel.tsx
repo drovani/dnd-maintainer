@@ -5,6 +5,7 @@ import { FightingStylePicker } from '@/components/character-sheet/FightingStyleP
 import { DamageTypePicker } from '@/components/character-sheet/DamageTypePicker';
 import { SubclassPicker } from '@/components/character-sheet/SubclassPicker';
 import { ChoicePicker } from '@/components/character-builder/ChoicePicker';
+import { getProficientSkills } from '@/lib/proficient-skills';
 import { useCharacterContext } from '@/hooks/useCharacterContext';
 import { collectGrantsByType } from '@/lib/resolver/helpers';
 import { useAllChoiceGrants } from '@/lib/use-all-choice-grants';
@@ -95,6 +96,7 @@ function PendingChoiceRow({
       onDecide={onDecide}
       onClear={onClear}
       allDecisions={build?.choices}
+      proficientSkills={getProficientSkills(resolved?.skills)}
     />
   );
 }

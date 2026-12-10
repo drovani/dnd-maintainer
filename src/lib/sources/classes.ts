@@ -238,6 +238,12 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
           },
           { type: 'spellcasting', ability: 'cha', source: 'class' },
           { type: 'feature', feature: { id: 'bard-bardic-inspiration' } },
+          {
+            type: 'bundle-choice',
+            key: createChoiceKey('bundle-choice', 'class', 'bard', 0),
+            category: 'loadout',
+            bundleIds: ['bard-loadout'],
+          },
           { type: 'armor-class', calculation: { mode: 'armored' } },
           // Cantrips: +2 at L1 (index 0)
           {
@@ -258,10 +264,17 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
         ],
       },
       {
-        // L2: +1 spell known (highest: 1)
+        // L2: Expertise, Jack of All Trades; +1 spell known (highest: 1)
         grants: [
+          // Expertise in two skill proficiencies (SRD 5.2.1 Bard level 2).
+          {
+            type: 'expertise-choice',
+            key: createChoiceKey('expertise-choice', 'class', 'bard', 0),
+            count: 2,
+            from: null,
+            fromTools: [],
+          },
           { type: 'feature', feature: { id: 'bard-jack-of-all-trades' } },
-          { type: 'feature', feature: { id: 'bard-song-of-rest' } },
           {
             type: 'spell-choice',
             key: createChoiceKey('spell-choice', 'class', 'bard', 4),
@@ -275,13 +288,6 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
         // L3: +1 spell known (highest: 2)
         grants: [
           { type: 'subclass', classId: 'bard', key: createChoiceKey('subclass', 'class', 'bard', 0) },
-          {
-            type: 'expertise-choice',
-            key: createChoiceKey('expertise-choice', 'class', 'bard', 0),
-            count: 2,
-            from: null,
-            fromTools: [],
-          },
           {
             type: 'spell-choice',
             key: createChoiceKey('spell-choice', 'class', 'bard', 5),
@@ -375,8 +381,16 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
         ],
       },
       {
-        // L9: +1 spell known (highest: 5)
+        // L9: Expertise; +1 spell known (highest: 5)
         grants: [
+          // Two more Expertise skills (SRD 5.2.1 Bard level 9).
+          {
+            type: 'expertise-choice',
+            key: createChoiceKey('expertise-choice', 'class', 'bard', 1),
+            count: 2,
+            from: null,
+            fromTools: [],
+          },
           {
             type: 'spell-choice',
             key: createChoiceKey('spell-choice', 'class', 'bard', 11),
@@ -390,13 +404,6 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
         // L10: +1 cantrip (index 2), +2 spells known (highest: 5)
         grants: [
           { type: 'feature', feature: { id: 'bard-magical-secrets' } },
-          {
-            type: 'expertise-choice',
-            key: createChoiceKey('expertise-choice', 'class', 'bard', 1),
-            count: 2,
-            from: null,
-            fromTools: [],
-          },
           {
             type: 'spell-choice',
             key: createChoiceKey('spell-choice', 'class', 'bard', 2),
@@ -463,7 +470,6 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
       {
         // L15: +1 spell known (highest: 8)
         grants: [
-          { type: 'feature', feature: { id: 'bard-superior-inspiration' } },
           {
             type: 'spell-choice',
             key: createChoiceKey('spell-choice', 'class', 'bard', 16),
@@ -497,8 +503,9 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
         ],
       },
       {
-        // L18: +2 spells known (highest: 9)
+        // L18: Superior Inspiration; +2 spells known (highest: 9)
         grants: [
+          { type: 'feature', feature: { id: 'bard-superior-inspiration' } },
           {
             type: 'spell-choice',
             key: createChoiceKey('spell-choice', 'class', 'bard', 18),
