@@ -414,6 +414,7 @@
       "conditions": "Conditions",
       "saveDC": "Save DC",
       "hitDice": "Hit Dice",
+      "weaponMasteries": "Weapon Masteries",
       "spellSlots": "Spell Slots"
     },
     "hitDice": {

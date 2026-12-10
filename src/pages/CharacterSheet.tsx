@@ -8,6 +8,7 @@ import { CharacterSheetHeader } from '@/components/character-sheet/CharacterShee
 import { CombatPanel } from '@/components/character-sheet/CombatPanel';
 import { ConditionsPanel } from '@/components/character-sheet/ConditionsPanel';
 import { EquipmentPanel } from '@/components/character-sheet/EquipmentPanel';
+import { WeaponMasteryPanel } from '@/components/character-sheet/WeaponMasteryPanel';
 import { FeaturesPanel } from '@/components/character-sheet/FeaturesPanel';
 import { HitDicePanel } from '@/components/character-sheet/HitDicePanel';
 import { PendingChoicesPanel } from '@/components/character-sheet/PendingChoicesPanel';
@@ -335,6 +336,12 @@ function CharacterSheetInner({
           {/* Right Column: Equipment, Spells & Personality */}
           <div className="sheet-area-right">
             {itemsData.length > 0 && <EquipmentPanel itemsData={itemsData} />}
+            {/* Fall back to the saved column when the build can't resolve, as the PDF export does. */}
+            <WeaponMasteryPanel
+              masteries={
+                resolved?.weaponMasteries.length ? resolved.weaponMasteries : (character.weapon_masteries ?? [])
+              }
+            />
             {hasSpells && <SpellcastingPanel spellcasting={resolved.spellcasting!} />}
             {hasPersonality && <PersonalityPanel character={character} onEdit={() => setEditSection('personality')} />}
           </div>
