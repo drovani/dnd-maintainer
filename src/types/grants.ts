@@ -341,9 +341,7 @@ export type PsionicDieSize = 6 | 8 | 10 | 12;
  *   — e.g. Psionic Energy regains 1 die on a Short Rest and all dice on a Long Rest.
  */
 export type ResourcePoolRegen =
-  | 'short-rest'
-  | 'long-rest'
-  | { readonly mode: 'compound'; readonly shortRestAmount: number };
+  'short-rest' | 'long-rest' | { readonly mode: 'compound'; readonly shortRestAmount: number };
 
 export interface ResourcePoolGrant {
   readonly type: 'resource-pool';

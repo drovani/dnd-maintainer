@@ -51,8 +51,7 @@ export type RandomNpcBasics =
     });
 
 export type RandomNpcResult =
-  | { readonly ok: true; readonly basics: RandomNpcBasics }
-  | { readonly ok: false; readonly failure: RandomNpcFailure };
+  { readonly ok: true; readonly basics: RandomNpcBasics } | { readonly ok: false; readonly failure: RandomNpcFailure };
 
 type Rng = () => number;
 
