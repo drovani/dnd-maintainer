@@ -8,6 +8,7 @@ import { Skeleton } from './ui/skeleton';
 import { Button } from './ui/button';
 import { useCampaigns } from '@/hooks/useCampaigns';
 import { isThemeId } from '@/lib/theme';
+import { useIsCharacterJsonView } from '@/lib/character-json';
 
 export function Layout() {
   const { campaignSlug } = useParams<{ campaignSlug: string }>();
@@ -25,6 +26,7 @@ export function Layout() {
   const { t } = useTranslation('common');
   const { data: campaigns = [], isLoading, isError, error, refetch } = useCampaigns();
   const { setCampaignThemeOverride } = useTheme();
+  const isCharacterJsonView = useIsCharacterJsonView();
 
   // Find the current campaign by current or previous slug
   const currentCampaign = campaigns?.find(
@@ -65,6 +67,23 @@ export function Layout() {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+  // Hidden character .json debug view (#321): once the campaign is loaded and found, render only
+  // the page, without sidebar or header, so select-all copies just the JSON. Loading and
+  // campaign errors still show in the normal layout below.
+  if (isCharacterJsonView && currentCampaign) {
+    return (
+      <Outlet
+        context={
+          {
+            campaignSlug,
+            campaignId: currentCampaign.id,
+            setPageTitle,
+          } as import('@/hooks/useCampaignContext').CampaignContext
+        }
+      />
+    );
+  }
 
   return (
     <div className="flex h-screen bg-background text-foreground">

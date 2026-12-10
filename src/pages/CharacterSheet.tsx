@@ -29,6 +29,7 @@ import { useCharacter, useCharacterMutations } from '@/hooks/useCharacters';
 import { useCharacterBuildLevels, useCharacterItems } from '@/hooks/useCharacterBuild';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { CharacterProvider, useCharacterContext } from '@/hooks/useCharacterContext';
+import { formatCharacterJson, stripJsonSuffix } from '@/lib/character-json';
 import type { PersistedItem } from '@/lib/resolver/index';
 import type { SourceTag } from '@/types/sources';
 import { getProficiencyBonus } from '@/lib/dnd-helpers';
@@ -407,9 +408,34 @@ function CharacterSheetInner({
   );
 }
 
+/** Raw JSON of the character for debugging. No translated UI: the page is only the JSON text. */
+function CharacterJsonView({ items }: { readonly items: readonly unknown[] }) {
+  const { character, rows, resolved, buildError } = useCharacterContext();
+  // CharacterProvider keeps the data it mounted with, so freeze the items and the time at mount
+  // too; a background refetch must not mix newer items into an older snapshot.
+  const [snapshot] = useState(() => ({ items, exportedAt: new Date() }));
+  const text = useMemo(
+    () =>
+      formatCharacterJson({
+        character,
+        buildLevels: rows,
+        items: snapshot.items,
+        resolved,
+        buildError,
+        exportedAt: snapshot.exportedAt,
+        appVersion: __APP_VERSION__,
+      }),
+    [character, rows, snapshot, resolved, buildError]
+  );
+  return <pre className="p-4 text-xs whitespace-pre-wrap break-all font-mono">{text}</pre>;
+}
+
 export default function CharacterSheet() {
   const { t: tc } = useTranslation('common');
-  const { characterSlug } = useParams<{ campaignSlug: string; characterSlug: string }>();
+  const { characterSlug: rawSlug } = useParams<{ campaignSlug: string; characterSlug: string }>();
+  // Hidden debug view (#321): `<character url>.json` shows the stored and resolved data as JSON.
+  const jsonSlug = stripJsonSuffix(rawSlug);
+  const characterSlug = jsonSlug ?? rawSlug;
 
   const { data: character, isLoading: characterLoading, error } = useCharacter(characterSlug);
   const { data: buildRows = [], isLoading: rowsLoading, error: rowsError } = useCharacterBuildLevels(character?.id);
@@ -468,7 +494,11 @@ export default function CharacterSheet() {
       initialPersistedItems={isFinalized ? persistedItems : undefined}
       useDBInventory={isFinalized}
     >
-      <CharacterSheetInner character={character} itemsData={itemsData} characterId={character.id} />
+      {jsonSlug ? (
+        <CharacterJsonView items={itemsData} />
+      ) : (
+        <CharacterSheetInner character={character} itemsData={itemsData} characterId={character.id} />
+      )}
     </CharacterProvider>
   );
 }
