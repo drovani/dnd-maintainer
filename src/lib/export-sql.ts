@@ -65,6 +65,7 @@ const TABLE_COLUMNS = {
     { name: 'conditions', type: 'text[]' },
     { name: 'hit_dice_used', type: 'jsonb' },
     { name: 'spell_slots_used', type: 'jsonb' },
+    { name: 'builder_equipment', type: 'jsonb' },
     { name: 'gender', type: 'text' },
     { name: 'size', type: 'text' },
     { name: 'age', type: 'text' },

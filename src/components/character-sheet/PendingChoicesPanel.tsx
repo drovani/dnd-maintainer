@@ -14,7 +14,8 @@ import { countPickableSpells } from '@/lib/sources/spells';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-function PendingChoiceRow({
+/** Renders the right picker for any pending choice; ChoicePicker is the fallback. */
+export function PendingChoiceRow({
   choice,
   currentDecision,
   onDecide,
@@ -114,7 +115,7 @@ export function isUnfillableChoice(
   );
 }
 
-function UnfillableChoicesNote({ choices }: { readonly choices: readonly PendingChoice[] }) {
+export function UnfillableChoicesNote({ choices }: { readonly choices: readonly PendingChoice[] }) {
   const { t } = useTranslation('common');
   return (
     <div className="space-y-1" data-testid="unfillable-choices">

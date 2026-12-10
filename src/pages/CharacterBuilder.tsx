@@ -13,20 +13,21 @@ import {
 } from '@/components/character-builder';
 import type { EquipmentStepEquipmentProps } from '@/components/character-builder/EquipmentStep';
 import { CharacterProvider, useCharacterContext } from '@/hooks/useCharacterContext';
+import { OtherChoicesSection } from '@/components/character-builder/OtherChoicesSection';
 import { useBuilderAutosave } from '@/hooks/useBuilderAutosave';
 import type { AutosavePayload } from '@/hooks/useBuilderAutosave';
 import { useCharacterBuildLevels, useCharacterItems } from '@/hooks/useCharacterBuild';
 import { useCharacter, useCampaignDrafts } from '@/hooks/useCharacters';
 import { useCampaignContext } from '@/hooks/useCampaignContext';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import type { Character } from '@/types/database';
+import type { BuilderEquipmentState, Character } from '@/types/database';
 import { ChevronLeft, ChevronRight, Save, Trash2 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { DND_SPECIES, DND_CLASSES, isBackgroundId } from '@/lib/dnd-helpers';
-import { collectClassBundleKeys } from '@/lib/gold-equipment';
+import { collectClassBundleKeys, parseBuilderEquipment } from '@/lib/gold-equipment';
 import type { StepType } from '@/types/character-builder';
 
 const logger = getLogger('character-builder');
@@ -136,15 +137,27 @@ function CharacterBuilderInner({ existingCharacterId }: { existingCharacterId?: 
   const { saveStatus, saveDraft, finalize, clearStatus, abandon, markSaveError } =
     useBuilderAutosave(existingCharacterId);
 
-  // Buy-with-gold equipment state (ephemeral — not persisted in draft saves, only materialized at finalize)
-  type EquipmentMode = 'starting-equipment' | 'buy-with-gold';
-  type PurchasedItem = { itemId: string; quantity: number; costGp: number };
-  const [equipmentMode, setEquipmentMode] = useState<EquipmentMode>('starting-equipment');
-  const [startingGoldTotal, setStartingGoldTotal] = useState<number>(0);
-  const [purchasedItems, setPurchasedItems] = useState<readonly PurchasedItem[]>([]);
-
   const context = useCharacterContext();
   const { character, rows, resolved, buildError, buildWarnings, isDirty, markSaved, bundles } = context;
+
+  // Buy-with-gold equipment state. Saved on the draft (builder_equipment) so resuming keeps it,
+  // and materialized into character_items at finalize. Seeded once from the loaded draft; the
+  // provider is keyed per character, so a different draft remounts this component.
+  type EquipmentMode = BuilderEquipmentState['mode'];
+  type PurchasedItem = BuilderEquipmentState['purchasedItems'][number];
+  const [initialEquipment] = useState(() => parseBuilderEquipment(character.builder_equipment));
+  const [equipmentMode, setEquipmentMode] = useState<EquipmentMode>(initialEquipment.mode);
+  const [startingGoldTotal, setStartingGoldTotal] = useState<number>(initialEquipment.startingGoldTotal);
+  const [purchasedItems, setPurchasedItems] = useState<readonly PurchasedItem[]>(initialEquipment.purchasedItems);
+  // Bumped on each equipment change; build-row changes use isDirty instead. The ref holds the
+  // version the debounced autosave last saved, so a successful save clears exactly the changes
+  // it carried, and starting a save causes no re-render (and so no second debounced save).
+  // Step-change and retry saves also write the equipment but don't touch the ref; at worst
+  // the debounced save then repeats the same write once.
+  const [equipmentVersion, setEquipmentVersion] = useState(0);
+  const savedEquipmentVersionRef = useRef(0);
+
+  const equipment: BuilderEquipmentState = { mode: equipmentMode, startingGoldTotal, purchasedItems };
 
   usePageTitle(t('characterBuilder.title'));
 
@@ -155,9 +168,9 @@ function CharacterBuilderInner({ existingCharacterId }: { existingCharacterId?: 
   }, [saveStatus, clearStatus]);
 
   // Keep a ref to the latest payload so the debounced save always uses fresh data
-  const latestPayloadRef = useRef<AutosavePayload>({ character, rows, resolved });
+  const latestPayloadRef = useRef<AutosavePayload>({ character, rows, resolved, equipment });
   useLayoutEffect(() => {
-    latestPayloadRef.current = { character, rows, resolved };
+    latestPayloadRef.current = { character, rows, resolved, equipment };
   });
 
   // Single source of truth for "required at creation" — drives hasRequiredFields,
@@ -175,10 +188,14 @@ function CharacterBuilderInner({ existingCharacterId }: { existingCharacterId?: 
 
   // Autosave when isDirty changes to true — debounced 500ms, only if required fields present
   useEffect(() => {
-    if (!isDirty || !hasRequiredFields) return;
+    const equipmentUnsaved = equipmentVersion !== savedEquipmentVersionRef.current;
+    if ((!isDirty && !equipmentUnsaved) || !hasRequiredFields) return;
     const timer = setTimeout(() => {
       saveDraft(latestPayloadRef.current)
-        .then(() => markSaved())
+        .then(() => {
+          savedEquipmentVersionRef.current = Math.max(savedEquipmentVersionRef.current, equipmentVersion);
+          markSaved();
+        })
         .catch((err: unknown) => {
           // saveDraft sets saveStatus='error' internally on its own failure. This
           // .catch covers the markSaved() path too: if it fails, we still need
@@ -188,19 +205,32 @@ function CharacterBuilderInner({ existingCharacterId }: { existingCharacterId?: 
         });
     }, 500);
     return () => clearTimeout(timer);
-  }, [isDirty, hasRequiredFields, saveDraft, markSaved, markSaveError, character.id, character.campaign_id]);
+  }, [
+    isDirty,
+    equipmentVersion,
+    hasRequiredFields,
+    saveDraft,
+    markSaved,
+    markSaveError,
+    character.id,
+    character.campaign_id,
+  ]);
 
   const currentStepIndex = STEPS.findIndex((s) => s.id === currentStep);
 
   const selectedRace = character.species ? DND_SPECIES.find((s) => s.id === character.species) : null;
   const selectedClass = character.class ? DND_CLASSES.find((c) => c.id === character.class) : null;
 
-  const isReadyToFinalize = hasRequiredFields && (resolved?.pendingChoices.length ?? 0) === 0;
+  // In Buy-with-Gold mode the class loadout picks are replaced by purchases (switching mode
+  // clears them), so they don't block Finalize. Every other pending choice does.
+  const skippedLoadoutKeys = new Set<string>(equipmentMode === 'buy-with-gold' ? collectClassBundleKeys(bundles) : []);
+  const blockingChoices = (resolved?.pendingChoices ?? []).filter((c) => !skippedLoadoutKeys.has(c.choiceKey));
+  const isReadyToFinalize = hasRequiredFields && blockingChoices.length === 0;
 
   // Surface exactly what's blocking finalize so the user can find and fix it.
   const finalizeBlockers: readonly string[] = [
     ...REQUIRED_BASE_FIELDS.filter((f) => !f.present).map((f) => t(f.blocker)),
-    ...(resolved?.pendingChoices ?? []).map((pending) =>
+    ...blockingChoices.map((pending) =>
       t('characterBuilder.finalizeBlockers.pendingChoice', {
         type: pending.type,
         key: pending.choiceKey,
@@ -215,7 +245,7 @@ function CharacterBuilderInner({ existingCharacterId }: { existingCharacterId?: 
     const targetIndex = STEPS.findIndex((s) => s.id === targetStep);
     if (targetIndex > 0 && !canLeaveBasics) return;
     if (hasRequiredFields) {
-      const payload: AutosavePayload = { character, rows, resolved };
+      const payload: AutosavePayload = { character, rows, resolved, equipment };
       saveDraft(payload)
         .then(() => markSaved())
         .catch((err: unknown) => {
@@ -256,6 +286,7 @@ function CharacterBuilderInner({ existingCharacterId }: { existingCharacterId?: 
   const handleModeChange = (mode: EquipmentMode) => {
     setEquipmentMode(mode);
     setPurchasedItems([]);
+    setEquipmentVersion((v) => v + 1);
     // When switching away from starting-equipment, clear all class-origin bundle choices.
     // Background-origin equipment choices are intentionally left untouched.
     if (mode === 'buy-with-gold') {
@@ -267,6 +298,7 @@ function CharacterBuilderInner({ existingCharacterId }: { existingCharacterId?: 
 
   const handleGoldChange = (n: number) => {
     setStartingGoldTotal(n);
+    setEquipmentVersion((v) => v + 1);
   };
 
   const handlePurchase = (itemId: string, costGp: number) => {
@@ -277,10 +309,12 @@ function CharacterBuilderInner({ existingCharacterId }: { existingCharacterId?: 
       }
       return [...prev, { itemId, quantity: 1, costGp }];
     });
+    setEquipmentVersion((v) => v + 1);
   };
 
   const handleRemovePurchase = (itemId: string) => {
     setPurchasedItems((prev) => prev.filter((p) => p.itemId !== itemId));
+    setEquipmentVersion((v) => v + 1);
   };
 
   const equipmentProps: EquipmentStepEquipmentProps = {
@@ -303,6 +337,7 @@ function CharacterBuilderInner({ existingCharacterId }: { existingCharacterId?: 
         character,
         rows,
         resolved,
+        equipment,
         purchasedItems: equipmentMode === 'buy-with-gold' ? purchasedItems : [],
       };
       const slug = await finalize(payload);
@@ -389,6 +424,8 @@ function CharacterBuilderInner({ existingCharacterId }: { existingCharacterId?: 
           </CardContent>
         </Card>
 
+        <OtherChoicesSection />
+
         {buildError && (
           <div className="mb-4 p-4 bg-destructive/10 border border-destructive/50 rounded-lg text-destructive text-sm">
             {t('characterSheet.errors.buildFailed', { message: buildError })}
@@ -413,7 +450,7 @@ function CharacterBuilderInner({ existingCharacterId }: { existingCharacterId?: 
                 variant="outline"
                 size="sm"
                 onClick={() => {
-                  const payload: AutosavePayload = { character, rows, resolved };
+                  const payload: AutosavePayload = { character, rows, resolved, equipment };
                   saveDraft(payload)
                     .then(() => markSaved())
                     .catch((err: unknown) => {

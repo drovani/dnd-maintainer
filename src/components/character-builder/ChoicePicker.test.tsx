@@ -829,3 +829,44 @@ describe('ChoicePicker saving-throw-choice', () => {
     expect(onClear).toHaveBeenCalledWith(SAVE_CHOICE.choiceKey);
   });
 });
+
+// ---------------------------------------------------------------------------
+// ChoicePicker — ability-choice branch (#278: no choice type may render as unsupported)
+// ---------------------------------------------------------------------------
+
+const ABILITY_CHOICE: PendingChoice & { type: 'ability-choice' } = {
+  type: 'ability-choice',
+  choiceKey: 'ability-choice:feat:alert:0' as ChoiceKey,
+  source: { origin: 'feat', id: 'alert' } as PendingChoice['source'],
+  count: 1,
+  bonus: 1,
+  from: ['str', 'dex'],
+};
+
+describe('ChoicePicker ability-choice', () => {
+  it('renders the ability pool with its prompt and no unsupported message', () => {
+    render(<ChoicePicker choice={ABILITY_CHOICE} currentDecision={undefined} onDecide={vi.fn()} onClear={vi.fn()} />);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+    expect(screen.getByText('abilityChoice')).toBeInTheDocument();
+    expect(screen.queryByText('unsupported')).not.toBeInTheDocument();
+  });
+
+  it('selecting an ability calls onDecide with an ability-choice decision', () => {
+    const onDecide = vi.fn();
+    render(<ChoicePicker choice={ABILITY_CHOICE} currentDecision={undefined} onDecide={onDecide} onClear={vi.fn()} />);
+    fireEvent.click(screen.getAllByRole('checkbox')[1]);
+    expect(onDecide).toHaveBeenCalledWith(ABILITY_CHOICE.choiceKey, { type: 'ability-choice', abilities: ['dex'] });
+  });
+
+  it('shows an existing ability-choice decision as checked', () => {
+    render(
+      <ChoicePicker
+        choice={ABILITY_CHOICE}
+        currentDecision={{ type: 'ability-choice', abilities: ['str'] }}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+      />
+    );
+    expect(screen.getAllByRole('checkbox')[0]).toBeChecked();
+  });
+});

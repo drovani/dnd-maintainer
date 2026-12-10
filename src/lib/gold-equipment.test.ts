@@ -4,8 +4,11 @@ import {
   getStartingGold,
   STARTING_GOLD_BY_CLASS,
   collectClassBundleKeys,
+  DEFAULT_BUILDER_EQUIPMENT,
+  parseBuilderEquipment,
 } from '@/lib/gold-equipment';
 import type { ClassId } from '@/lib/dnd-helpers';
+import { requireItemDef } from '@/lib/sources/items';
 import type { GrantBundle } from '@/types/sources';
 import type { ChoiceKey } from '@/types/choices';
 
@@ -196,5 +199,64 @@ describe('collectClassBundleKeys', () => {
 
     const keys = collectClassBundleKeys(bundles);
     expect(keys).toEqual(['bundle-choice:class:fighter:0', 'bundle-choice:class:fighter:1']);
+  });
+});
+
+describe('parseBuilderEquipment', () => {
+  it('returns the default state for null or undefined', () => {
+    expect(parseBuilderEquipment(null)).toEqual(DEFAULT_BUILDER_EQUIPMENT);
+    expect(parseBuilderEquipment(undefined)).toEqual(DEFAULT_BUILDER_EQUIPMENT);
+  });
+
+  it('round-trips a saved buy-with-gold state', () => {
+    const saved = {
+      mode: 'buy-with-gold',
+      startingGoldTotal: 155,
+      purchasedItems: [{ itemId: 'longsword', quantity: 2, costGp: 15 }],
+    };
+    expect(parseBuilderEquipment(saved)).toEqual(saved);
+  });
+
+  it.each([
+    ['an unknown mode', { mode: 'other', startingGoldTotal: 0, purchasedItems: [] }],
+    ['negative gold', { mode: 'buy-with-gold', startingGoldTotal: -5, purchasedItems: [] }],
+    ['a non-object', 'buy-with-gold'],
+  ])('falls back to the default for %s', (_label, raw) => {
+    expect(parseBuilderEquipment(raw)).toEqual(DEFAULT_BUILDER_EQUIPMENT);
+  });
+
+  it('drops purchases whose item is no longer in the catalog', () => {
+    const parsed = parseBuilderEquipment({
+      mode: 'buy-with-gold',
+      startingGoldTotal: 50,
+      purchasedItems: [
+        { itemId: 'dagger', quantity: 1, costGp: 2 },
+        { itemId: 'no-such-item', quantity: 1, costGp: 5 },
+      ],
+    });
+    expect(parsed.purchasedItems.map((p) => p.itemId)).toEqual(['dagger']);
+  });
+
+  it('drops only the malformed purchase, keeping the mode, gold and other purchases', () => {
+    const parsed = parseBuilderEquipment({
+      mode: 'buy-with-gold',
+      startingGoldTotal: 155,
+      purchasedItems: [
+        { itemId: 'longsword', quantity: 1, costGp: 15 },
+        { itemId: 'dagger', quantity: 0, costGp: 2 },
+      ],
+    });
+    expect(parsed.mode).toBe('buy-with-gold');
+    expect(parsed.startingGoldTotal).toBe(155);
+    expect(parsed.purchasedItems.map((p) => p.itemId)).toEqual(['longsword']);
+  });
+
+  it('takes each purchase cost from the catalog, not the saved value', () => {
+    const parsed = parseBuilderEquipment({
+      mode: 'buy-with-gold',
+      startingGoldTotal: 155,
+      purchasedItems: [{ itemId: 'longsword', quantity: 1, costGp: 0 }],
+    });
+    expect(parsed.purchasedItems[0].costGp).toBe(requireItemDef('longsword').costGp);
   });
 });

@@ -154,6 +154,7 @@
       "skillChoice": "Choose {{count}} skill(s)",
       "languageChoice": "Choose {{count}} language(s)",
       "savingThrowChoice": "Choose {{count}} saving throw(s)",
+      "abilityChoice": "Choose {{count}} ability score(s) to increase by {{bonus}}",
       "toolChoice": "Choose {{count}} tool",
       "toolChoice_other": "Choose {{count}} tools",
       "expertiseChoice": "Choose {{count}} expertise",
@@ -170,6 +171,10 @@
       "unsupported": "Choice not yet supported: {{type}}",
       "remaining": "remaining",
       "fromSource": "from {{source}}"
+    },
+    "otherChoices": {
+      "title": "Other choices",
+      "description": "These choices aren't on any step above. Make them to finish the character."
     },
     "finalizeBlockers": {
       "title": "Before you can finalize:",

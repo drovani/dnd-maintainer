@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import type { Character } from '@/types/database';
+import type { BuilderEquipmentState, Character } from '@/types/database';
 import type { BuildLevelRow } from '@/lib/build-reconstruction';
 import type { ResolvedCharacter } from '@/types/resolved';
 import type { TablesInsert, TablesUpdate } from '@/types/supabase';
@@ -19,6 +19,10 @@ export interface AutosavePayload {
   readonly rows: readonly BuildLevelRow[];
   readonly resolved: ResolvedCharacter | null;
   readonly purchasedItems?: readonly { itemId: string; quantity: number; costGp: number }[];
+  /**
+   * Buy-with-gold state to persist on the draft (#278). Omitted = leave the saved value alone.
+   */
+  readonly equipment?: BuilderEquipmentState;
 }
 
 /**
@@ -102,6 +106,7 @@ export function useBuilderAutosave(existingCharacterId?: string) {
             speed: resolved?.speed.walk?.value ?? character.speed,
             proficiency_bonus: resolved?.proficiencyBonus ?? character.proficiency_bonus,
             weapon_masteries: resolved?.weaponMasteries ?? null,
+            ...(payload.equipment !== undefined ? { builder_equipment: payload.equipment } : {}),
           };
 
           let savedId: string;
