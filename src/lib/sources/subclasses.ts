@@ -804,17 +804,40 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
           // Hand of Healing: Magic action, 1 Focus Point — heal Martial Arts die + WIS mod;
           // free during Flurry of Blows (replaces one Unarmed Strike)
           { type: 'feature', feature: { id: 'warriorofmercy-hand-of-healing' } },
-          // Hand of Harm: 1 Focus Point on a hit with an unarmed strike — extra necrotic damage equal to Martial Arts die
+          // Hand of Harm: once per turn, 1 Focus Point on an Unarmed Strike hit — extra Necrotic damage
+          // equal to a Martial Arts die + WIS mod
           { type: 'feature', feature: { id: 'warriorofmercy-hand-of-harm' } },
         ],
       },
       {
         classLevel: 6,
         grants: [
-          // Enhances Hand of Healing (end a condition) and Hand of Harm (Poisoned on failed CON save vs Monk DC)
+          // Enhances Hand of Healing (end a condition) and Hand of Harm (Poisoned until the end of
+          // your next turn, no saving throw in the 2024 PHB)
+          { type: 'feature', feature: { id: 'warriorofmercy-physicians-touch' } },
+        ],
+      },
+      {
+        classLevel: 11,
+        grants: [
+          { type: 'feature', feature: { id: 'warriorofmercy-flurry-of-healing-and-harm' } },
           {
-            type: 'feature',
-            feature: { id: 'warriorofmercy-physicians-touch', saveDC: { dcAbility: 'wis' } },
+            type: 'resource-pool',
+            poolId: 'flurry-of-healing-and-harm',
+            max: { mode: 'ability-modifier', classId: 'monk', ability: 'wis', minimum: 1 },
+            regen: 'long-rest',
+          },
+        ],
+      },
+      {
+        classLevel: 17,
+        grants: [
+          { type: 'feature', feature: { id: 'warriorofmercy-hand-of-ultimate-mercy' } },
+          {
+            type: 'resource-pool',
+            poolId: 'hand-of-ultimate-mercy',
+            max: { mode: 'fixed', value: 1 },
+            regen: 'long-rest',
           },
         ],
       },
@@ -825,8 +848,8 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          // Minor Illusion cantrip; Focus Point cost to cast Darkness, Darkvision, Pass without Trace, or Silence
-          // TODO #93: replace spell-cost casts with spell grants when spell id system is available
+          // Darkness for 1 Focus Point, Darkvision 60 ft, and the Minor Illusion cantrip (2024 PHB).
+          // TODO #93: description-only until Focus-Point spell casts are modeled as spell grants.
           { type: 'feature', feature: { id: 'warriorofshadow-shadow-arts' } },
         ],
       },
@@ -838,6 +861,8 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
           { type: 'feature', feature: { id: 'warriorofshadow-shadow-step' } },
         ],
       },
+      { classLevel: 11, grants: [{ type: 'feature', feature: { id: 'warriorofshadow-improved-shadow-step' } }] },
+      { classLevel: 17, grants: [{ type: 'feature', feature: { id: 'warriorofshadow-cloak-of-shadows' } }] },
     ] satisfies readonly SubclassFeature[],
   },
   warriorofelements: {
@@ -845,8 +870,8 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          // Focus Point cost: Bonus Action — infuse unarmed strikes with chosen element (Acid/Cold/Fire/Lightning/Thunder)
-          // for 10 min; reach extends to 10 ft; deal Martial Arts die extra damage on hit
+          // 1 Focus Point at the start of your turn, 10 min: +10 ft Unarmed Strike reach, strikes may deal
+          // Acid/Cold/Fire/Lightning/Thunder damage and move the target 10 ft on a failed STR save
           { type: 'feature', feature: { id: 'warriorofelements-elemental-attunement' } },
           // Free Elementalism cantrip (WIS); modeled as inert feature grant pending spell-id catalog
           { type: 'feature', feature: { id: 'warriorofelements-manipulate-elements' } },
@@ -863,6 +888,9 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
           },
         ],
       },
+      // Stride of the Elements: Fly and Swim Speed equal to your Speed while Elemental Attunement is active.
+      { classLevel: 11, grants: [{ type: 'feature', feature: { id: 'warriorofelements-stride-of-the-elements' } }] },
+      { classLevel: 17, grants: [{ type: 'feature', feature: { id: 'warriorofelements-elemental-epitome' } }] },
     ] satisfies readonly SubclassFeature[],
   },
   warrioropenhand: {
@@ -871,7 +899,7 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
         classLevel: 3,
         grants: [
           // Per-hit choice on Flurry of Blows: Addle (no Opportunity Attacks, no save), Push (STR save vs Monk DC, 15 ft),
-          // or Topple (DEX save vs Monk DC, Prone). Sub-option choice is a runtime/gameplay decision (out of scope).
+          // or Topple (DEX save vs Monk DC, Prone) — SRD 5.2.1. Sub-option choice is a runtime/gameplay decision (out of scope).
           {
             type: 'feature',
             feature: { id: 'warrioropenhand-open-hand-technique', saveDC: { dcAbility: 'wis' } },
@@ -881,9 +909,21 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 6,
         grants: [
-          // Bonus Action: regain HP equal to 3× Martial Arts die roll; usable PB times per long rest
+          // Bonus Action: regain HP equal to a Martial Arts die roll + WIS modifier (min 1);
+          // WIS-modifier uses (min 1) per Long Rest (SRD 5.2.1).
           { type: 'feature', feature: { id: 'warrioropenhand-wholeness-of-body' } },
+          {
+            type: 'resource-pool',
+            poolId: 'wholeness-of-body',
+            max: { mode: 'ability-modifier', classId: 'monk', ability: 'wis', minimum: 1 },
+            regen: 'long-rest',
+          },
         ],
+      },
+      { classLevel: 11, grants: [{ type: 'feature', feature: { id: 'warrioropenhand-fleet-step' } }] },
+      {
+        classLevel: 17,
+        grants: [{ type: 'feature', feature: { id: 'warrioropenhand-quivering-palm', saveDC: { dcAbility: 'wis' } } }],
       },
     ] satisfies readonly SubclassFeature[],
   },

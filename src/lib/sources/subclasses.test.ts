@@ -992,10 +992,10 @@ describe('getSubclassSource — Warrior of Mercy', () => {
     expect(getSubclassSource('warriorofmercy')).toBeDefined();
   });
 
-  it('warriorofmercy has 2 feature levels (L3, L6)', () => {
+  it('warriorofmercy has 4 feature levels (L3, L6, L11, L17)', () => {
     const source = getSubclassSource('warriorofmercy');
-    expect(source?.features).toHaveLength(2);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6]);
+    expect(source?.features).toHaveLength(4);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 11, 17]);
   });
 
   it('warriorofmercy level 3 grants Implements of Mercy proficiencies plus hand-of-healing and hand-of-harm', () => {
@@ -1028,10 +1028,8 @@ describe('getSubclassSource — Warrior of Mercy', () => {
     const level6 = source?.features.find((f) => f.classLevel === 6);
     expect(level6).toBeDefined();
     expect(level6?.grants).toHaveLength(1);
-    expect(level6?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'warriorofmercy-physicians-touch', saveDC: { dcAbility: 'wis' } },
-    });
+    // 2024: Hand of Harm's Poisoned rider has no saving throw, so no save DC.
+    expect(level6?.grants[0]).toEqual({ type: 'feature', feature: { id: 'warriorofmercy-physicians-touch' } });
   });
 });
 
@@ -1040,10 +1038,10 @@ describe('getSubclassSource — Warrior of Shadow', () => {
     expect(getSubclassSource('warriorofshadow')).toBeDefined();
   });
 
-  it('warriorofshadow has 2 feature levels (L3, L6)', () => {
+  it('warriorofshadow has 4 feature levels (L3, L6, L11, L17)', () => {
     const source = getSubclassSource('warriorofshadow');
-    expect(source?.features).toHaveLength(2);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6]);
+    expect(source?.features).toHaveLength(4);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 11, 17]);
   });
 
   it('warriorofshadow level 3 grants 1 feature: shadow-arts', () => {
@@ -1074,10 +1072,10 @@ describe('getSubclassSource — Warrior of the Elements', () => {
     expect(getSubclassSource('warriorofelements')).toBeDefined();
   });
 
-  it('warriorofelements has 2 feature levels (L3, L6)', () => {
+  it('warriorofelements has 4 feature levels (L3, L6, L11, L17)', () => {
     const source = getSubclassSource('warriorofelements');
-    expect(source?.features).toHaveLength(2);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6]);
+    expect(source?.features).toHaveLength(4);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 11, 17]);
   });
 
   it('warriorofelements level 3 grants 2 features: elemental-attunement and manipulate-elements', () => {
@@ -1116,10 +1114,10 @@ describe('getSubclassSource — Warrior of the Open Hand', () => {
     expect(getSubclassSource('warrioropenhand')).toBeDefined();
   });
 
-  it('warrioropenhand has 2 feature levels (L3, L6)', () => {
+  it('warrioropenhand has 4 feature levels (L3, L6, L11, L17)', () => {
     const source = getSubclassSource('warrioropenhand');
-    expect(source?.features).toHaveLength(2);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6]);
+    expect(source?.features).toHaveLength(4);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 11, 17]);
   });
 
   it('warrioropenhand level 3 grants 1 feature: open-hand-technique', () => {
@@ -1133,15 +1131,28 @@ describe('getSubclassSource — Warrior of the Open Hand', () => {
     });
   });
 
-  it('warrioropenhand level 6 grants wholeness-of-body feature', () => {
+  it('warrioropenhand level 6 grants wholeness-of-body with a WIS-modifier pool (SRD 5.2.1)', () => {
     const source = getSubclassSource('warrioropenhand');
     const level6 = source?.features.find((f) => f.classLevel === 6);
-    expect(level6).toBeDefined();
-    expect(level6?.grants).toHaveLength(1);
-    expect(level6?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'warrioropenhand-wholeness-of-body' },
-    });
+    expect(level6?.grants).toEqual([
+      { type: 'feature', feature: { id: 'warrioropenhand-wholeness-of-body' } },
+      {
+        type: 'resource-pool',
+        poolId: 'wholeness-of-body',
+        max: { mode: 'ability-modifier', classId: 'monk', ability: 'wis', minimum: 1 },
+        regen: 'long-rest',
+      },
+    ]);
+  });
+
+  it('warrioropenhand gains Fleet Step at 11 and Quivering Palm at 17', () => {
+    const source = getSubclassSource('warrioropenhand');
+    expect(source?.features.find((f) => f.classLevel === 11)?.grants).toEqual([
+      { type: 'feature', feature: { id: 'warrioropenhand-fleet-step' } },
+    ]);
+    expect(source?.features.find((f) => f.classLevel === 17)?.grants).toEqual([
+      { type: 'feature', feature: { id: 'warrioropenhand-quivering-palm', saveDC: { dcAbility: 'wis' } } },
+    ]);
   });
 });
 
@@ -3961,5 +3972,34 @@ describe('Druid circles — level 14 milestones (#273)', () => {
     const choice = level3?.grants.find((g) => g.type === 'feature-choice');
     const option = choice?.type === 'feature-choice' ? choice.options.find((o) => o.optionId === land) : undefined;
     expect(option?.grants).toContainEqual({ type: 'resistance', damageType, minClassLevel: 10 });
+  });
+});
+
+describe('Monk Warriors — level 11 and 17 milestones (#273)', () => {
+  it('warriorofmercy grants its 11 and 17 features with use pools', () => {
+    const source = getSubclassSource('warriorofmercy');
+    expect(source?.features.find((f) => f.classLevel === 11)?.grants).toContainEqual({
+      type: 'resource-pool',
+      poolId: 'flurry-of-healing-and-harm',
+      max: { mode: 'ability-modifier', classId: 'monk', ability: 'wis', minimum: 1 },
+      regen: 'long-rest',
+    });
+    expect(source?.features.find((f) => f.classLevel === 17)?.grants).toEqual([
+      { type: 'feature', feature: { id: 'warriorofmercy-hand-of-ultimate-mercy' } },
+      { type: 'resource-pool', poolId: 'hand-of-ultimate-mercy', max: { mode: 'fixed', value: 1 }, regen: 'long-rest' },
+    ]);
+  });
+
+  it.each([
+    ['warriorofshadow', 'warriorofshadow-improved-shadow-step', 'warriorofshadow-cloak-of-shadows'],
+    ['warriorofelements', 'warriorofelements-stride-of-the-elements', 'warriorofelements-elemental-epitome'],
+  ] as const)('%s grants %s at 11 and %s at 17', (subclassId, l11, l17) => {
+    const source = getSubclassSource(subclassId);
+    expect(source?.features.find((f) => f.classLevel === 11)?.grants).toEqual([
+      { type: 'feature', feature: { id: l11 } },
+    ]);
+    expect(source?.features.find((f) => f.classLevel === 17)?.grants).toEqual([
+      { type: 'feature', feature: { id: l17 } },
+    ]);
   });
 });
