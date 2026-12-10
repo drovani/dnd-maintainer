@@ -260,7 +260,11 @@ describe('LevelUpDialog', () => {
         {...BASE_PROPS}
         classId="bard"
         targetLevel={9}
-        resolvedSkills={{} as ResolvedCharacter['skills']}
+        resolvedSkills={
+          Object.fromEntries(
+            (['acrobatics', 'arcana', 'athletics'] as const).map((id) => [id, { proficient: true, expertise: false }])
+          ) as unknown as ResolvedCharacter['skills']
+        }
         allDecisions={
           {
             ['expertise-choice:class:bard:0']: { type: 'expertise-choice', skills: ['acrobatics'], tools: [] },

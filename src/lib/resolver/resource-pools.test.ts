@@ -280,7 +280,7 @@ describe('resolveResourcePools', () => {
     });
   });
 
-  describe('proficiency-bonus max (Paladin Channel Divinity)', () => {
+  describe('proficiency-bonus max', () => {
     const CD_GRANT: GrantBundle['grants'][number] = {
       type: 'resource-pool',
       poolId: 'channel-divinity',

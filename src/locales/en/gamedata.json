@@ -241,19 +241,39 @@
     },
     "fighter-second-wind": {
       "name": "Second Wind",
-      "description": "You have a limited well of stamina that you can draw on to protect yourself from harm."
+      "description": "As a Bonus Action, you regain Hit Points equal to 1d10 plus your Fighter level. You have two uses (three at level 4, four at level 10), regain one on a Short Rest and all on a Long Rest."
     },
     "fighter-action-surge": {
       "name": "Action Surge",
-      "description": "On your turn, you can take one additional action. Once you use this feature, you must finish a short or long rest before you can use it again."
+      "description": "On your turn, you can take one additional action, except the Magic action. You regain the use on a Short or Long Rest. From level 17 you can use it twice before a rest, but only once per turn."
+    },
+    "fighter-tactical-mind": {
+      "name": "Tactical Mind",
+      "description": "When you fail an ability check, you can expend a use of Second Wind to roll 1d10 and add it to the check instead of regaining Hit Points. If the check still fails, the use isn't expended."
     },
     "fighter-extra-attack": {
       "name": "Extra Attack",
       "description": "You can attack twice, instead of once, whenever you take the Attack action on your turn."
     },
+    "fighter-tactical-shift": {
+      "name": "Tactical Shift",
+      "description": "Whenever you use Second Wind as a Bonus Action, you can move up to half your Speed without provoking Opportunity Attacks."
+    },
     "fighter-indomitable": {
       "name": "Indomitable",
-      "description": "You can reroll a saving throw that you fail. If you do so, you must use the new roll, and you can't use this feature again until you finish a long rest."
+      "description": "If you fail a saving throw, you can reroll it with a bonus equal to your Fighter level, and you must use the new roll. One use, two at level 13, three at level 17; regained on a Long Rest."
+    },
+    "fighter-tactical-master": {
+      "name": "Tactical Master",
+      "description": "When you attack with a weapon whose mastery property you can use, you can replace that property with Push, Sap, or Slow for that attack."
+    },
+    "fighter-two-extra-attacks": {
+      "name": "Two Extra Attacks",
+      "description": "You can attack three times instead of once whenever you take the Attack action on your turn."
+    },
+    "fighter-studied-attacks": {
+      "name": "Studied Attacks",
+      "description": "If you make an attack roll against a creature and miss, you have Advantage on your next attack roll against that creature before the end of your next turn."
     },
     "fighter-three-extra-attacks": {
       "name": "Three Extra Attacks",
@@ -535,6 +555,14 @@
       "name": "Cunning Action",
       "description": "You can take a bonus action on each of your turns in combat to take the Dash, Disengage, or Hide action."
     },
+    "rogue-steady-aim": {
+      "name": "Steady Aim",
+      "description": "As a Bonus Action, you give yourself Advantage on your next attack roll on the current turn. You can use this only if you haven't moved during this turn, and your Speed is 0 until the end of the turn."
+    },
+    "rogue-cunning-strike": {
+      "name": "Cunning Strike",
+      "description": "When you deal Sneak Attack damage, you can forgo some of the Sneak Attack dice to add an effect: Poison (1d6, Constitution save or Poisoned for 1 minute; needs a Poisoner's Kit), Trip (1d6, a Large or smaller target makes a Dexterity save or falls Prone), or Withdraw (1d6, move up to half your Speed without provoking Opportunity Attacks). The save DC is 8 + your Dexterity modifier + your Proficiency Bonus."
+    },
     "rogue-uncanny-dodge": {
       "name": "Uncanny Dodge",
       "description": "When an attacker that you can see hits you with an attack, you can use your reaction to halve the attack's damage against you."
@@ -542,6 +570,26 @@
     "rogue-evasion": {
       "name": "Evasion",
       "description": "When you are subjected to an effect that allows you to make a DEX save to take half damage, you take no damage on a success and half on a failure."
+    },
+    "rogue-reliable-talent": {
+      "name": "Reliable Talent",
+      "description": "Whenever you make an ability check that uses one of your skill or tool proficiencies, you can treat a d20 roll of 9 or lower as a 10."
+    },
+    "rogue-improved-cunning-strike": {
+      "name": "Improved Cunning Strike",
+      "description": "You can use up to two Cunning Strike effects when you deal Sneak Attack damage, paying the die cost for each."
+    },
+    "rogue-devious-strikes": {
+      "name": "Devious Strikes",
+      "description": "You add three Cunning Strike effects: Daze (2d6, Constitution save or the target can only move or take one action or Bonus Action on its next turn), Knock Out (6d6, Constitution save or Unconscious for 1 minute or until it takes damage), and Obscure (3d6, Dexterity save or Blinded until the end of its next turn)."
+    },
+    "rogue-slippery-mind": {
+      "name": "Slippery Mind",
+      "description": "You gain proficiency in Wisdom and Charisma saving throws."
+    },
+    "rogue-elusive": {
+      "name": "Elusive",
+      "description": "No attack roll can have Advantage against you unless you have the Incapacitated condition."
     },
     "rogue-stroke-of-luck": {
       "name": "Stroke of Luck",
@@ -1301,11 +1349,15 @@
     },
     "druid-wild-shape": {
       "name": "Wild Shape",
-      "description": "You can use your action to magically assume the shape of a beast that you have seen before."
+      "description": "As a Bonus Action, you take the form of a beast you know. You have two uses (three at Druid level 6, four at 17), regain one on a Short Rest and all on a Long Rest. You know four forms at first (max CR 1/4, no Fly Speed)."
     },
     "druid-wild-companion": {
       "name": "Wild Companion",
       "description": "You can expend a spell slot to cast Find Familiar without material components, calling a spirit that takes the form of a beast."
+    },
+    "druid-druidic": {
+      "name": "Druidic",
+      "description": "You know Druidic, the secret language of druids, and you always have Speak with Animals prepared. You can leave hidden messages in Druidic; others spot one with a successful DC 15 Intelligence (Investigation) check but need magic to read it."
     },
     "druid-wild-shape-improvement-1": {
       "name": "Wild Shape Improvement",
@@ -1455,10 +1507,6 @@
       "name": "Evasion",
       "description": "When you are subjected to an effect that allows you to make a Dexterity saving throw to take only half damage, you instead take no damage if you succeed."
     },
-    "monk-stillness-of-mind": {
-      "name": "Stillness of Mind",
-      "description": "You can use your action to end one effect on yourself that is causing you to be charmed or frightened."
-    },
     "monk-acrobatic-movement": {
       "name": "Acrobatic Movement",
       "description": "While you aren't wearing armor or wielding a shield, you gain the ability to move along vertical surfaces and across liquids on your turn without falling during the move."
@@ -1479,9 +1527,9 @@
       "name": "Perfect Focus",
       "description": "When you roll Initiative and have fewer than 4 Focus Points, you regain Focus Points equal to 4 minus your current total."
     },
-    "monk-diamond-soul": {
-      "name": "Diamond Soul",
-      "description": "Your mastery of ki grants you proficiency in all saving throws. Additionally, whenever you make a saving throw and fail, you can spend 1 ki point to reroll it and take the second result."
+    "monk-deflect-energy": {
+      "name": "Deflect Energy",
+      "description": "You can now use Deflect Attacks against attacks that deal any damage type, not just Bludgeoning, Piercing, or Slashing damage."
     },
     "monk-superior-defense": {
       "name": "Superior Defense",
@@ -1497,7 +1545,7 @@
     },
     "paladin-divine-sense": {
       "name": "Divine Sense",
-      "description": "The presence of strong evil registers on your senses like a noxious odor, and powerful good rings like heavenly music in your ears."
+      "description": "Channel Divinity option. As a Bonus Action, for 10 minutes you sense the location and type of any Celestial, Fiend, or Undead within 60 feet, and any place or object within 60 feet that has been consecrated or desecrated."
     },
     "paladin-divine-smite": {
       "name": "Divine Smite",
@@ -1505,7 +1553,7 @@
     },
     "paladin-channel-divinity": {
       "name": "Channel Divinity",
-      "description": "Your sacred oath lets you channel divine energy to fuel magical effects. Each Channel Divinity option provided by your oath explains how to use it."
+      "description": "You can channel divine energy to fuel magical effects. You have two uses (three at Paladin level 11), regain one on a Short Rest and all on a Long Rest. You start with the Divine Sense option; your Oath adds more."
     },
     "paladin-extra-attack": {
       "name": "Extra Attack",
@@ -1669,7 +1717,7 @@
     },
     "ranger-favored-enemy": {
       "name": "Favored Enemy",
-      "description": "You have advantage on Wisdom (Survival) checks to track your favored enemies, as well as on Intelligence checks to recall information about them."
+      "description": "You always have Hunter's Mark prepared. You can cast it without a spell slot twice (three times at level 5, four at 9, five at 13, six at 17), regaining all such uses on a Long Rest."
     },
     "ranger-weapon-mastery": {
       "name": "Weapon Mastery",
@@ -1687,10 +1735,6 @@
       "name": "Extra Attack",
       "description": "You can attack twice, instead of once, whenever you take the Attack action on your turn."
     },
-    "ranger-conjure-barrage": {
-      "name": "Conjure Barrage",
-      "description": "You always have the Conjure Barrage spell prepared."
-    },
     "ranger-tireless": {
       "name": "Tireless",
       "description": "As an action, you can give yourself a number of temporary hit points equal to 1d8 plus your Wisdom modifier. You can use this action a number of times equal to your Wisdom modifier."
@@ -1703,13 +1747,13 @@
       "name": "Nature's Veil",
       "description": "You can use nature magic to hide your presence. As a bonus action, you can magically become invisible, along with any equipment you are wearing or carrying, until the start of your next turn."
     },
-    "ranger-conjure-volley": {
-      "name": "Conjure Volley",
-      "description": "You always have the Conjure Volley spell prepared."
+    "ranger-precise-hunter": {
+      "name": "Precise Hunter",
+      "description": "You have Advantage on attack rolls against the creature currently marked by your Hunter's Mark."
     },
-    "ranger-swift-quiver": {
-      "name": "Swift Quiver",
-      "description": "You always have the Swift Quiver spell prepared."
+    "ranger-feral-senses": {
+      "name": "Feral Senses",
+      "description": "You have Blindsight with a range of 30 feet."
     },
     "ranger-foe-slayer": {
       "name": "Foe Slayer",
@@ -1735,6 +1779,10 @@
       "name": "Metamagic Options",
       "description": "You gain two more Metamagic options of your choice."
     },
+    "sorcerer-metamagic-17": {
+      "name": "Metamagic (Additional Options)",
+      "description": "You gain two more Metamagic options of your choice."
+    },
     "sorcerer-arcane-apotheosis": {
       "name": "Arcane Apotheosis",
       "description": "While your Innate Sorcery feature is active, you can use one Metamagic option on each of your turns without expending Sorcery Points on it."
@@ -1745,19 +1793,15 @@
     },
     "warlock-eldritch-invocations": {
       "name": "Eldritch Invocations",
-      "description": "In your study of occult lore, you have unearthed Eldritch Invocations, fragments of forbidden knowledge that imbue you with an abiding magical ability."
+      "description": "You learn Eldritch Invocations, fragments of forbidden knowledge. You start with one and learn more as you gain Warlock levels. Pact of the Blade, Chain, and Tome are invocations."
     },
     "warlock-magical-cunning": {
       "name": "Magical Cunning",
       "description": "You can perform an esoteric rite for 1 minute. At the end of it, you regain expended Pact Magic spell slots up to half of their maximum number (round up)."
     },
-    "warlock-pact-magic-enhancement": {
-      "name": "Pact Magic Enhancement",
-      "description": "Your pact magic grows as you advance, granting you additional spell slots."
-    },
-    "warlock-pact-boon": {
-      "name": "Pact Boon",
-      "description": "Your otherworldly patron bestows a gift upon you for your loyal service. You gain one of the following features of your choice: Pact of the Blade, Pact of the Chain, or Pact of the Tome."
+    "warlock-contact-patron": {
+      "name": "Contact Patron",
+      "description": "You always have Contact Other Plane prepared. You can cast it without a spell slot to contact your patron, and you automatically succeed on its saving throw. Once you cast it this way, you can't do so again until you finish a Long Rest."
     },
     "warlock-mystic-arcanum-6": {
       "name": "Mystic Arcanum (6th Level)",
@@ -1783,9 +1827,13 @@
       "name": "Arcane Recovery",
       "description": "You have learned to regain some of your magical energy by studying your spellbook. Once per day when you finish a short rest, you can choose expended spell slots to recover."
     },
+    "wizard-ritual-adept": {
+      "name": "Ritual Adept",
+      "description": "You can cast any spell in your spellbook that has the Ritual tag as a Ritual. You don't need to have it prepared, but you must read from the book."
+    },
     "wizard-scholar": {
       "name": "Scholar",
-      "description": "You have an exceptional understanding of magical theory. Whenever you gain a Wizard level, you can add two Wizard spells to your spellbook for free."
+      "description": "Choose one of Arcana, History, Investigation, Medicine, Nature, or Religion in which you have proficiency. You gain Expertise in that skill."
     },
     "wizard-memorize-spell": {
       "name": "Memorize Spell",
@@ -2519,6 +2567,30 @@
     "rage": {
       "name": "Rage",
       "description": "The number of times you can enter a Rage (2 at level 1, scaling to 6 at level 17). You regain one expended use when you finish a Short Rest, and you regain all expended uses when you finish a Long Rest."
+    },
+    "channel-divinity": {
+      "name": "Channel Divinity",
+      "description": "Uses of Channel Divinity. Regain one on a Short Rest and all on a Long Rest."
+    },
+    "wild-shape": {
+      "name": "Wild Shape",
+      "description": "Uses of Wild Shape. Regain one on a Short Rest and all on a Long Rest."
+    },
+    "second-wind": {
+      "name": "Second Wind",
+      "description": "Uses of Second Wind. Regain one on a Short Rest and all on a Long Rest."
+    },
+    "action-surge": {
+      "name": "Action Surge",
+      "description": "Uses of Action Surge (only one per turn). Regained on a Short or Long Rest."
+    },
+    "indomitable": {
+      "name": "Indomitable",
+      "description": "Saving-throw rerolls. Regained on a Long Rest."
+    },
+    "favored-enemy": {
+      "name": "Favored Enemy",
+      "description": "Free castings of Hunter's Mark. Regained on a Long Rest."
     },
     "focus-points": {
       "name": "Focus Points",
