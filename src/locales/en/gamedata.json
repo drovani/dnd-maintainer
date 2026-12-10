@@ -629,31 +629,55 @@
     },
     "thief-fast-hands": {
       "name": "Fast Hands",
-      "description": "Use Cunning Action to make a Sleight of Hand check, use thieves' tools to disarm a trap or open a lock, or take the Use an Object action."
+      "description": "As a Bonus Action, you can do one of the following. Sleight of Hand: make a Dexterity (Sleight of Hand) check to pick a lock or disarm a trap with Thieves' Tools or to pick a pocket. Use an Object: take the Utilize action, or take the Magic action to use a magic item that requires that action."
     },
     "thief-second-story-work": {
       "name": "Second-Story Work",
-      "description": "You gain a Climb Speed equal to your Speed. In addition, when you make a running jump, the distance you cover increases by a number of feet equal to your DEX modifier."
+      "description": "You've trained to get into especially hard-to-reach places, granting you these benefits. Climber: you gain a Climb Speed equal to your Speed. Jumper: you can determine your jump distance using your Dexterity rather than your Strength."
     },
     "thief-supreme-sneak": {
       "name": "Supreme Sneak",
-      "description": "You gain Expertise in the Stealth skill. In addition, you can take the Hide action as a Bonus Action."
+      "description": "You gain the following Cunning Strike option. Stealth Attack (Cost: 1d6): if you have the Hide action's Invisible condition, this attack doesn't end that condition on you if you end the turn behind Three-Quarters Cover or Total Cover."
+    },
+    "thief-use-magic-device": {
+      "name": "Use Magic Device",
+      "description": "You've learned how to maximize use of magic items, granting you the following benefits. Attunement: you can attune to up to four magic items at once. Charges: whenever you use a magic item property that expends charges, roll 1d6; on a roll of 6, you use the property without expending the charges. Scrolls: you can use any Spell Scroll, using Intelligence as your spellcasting ability for the spell. If the spell is a cantrip or a level 1 spell, you can cast it reliably. If the scroll contains a higher-level spell, you must first succeed on an Intelligence (Arcana) check (DC 10 plus the spell's level). On a successful check, you cast the spell from the scroll. On a failed check, the scroll disintegrates."
+    },
+    "thief-thiefs-reflexes": {
+      "name": "Thief's Reflexes",
+      "description": "You are adept at laying ambushes and quickly escaping danger. You can take two turns during the first round of any combat. You take your first turn at your normal Initiative and your second turn at your Initiative minus 10."
     },
     "assassin-assassinate": {
       "name": "Assassinate",
-      "description": "You are at your deadliest when you get the drop on your foes. You have Advantage on attack rolls against any creature that hasn't taken a turn yet in combat. In addition, any hit you score against a creature that is Surprised is a Critical Hit."
+      "description": "You're adept at ambushing a target, granting you the following benefits. Initiative: you have Advantage on Initiative rolls. Surprising Strikes: during the first round of each combat, you have Advantage on attack rolls against any creature that hasn't taken a turn. If your Sneak Attack hits any target during that round, the target takes extra damage of the weapon's type equal to your Rogue level."
     },
     "assassin-infiltration-expertise": {
       "name": "Infiltration Expertise",
-      "description": "You can spend 7 days and 25 GP to establish a false identity. You also gain Expertise in the Deception skill if you don't already have it."
+      "description": "You are expert at the following techniques that aid your infiltrations. Masterful Mimicry: you can unerringly mimic another person's speech, handwriting, or both if you have spent at least 1 hour studying them. Roving Aim: your Speed isn't reduced to 0 by using Steady Aim."
+    },
+    "assassin-envenom-weapons": {
+      "name": "Envenom Weapons",
+      "description": "When you use the Poison option of your Cunning Strike, the target also takes 2d6 Poison damage whenever it fails the saving throw. This damage ignores Resistance to Poison damage."
+    },
+    "assassin-death-strike": {
+      "name": "Death Strike",
+      "description": "When you hit with your Sneak Attack on the first round of a combat, the target must succeed on a Constitution saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus), or the attack's damage is doubled against the target."
     },
     "arcanetrickster-mage-hand-legerdemain": {
       "name": "Mage Hand Legerdemain",
-      "description": "When you cast mage hand, you can make it invisible and use it to stow/retrieve objects or use thieves' tools at range."
+      "description": "When you cast Mage Hand, you can cast it as a Bonus Action, and you can make the spectral hand Invisible. You can control the hand as a Bonus Action, and through it, you can make Dexterity (Sleight of Hand) checks."
     },
     "arcanetrickster-magical-ambush": {
       "name": "Magical Ambush",
-      "description": "If hidden when you cast a spell, the target has disadvantage on saving throws against it this turn."
+      "description": "If you have the Invisible condition when you cast a spell on a creature, it has Disadvantage on any saving throw it makes against the spell on the same turn."
+    },
+    "arcanetrickster-versatile-trickster": {
+      "name": "Versatile Trickster",
+      "description": "You gain the ability to distract targets with your Mage Hand. When you use the Trip option of your Cunning Strike on a creature, you can also use that option on another creature within 5 feet of the spectral hand."
+    },
+    "arcanetrickster-spell-thief": {
+      "name": "Spell Thief",
+      "description": "You gain the ability to magically steal the knowledge of how to cast a spell from another spellcaster. Immediately after a creature casts a spell that targets you or includes you in its area of effect, you can take a Reaction to force the creature to make an Intelligence saving throw against your spell save DC. On a failed save, you negate the spell's effect against you, and you steal the knowledge of the spell if it is at least level 1 and of a level you can cast (it doesn't need to be a Wizard spell). For the next 8 hours, you have the spell prepared. The creature can't cast it until the 8 hours have passed. Once you use this feature, you can't use it again until you finish a Long Rest."
     },
     "aberrantsorcery-telepathic-speech": {
       "name": "Telepathic Speech",
@@ -829,7 +853,7 @@
     },
     "soulknife-psionic-power": {
       "name": "Psionic Power",
-      "description": "You have a pool of Psionic Energy dice that fuel your psionic abilities. The die size scales with your proficiency bonus: d6 (PB +2), d8 (PB +3), d10 (PB +4), d12 (PB +5 or +6). You start each Long Rest with 4 dice; a Short Rest replenishes 1. Two options enabled at L3: Psi-Bolstered Knack — when you fail an ability check using a skill or tool you are proficient in, you can roll one Psionic Energy die and add it to the check; if this causes the check to succeed, the die is not expended; Psychic Whispers — as an Action, choose a number of creatures equal to your Proficiency Bonus that you can see within 1 mile; those creatures can communicate telepathically with you in a language you both know for up to 1 hour; this uses 1 Psionic Energy die."
+      "description": "You harbor a wellspring of psionic energy, represented by your Psionic Energy Dice. You have four d6 dice at Rogue level 3; the number and size grow as you level (six d8 at 5, eight d8 at 9, eight d10 at 11, ten d10 at 13, twelve d12 at 17). You regain one expended die when you finish a Short Rest and all of them when you finish a Long Rest. Psi-Bolstered Knack: if you fail an ability check using a skill or tool with which you have proficiency, you can roll one Psionic Energy Die and add the number rolled to the check, potentially turning failure into success. The die is expended only if the roll then succeeds. Psychic Whispers: as a Magic action, choose up to a number of creatures you can see equal to your Proficiency Bonus, then roll one Psionic Energy Die. For a number of hours equal to the number rolled, the chosen creatures and you can speak telepathically with each other within 1 mile. The first time you use this power after each Long Rest, you don't expend the die; all other times, you expend it."
     },
     "soulknife-psychic-blades": {
       "name": "Psychic Blades",
@@ -837,7 +861,15 @@
     },
     "soulknife-soul-blades": {
       "name": "Soul Blades",
-      "description": "Your Psychic Blades gain two additional options powered by Psionic Energy dice: Homing Strikes — when you make an attack roll with your Psychic Blades and miss, you can roll one Psionic Energy die and add the result to the attack roll; if this causes the attack to hit, the die is not expended; Psychic Teleportation — as a Bonus Action, you manifest a Psychic Blade and throw it up to 30 feet to an unoccupied space you can see, then teleport to a space adjacent to where the blade landed, expending 1 Psionic Energy die."
+      "description": "You can now use the following powers with your Psychic Blades. Homing Strikes: if you make an attack roll with your Psychic Blade and miss the target, you can roll one Psionic Energy Die and add the number rolled to the attack roll. If this causes the attack to hit, the die is expended. Psychic Teleportation: as a Bonus Action, you manifest one of your Psychic Blades, expend one Psionic Energy Die and roll it, and throw the blade at an unoccupied space you can see up to a number of feet away equal to 10 times the number rolled. You then teleport to that space, and the blade vanishes."
+    },
+    "soulknife-psychic-veil": {
+      "name": "Psychic Veil",
+      "description": "You can weave a veil of psychic static to mask yourself. As a Magic action, you gain the Invisible condition for 1 hour or until you dismiss this effect (no action required). This invisibility ends early immediately after you deal damage to a creature or you force a creature to make a saving throw. Once you use this feature, you can't do so again until you finish a Long Rest unless you expend a Psionic Energy Die (no action required) to restore your use of it."
+    },
+    "soulknife-rend-mind": {
+      "name": "Rend Mind",
+      "description": "You can sweep your Psychic Blades through a creature's mind. When you use your Psychic Blades to deal Sneak Attack damage to a creature, you can force that target to make a Wisdom saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus). If the save fails, the target has the Stunned condition for 1 minute. The Stunned target repeats the save at the end of each of its turns, ending the effect on itself on a success. Once you use this feature, you can't do so again until you finish a Long Rest unless you expend three Psionic Energy Dice (no action required) to restore your use of it."
     },
     "berserker-frenzy": {
       "name": "Frenzy",
@@ -2810,6 +2842,18 @@
     "dreadful-strike": {
       "name": "Dreadful Strike",
       "description": "Deal extra Psychic damage (2d6, or 2d8 from Ranger level 11) on a weapon hit, once per turn. Uses equal your Wisdom modifier (minimum 1); regain all on a Long Rest."
+    },
+    "spell-thief": {
+      "name": "Spell Thief",
+      "description": "Steal a spell cast at you as a Reaction. Once per Long Rest."
+    },
+    "psychic-veil": {
+      "name": "Psychic Veil",
+      "description": "Become Invisible for up to 1 hour. Once per Long Rest, or expend a Psionic Energy Die to restore the use."
+    },
+    "rend-mind": {
+      "name": "Rend Mind",
+      "description": "Stun a creature hit by your Psychic Blades' Sneak Attack. Once per Long Rest, or expend three Psionic Energy Dice to restore the use."
     },
     "wholeness-of-body": {
       "name": "Wholeness of Body",
