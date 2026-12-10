@@ -333,7 +333,17 @@ export type ResourcePoolMax =
    * single class's level (same single-class assumption as the other level-keyed
    * modes). The resolver clamps the result at 0.
    */
-  | { readonly mode: 'class-level-plus'; readonly classId: ClassId; readonly offset: number };
+  | { readonly mode: 'class-level-plus'; readonly classId: ClassId; readonly offset: number }
+  /**
+   * The max equals an ability modifier, with a floor — e.g. War Priest (Wisdom modifier,
+   * minimum once). `classId` names the class that owns the pool (used for die-size steps).
+   */
+  | {
+      readonly mode: 'ability-modifier';
+      readonly classId: ClassId;
+      readonly ability: AbilityKey;
+      readonly minimum: number;
+    };
 
 /**
  * Die sizes that scale with character level — currently only the Psi Warrior /

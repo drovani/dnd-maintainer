@@ -598,15 +598,48 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
             ],
           },
           { type: 'armor-class', calculation: { mode: 'armored' } },
+          {
+            type: 'bundle-choice',
+            key: createChoiceKey('bundle-choice', 'class', 'cleric', 0),
+            category: 'loadout',
+            bundleIds: ['cleric-loadout'],
+          },
         ],
       },
       {
-        grants: [{ type: 'feature', feature: { id: 'cleric-channel-divinity' } }],
+        grants: [
+          { type: 'feature', feature: { id: 'cleric-channel-divinity' } },
+          { type: 'feature', feature: { id: 'cleric-divine-spark' } },
+          { type: 'feature', feature: { id: 'cleric-turn-undead' } },
+          // Channel Divinity uses: 2, 3 at L6, 4 at L18; regain one on a Short Rest, all on a Long Rest (SRD 5.2.1).
+          {
+            type: 'resource-pool',
+            poolId: 'channel-divinity',
+            max: {
+              mode: 'level-steps',
+              classId: 'cleric',
+              steps: [
+                { minLevel: 2, value: 2 },
+                { minLevel: 6, value: 3 },
+                { minLevel: 18, value: 4 },
+              ],
+            },
+            regen: { mode: 'compound', shortRestAmount: 1 },
+          },
+        ],
       },
       { grants: [{ type: 'subclass', classId: 'cleric', key: createChoiceKey('subclass', 'class', 'cleric', 0) }] },
       {
         grants: [
           { type: 'asi', key: createChoiceKey('asi', 'class', 'cleric', 0), points: 2, from: null },
+          // Cantrips: +1 at L4 (SRD 5.2.1 Cleric table: 3 → 4 at L4, 5 at L10)
+          {
+            type: 'spell-choice',
+            key: createChoiceKey('spell-choice', 'class', 'cleric', 2),
+            count: 1,
+            spellList: 'cleric',
+            spellLevel: 0,
+          },
           {
             type: 'feat-choice',
             key: createChoiceKey('feat-choice', 'class', 'cleric', 0),
@@ -615,7 +648,7 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
           },
         ],
       },
-      { grants: [{ type: 'feature', feature: { id: 'cleric-smite-undead' } }] },
+      { grants: [{ type: 'feature', feature: { id: 'cleric-sear-undead' } }] },
       EMPTY_LEVEL,
       {
         grants: [
@@ -651,7 +684,19 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
         ],
       },
       EMPTY_LEVEL,
-      { grants: [{ type: 'feature', feature: { id: 'cleric-divine-intervention' } }] },
+      {
+        grants: [
+          { type: 'feature', feature: { id: 'cleric-divine-intervention' } },
+          // Cantrips: +1 at L10 (SRD 5.2.1 Cleric table: 3 → 4 at L4, 5 at L10)
+          {
+            type: 'spell-choice',
+            key: createChoiceKey('spell-choice', 'class', 'cleric', 3),
+            count: 1,
+            spellList: 'cleric',
+            spellLevel: 0,
+          },
+        ],
+      },
       EMPTY_LEVEL,
       {
         grants: [
@@ -665,7 +710,8 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
         ],
       },
       EMPTY_LEVEL,
-      EMPTY_LEVEL,
+      // L14: Improved Blessed Strikes (upgrades the L7 Blessed Strikes option).
+      { grants: [{ type: 'feature', feature: { id: 'cleric-improved-blessed-strikes' } }] },
       EMPTY_LEVEL,
       {
         grants: [
@@ -679,7 +725,8 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
         ],
       },
       EMPTY_LEVEL,
-      { grants: [{ type: 'feature', feature: { id: 'cleric-channel-divinity-3' } }] },
+      // L18: Channel Divinity reaches 4 uses (see the pool at L2).
+      EMPTY_LEVEL,
       {
         // L19: Epic Boon — an Epic Boon feat or another feat the character qualifies for (SRD 5.2.1).
         // Index 19 (the level) keeps this key clear of the ASI either-or pairs and of decisions

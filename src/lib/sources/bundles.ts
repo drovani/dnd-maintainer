@@ -13,6 +13,19 @@ export const BUNDLE_CATALOG: readonly BundleDef[] = [
     ],
     slots: [{ slotKey: 'instrument', quantity: 1, filter: { kind: 'instrument' } }],
   },
+  // Cleric starting equipment (SRD 5.2.1, Option A; the 7 GP is not modeled).
+  {
+    id: 'cleric-loadout',
+    category: 'loadout',
+    contents: [
+      { itemId: 'chain-shirt', quantity: 1 },
+      { itemId: 'shield', quantity: 1 },
+      { itemId: 'mace', quantity: 1 },
+      { itemId: 'holy-symbol', quantity: 1 },
+      { itemId: 'priests-pack', quantity: 1 },
+    ],
+    slots: [],
+  },
   // Barbarian starting equipment (2024 PHB, Option A): a single fixed package.
   {
     id: 'barbarian-loadout',

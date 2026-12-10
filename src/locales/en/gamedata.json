@@ -1273,11 +1273,7 @@
     },
     "cleric-channel-divinity": {
       "name": "Channel Divinity",
-      "description": "You gain the ability to channel divine energy directly from your deity, using that energy to fuel magical effects."
-    },
-    "cleric-smite-undead": {
-      "name": "Smite Undead",
-      "description": "You can cause your Turn Undead feature to smite the undead. When you use Turn Undead, you can expend a spell slot to deal Radiant damage to undead that fail their saving throws."
+      "description": "You can channel divine energy directly from the Outer Planes to fuel magical effects. You start with two such effects: Divine Spark and Turn Undead, and your Cleric subclass may give you more. Each time you use this class's Channel Divinity, you choose which effect to create. You can use Channel Divinity twice (three times at Cleric level 6 and four times at level 18). You regain one expended use when you finish a Short Rest, and all expended uses when you finish a Long Rest. If a Channel Divinity effect requires a saving throw, the DC equals your spell save DC."
     },
     "cleric-blessed-strikes-divine-strike": {
       "name": "Blessed Strikes: Divine Strike",
@@ -1287,21 +1283,29 @@
       "name": "Blessed Strikes: Potent Spellcasting",
       "description": "Add your Wisdom modifier to the damage you deal with any Cleric cantrip."
     },
+    "cleric-divine-spark": {
+      "name": "Divine Spark",
+      "description": "As a Magic action, you point your Holy Symbol at another creature you can see within 30 feet of yourself and focus divine energy at it. Roll 1d8 and add your Wisdom modifier. You either restore Hit Points to the creature equal to that total, or force it to make a Constitution saving throw. On a failed save, it takes Necrotic or Radiant damage (your choice) equal to that total; on a successful save, it takes half as much damage (rounded down). You roll an additional d8 when you reach Cleric levels 7 (2d8), 13 (3d8), and 18 (4d8)."
+    },
+    "cleric-turn-undead": {
+      "name": "Turn Undead",
+      "description": "As a Magic action, you present your Holy Symbol and censure Undead creatures. Each Undead of your choice within 30 feet of you must make a Wisdom saving throw. On a failed save, the creature has the Frightened and Incapacitated conditions for 1 minute. For that duration, it tries to move as far from you as it can on its turns. This effect ends early on the creature if it takes any damage, if you have the Incapacitated condition, or if you die."
+    },
+    "cleric-sear-undead": {
+      "name": "Sear Undead",
+      "description": "Whenever you use Turn Undead, you can roll a number of d8s equal to your Wisdom modifier (minimum of one d8) and add the rolls together. Each Undead that fails its saving throw against that use of Turn Undead takes Radiant damage equal to the roll's total. This damage doesn't end the turn effect."
+    },
+    "cleric-improved-blessed-strikes": {
+      "name": "Improved Blessed Strikes",
+      "description": "The option you chose for Blessed Strikes grows more powerful. Divine Strike: the extra damage of your Divine Strike increases to 2d8. Potent Spellcasting: when you cast a Cleric cantrip and deal damage to a creature with it, you can give vitality to yourself or another creature within 60 feet of yourself, granting a number of Temporary Hit Points equal to twice your Wisdom modifier."
+    },
     "cleric-divine-intervention": {
       "name": "Divine Intervention",
-      "description": "You can call on your deity to intervene on your behalf. As an action, describe the assistance you seek, and roll percentile dice."
-    },
-    "cleric-channel-divinity-3": {
-      "name": "Channel Divinity (3/Rest)",
-      "description": "You can use Channel Divinity three times between rests."
+      "description": "You can call on your deity or pantheon to intervene on your behalf. As a Magic action, choose any Cleric spell of level 5 or lower that doesn't require a Reaction to cast. As part of the same action, you cast that spell without expending a spell slot or needing Material components. You can't use this feature again until you finish a Long Rest."
     },
     "cleric-greater-divine-intervention": {
       "name": "Greater Divine Intervention",
-      "description": "Your Divine Intervention now always succeeds. Once you use it, you can't use it again until 2d4 days have passed."
-    },
-    "lifedomain-domain-spells": {
-      "name": "Life Domain Spells",
-      "description": "Your domain connection lets you always have certain spells prepared. These spells don't count against the number of spells you can prepare each day: Bless, Cure Wounds (L1); Aid, Lesser Restoration (L3); Mass Healing Word, Revivify (L5); Death Ward, Guardian of Faith (L7); Mass Cure Wounds, Raise Dead (L9)."
+      "description": "You can call on even more powerful divine intervention. When you use your Divine Intervention feature, you can choose Wish when you select a spell. If you do so, you can't use Divine Intervention again until you finish 2d4 Long Rests."
     },
     "lifedomain-disciple-of-life": {
       "name": "Disciple of Life",
@@ -1309,19 +1313,15 @@
     },
     "lifedomain-preserve-life": {
       "name": "Preserve Life",
-      "description": "As a Magic action, you present your holy symbol and evoke healing energy that can restore a number of Hit Points equal to five times your Cleric level. Choose any creatures within 30 feet of you, and divide those Hit Points among them. This feature can restore a creature to no more than half its Hit Point maximum. You can use this feature a number of times equal to your Wisdom modifier (minimum once), and you regain all expended uses when you finish a Long Rest."
+      "description": "As a Magic action, you present your Holy Symbol and expend a use of your Channel Divinity to evoke healing energy that can restore a number of Hit Points equal to five times your Cleric level. Choose Bloodied creatures within 30 feet of yourself (which can include you), and divide those Hit Points among them. This feature can restore a creature to no more than half its Hit Point maximum."
     },
     "lifedomain-blessed-healer": {
       "name": "Blessed Healer",
       "description": "The healing spells you cast on others heal you as well. When you cast a spell with a spell slot of 1st level or higher that restores Hit Points to a creature other than you, you regain Hit Points equal to 2 + the spell's level."
     },
-    "lightdomain-domain-spells": {
-      "name": "Light Domain Spells",
-      "description": "Your domain connection lets you always have certain spells prepared. These spells don't count against the number of spells you can prepare each day: Burning Hands, Faerie Fire (L1); Flaming Sphere, See Invisibility (L3); Daylight, Fireball (L5); Guardian of Faith, Wall of Fire (L7); Flame Strike, Scrying (L9)."
-    },
-    "lightdomain-bonus-cantrip": {
-      "name": "Bonus Cantrip (Light)",
-      "description": "You know the Light cantrip. It doesn't count against the number of Cleric cantrips you know."
+    "lifedomain-supreme-healing": {
+      "name": "Supreme Healing",
+      "description": "When you would normally roll one or more dice to restore Hit Points to a creature with a spell or Channel Divinity, don't roll those dice for the healing; instead use the highest number possible for each die. For example, instead of restoring 2d6 Hit Points to a creature with a spell, you restore 12."
     },
     "lightdomain-warding-flare": {
       "name": "Warding Flare",
@@ -1329,15 +1329,15 @@
     },
     "lightdomain-radiance-of-the-dawn": {
       "name": "Radiance of the Dawn",
-      "description": "As a Magic action, you present your holy symbol and any magical darkness within 30 feet of you is dispelled. Additionally, each hostile creature within 30 feet of you must make a Constitution saving throw. A creature takes 2d10 + your Cleric level Radiant damage on a failed save, or half as much damage on a successful one. A creature that has total cover from you is not affected."
+      "description": "As a Magic action, you present your Holy Symbol and expend a use of your Channel Divinity to emit a flash of light in a 30-foot Emanation originating from yourself. Any magical Darkness, such as that created by the Darkness spell, in that area is dispelled. Additionally, each creature of your choice in that area must make a Constitution saving throw, taking Radiant damage equal to 2d10 plus your Cleric level on a failed save or half as much damage on a successful one."
     },
     "lightdomain-improved-warding-flare": {
       "name": "Improved Warding Flare",
-      "description": "You can also use your Warding Flare when a creature that you can see within 30 feet of you attacks a target other than you."
+      "description": "You regain all expended uses of your Warding Flare when you finish a Short or Long Rest. In addition, whenever you use Warding Flare, you can give the target of the triggering attack a number of Temporary Hit Points equal to 2d6 plus your Wisdom modifier."
     },
-    "trickerydomain-domain-spells": {
-      "name": "Trickery Domain Spells",
-      "description": "Your domain connection lets you always have certain spells prepared. These spells don't count against the number of spells you can prepare each day: Charm Person, Disguise Self (L1); Mirror Image, Pass Without Trace (L3); Blink, Dispel Magic (L5); Dimension Door, Polymorph (L7); Dominate Person, Modify Memory (L9)."
+    "lightdomain-corona-of-light": {
+      "name": "Corona of Light",
+      "description": "As a Magic action, you cause yourself to emit an aura of sunlight that lasts for 1 minute or until you dismiss it (no action required). You emit Bright Light in a 60-foot radius and Dim Light for an additional 30 feet. Your enemies in the Bright Light have Disadvantage on saving throws against your Radiance of the Dawn and any spell that deals Fire or Radiant damage. You can use this feature a number of times equal to your Wisdom modifier (minimum of once), and you regain all expended uses when you finish a Long Rest."
     },
     "trickerydomain-blessing-of-the-trickster": {
       "name": "Blessing of the Trickster",
@@ -1345,15 +1345,15 @@
     },
     "trickerydomain-invoke-duplicity": {
       "name": "Invoke Duplicity",
-      "description": "As a Bonus Action, you create a perfect illusory duplicate of yourself in an unoccupied space you can see within 30 feet of you. The duplicate lasts for 1 minute, until you are Incapacitated, or until you end it as a Bonus Action. While the duplicate persists, you can cast spells as though you were in its space, and you and the duplicate can flank the same target."
+      "description": "As a Bonus Action, you can expend one use of your Channel Divinity to create a perfect visual illusion of yourself in an unoccupied space you can see within 30 feet of yourself. The illusion is intangible and doesn't occupy its space. It lasts for 1 minute, but it ends early if you dismiss it (no action required) or have the Incapacitated condition. While it persists: you can cast spells as though you were in the illusion's space, but you must use your own senses; when both you and the illusion are within 5 feet of a creature that can see the illusion, you have Advantage on attack rolls against that creature; and as a Bonus Action, you can move the illusion up to 30 feet to an unoccupied space you can see that is within 120 feet of yourself."
     },
     "trickerydomain-tricksters-transposition": {
       "name": "Trickster's Transposition",
       "description": "Whenever you create your illusory duplicate, you can swap places with it once on each of your turns as a Bonus Action."
     },
-    "wardomain-domain-spells": {
-      "name": "War Domain Spells",
-      "description": "Your domain connection lets you always have certain spells prepared. These spells don't count against the number of spells you can prepare each day: Divine Favor, Shield of Faith (L1); Magic Weapon, Spiritual Weapon (L3); Crusader's Mantle, Spirit Guardians (L5); Fire Shield, Freedom of Movement (L7); Destructive Wave, Hold Monster (L9)."
+    "trickerydomain-improved-duplicity": {
+      "name": "Improved Duplicity",
+      "description": "The illusion of your Invoke Duplicity grows more powerful. When you and your allies make attack rolls against a creature within 5 feet of the illusion, the attack rolls have Advantage. When the illusion ends, you or a creature of your choice within 5 feet of it regains a number of Hit Points equal to your Cleric level."
     },
     "wardomain-war-priest": {
       "name": "War Priest",
@@ -1365,7 +1365,11 @@
     },
     "wardomain-war-gods-blessing": {
       "name": "War God's Blessing",
-      "description": "You can use your Reaction to expend one use of your Channel Divinity and give an attack roll made by a creature within 30 feet of you a +10 bonus. You make this choice after you see the roll but before the DM says whether it hits or misses."
+      "description": "You can expend a use of your Channel Divinity to cast Shield of Faith or Spiritual Weapon rather than expending a spell slot. When you cast either spell in this way, the spell doesn't require Concentration. Instead the spell lasts for 1 minute, but it ends early if you cast that spell again, have the Incapacitated condition, or die."
+    },
+    "wardomain-avatar-of-battle": {
+      "name": "Avatar of Battle",
+      "description": "You gain Resistance to Bludgeoning, Piercing, and Slashing damage."
     },
     "druid-primal-order-magician": {
       "name": "Primal Order: Magician",
@@ -2311,6 +2315,11 @@
       "bell": { "name": "Bell" },
       "candles-5": { "name": "Candles (5)" },
       "bullseye-lantern": { "name": "Bullseye Lantern" },
+      "blanket": { "name": "Blanket" },
+      "holy-water": { "name": "Holy Water (flask)" },
+      "lamp": { "name": "Lamp" },
+      "robe": { "name": "Robe" },
+      "holy-symbol": { "name": "Holy Symbol (Amulet)" },
       "costume": { "name": "Costume" },
       "mirror": { "name": "Mirror" },
       "rations-1": { "name": "Rations (1 day)" },
@@ -2329,11 +2338,13 @@
       "burglars-pack": { "name": "Burglar's Pack" },
       "explorers-pack": { "name": "Explorer's Pack" },
       "entertainers-pack": { "name": "Entertainer's Pack" },
+      "priests-pack": { "name": "Priest's Pack" },
       "dungeoneers-pack": { "name": "Dungeoneer's Pack" }
     }
   },
   "bundles": {
     "barbarian-loadout": { "name": "Greataxe + 4 Handaxes + Explorer's Pack" },
+    "cleric-loadout": { "name": "Chain Shirt + Shield + Mace + Holy Symbol + Priest's Pack" },
     "bard-loadout": { "name": "Leather Armor + 2 Daggers + Entertainer's Pack + a Musical Instrument" },
     "rogue-loadout": { "name": "Leather Armor + 2 Daggers + Thieves' Tools" },
     "rogue-rapier": { "name": "Rapier" },

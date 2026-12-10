@@ -719,6 +719,12 @@ export const GEAR_CATALOG: readonly ({ readonly type: 'gear' } & GearDef)[] = [
   { type: 'gear', id: 'costume', weight: 4, costGp: 5 },
   { type: 'gear', id: 'mirror', weight: 0.5, costGp: 5 },
   { type: 'gear', id: 'rations-1', weight: 2, costGp: 0.5 },
+  // Priest's Pack contents and Holy Symbol (SRD 5.2.1 Adventuring Gear; holy symbol as an amulet)
+  { type: 'gear', id: 'blanket', weight: 3, costGp: 0.5 },
+  { type: 'gear', id: 'holy-water', weight: 1, costGp: 25 },
+  { type: 'gear', id: 'lamp', weight: 1, costGp: 0.5 },
+  { type: 'gear', id: 'robe', weight: 4, costGp: 1 },
+  { type: 'gear', id: 'holy-symbol', weight: 1, costGp: 5 },
   // Musical instruments (SRD 5.2.1 Tools); ids match the tool proficiency ids.
   { type: 'gear', id: 'bagpipes', weight: 6, costGp: 30, instrument: true },
   { type: 'gear', id: 'drum', weight: 3, costGp: 6, instrument: true },
@@ -787,6 +793,20 @@ export const PACK_CATALOG: readonly ({ readonly type: 'pack' } & PackDef)[] = [
       { itemId: 'rations-1', quantity: 9 },
       { itemId: 'tinderbox', quantity: 1 },
       { itemId: 'waterskin', quantity: 1 },
+    ],
+  },
+  {
+    type: 'pack',
+    id: 'priests-pack',
+    costGp: 33,
+    contents: [
+      { itemId: 'backpack', quantity: 1 },
+      { itemId: 'blanket', quantity: 1 },
+      { itemId: 'holy-water', quantity: 1 },
+      { itemId: 'lamp', quantity: 1 },
+      { itemId: 'rations-1', quantity: 7 },
+      { itemId: 'robe', quantity: 1 },
+      { itemId: 'tinderbox', quantity: 1 },
     ],
   },
   {
