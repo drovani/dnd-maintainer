@@ -268,7 +268,7 @@ export function collectBundles(build: CharacterBuild): CollectBundlesResult {
   }
 
   // Damage-type choices — expand chosen damage type into a feature grant whose id
-  // is `${featureIdPrefix}-${chosenDamageType}` (e.g. zealot-divine-fury-radiant).
+  // is `${featureIdPrefix}-${chosenDamageType}` (no shipped source uses damage-choice today).
   const allDamageChoiceGrants: { grant: DamageTypeChoiceGrant; source: SourceTag }[] = [];
   for (const bundle of bundles) {
     for (const grant of bundle.grants) {

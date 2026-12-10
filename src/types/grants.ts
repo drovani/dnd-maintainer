@@ -266,7 +266,7 @@ export interface DamageTypeChoiceGrant {
   /**
    * When a decision is recorded, the chosen damage type expands into a feature grant
    * with id `${featureIdPrefix}-${chosenDamageType}`. One i18n entry must exist per
-   * variant (e.g. `zealot-divine-fury-radiant`, `zealot-divine-fury-necrotic`).
+   * variant (e.g. `<prefix>-radiant`, `<prefix>-necrotic`). No shipped source uses this grant today.
    */
   readonly featureIdPrefix: string;
 }

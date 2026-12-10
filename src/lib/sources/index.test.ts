@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, onTestFinished } from 'vitest';
 import type { FeatSource, ItemSource } from '@/types/sources';
 
 const mockFeatSources = vi.hoisted<{ value: readonly FeatSource[] | null }>(() => ({ value: null }));
@@ -57,6 +57,34 @@ const humanFighterL1Build: CharacterBuild = {
   feats: [],
   activeItems: [],
 };
+
+/**
+ * No shipped subclass uses a build-time damage-choice any more (Zealot Divine Fury is now chosen
+ * per hit, #305). These tests keep the generic damage-choice expansion covered by temporarily
+ * giving the Zealot its old L3 damage-choice grant.
+ */
+function useZealotDamageChoiceFixture(): void {
+  const original = SUBCLASS_SOURCES.zealot;
+  SUBCLASS_SOURCES.zealot = {
+    features: [
+      {
+        classLevel: 3,
+        grants: [
+          {
+            type: 'damage-choice',
+            key: createChoiceKey('damage-choice', 'class', 'barbarian', 0),
+            count: 1,
+            from: ['radiant', 'necrotic'],
+            featureIdPrefix: 'zealot-divine-fury',
+          },
+        ],
+      },
+    ],
+  };
+  onTestFinished(() => {
+    SUBCLASS_SOURCES.zealot = original;
+  });
+}
 
 describe('getSpeciesSource', () => {
   it('returns a SpeciesSource for human with correct fields', () => {
@@ -329,6 +357,7 @@ describe('collectBundles', () => {
   });
 
   it('damage-choice: expands chosen damage type into a feature grant with id `${prefix}-${type}`', () => {
+    useZealotDamageChoiceFixture();
     const subclassKey = createChoiceKey('subclass', 'class', 'barbarian', 0);
     const damageKey = createChoiceKey('damage-choice', 'class', 'barbarian', 0);
     const zealotL3Build: CharacterBuild = {
@@ -356,6 +385,7 @@ describe('collectBundles', () => {
   });
 
   it('damage-choice: emits no expansion when the decision is missing', () => {
+    useZealotDamageChoiceFixture();
     const subclassKey = createChoiceKey('subclass', 'class', 'barbarian', 0);
     const zealotL3BuildNoDecision: CharacterBuild = {
       speciesId: 'human' as SpeciesId,
@@ -483,6 +513,7 @@ describe('collectBundles', () => {
   });
 
   it('damage-choice: ignores decisions for damage types outside the grant.from list', () => {
+    useZealotDamageChoiceFixture();
     const subclassKey = createChoiceKey('subclass', 'class', 'barbarian', 0);
     const damageKey = createChoiceKey('damage-choice', 'class', 'barbarian', 0);
     const zealotL3BuildInvalid: CharacterBuild = {
