@@ -134,17 +134,28 @@ export function ChoicePicker({
     );
   }
 
-  if (choice.type === 'saving-throw-choice') {
+  if (choice.type === 'saving-throw-choice' || choice.type === 'ability-choice') {
+    // Both pick `count` abilities from a pool; only the decision shape and prompt differ.
+    const isSave = choice.type === 'saving-throw-choice';
     const rawPool = choice.from ?? ALL_ABILITY_KEYS;
     const pool: readonly AbilityKey[] = rawPool.filter(isAbilityKey);
-    const current = currentDecision?.type === 'saving-throw-choice' ? currentDecision.savingThrows : [];
+    const current =
+      currentDecision?.type === 'saving-throw-choice'
+        ? currentDecision.savingThrows
+        : currentDecision?.type === 'ability-choice'
+          ? currentDecision.abilities
+          : [];
     const atMax = current.length >= choice.count;
+    const decide = (next: readonly AbilityKey[]): ChoiceDecision =>
+      isSave ? { type: 'saving-throw-choice', savingThrows: next } : { type: 'ability-choice', abilities: next };
 
     return (
       <div className="space-y-2">
         <div className="flex items-center gap-2">
           <p className="text-sm text-muted-foreground">
-            {tc('characterBuilder.pendingChoices.savingThrowChoice', { count: choice.count })}
+            {choice.type === 'saving-throw-choice'
+              ? tc('characterBuilder.pendingChoices.savingThrowChoice', { count: choice.count })
+              : tc('characterBuilder.pendingChoices.abilityChoice', { count: choice.count, bonus: choice.bonus })}
           </p>
           <Badge variant="outline" className="text-xs">
             {current.length} / {choice.count}
@@ -168,7 +179,7 @@ export function ChoicePicker({
                     if (next.length === 0) {
                       onClear(choice.choiceKey);
                     } else {
-                      onDecide(choice.choiceKey, { type: 'saving-throw-choice', savingThrows: next });
+                      onDecide(choice.choiceKey, decide(next));
                     }
                   }}
                 />
@@ -658,12 +669,27 @@ export function ChoicePicker({
     );
   }
 
-  // Unsupported choice types
-  return (
-    <p className="text-sm text-muted-foreground italic">
-      {tc('characterBuilder.pendingChoices.unsupported', { type: choice.type })}
-    </p>
-  );
+  // These types have dedicated pickers (AsiAllocator, SubclassPicker, FightingStylePicker,
+  // DamageTypePicker, ExpertiseChoicePicker) that PendingChoiceRow dispatches to before falling
+  // back here. Listing them keeps the dispatch exhaustive: adding a PendingChoice type fails
+  // typecheck until it is handled here or by a dedicated picker.
+  switch (choice.type) {
+    case 'asi':
+    case 'subclass':
+    case 'fighting-style-choice':
+    case 'damage-choice':
+    case 'expertise-choice':
+      return (
+        <p className="text-sm text-muted-foreground italic">
+          {tc('characterBuilder.pendingChoices.unsupported', { type: choice.type })}
+        </p>
+      );
+    default: {
+      const unhandled: never = choice;
+      logger.error('ChoicePicker received an unknown choice type', unhandled);
+      return null;
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------

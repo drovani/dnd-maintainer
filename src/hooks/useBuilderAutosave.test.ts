@@ -229,6 +229,33 @@ describe('useBuilderAutosave', () => {
 
       expect(supabase.insert).toHaveBeenCalledWith(expect.objectContaining({ status: 'draft' }));
     });
+
+    it('saves the buy-with-gold state to builder_equipment when the payload carries it (#278)', async () => {
+      mockQueryResult.data = { id: 'char-new' };
+      const equipment = {
+        mode: 'buy-with-gold' as const,
+        startingGoldTotal: 155,
+        purchasedItems: [{ itemId: 'longsword', quantity: 1, costGp: 15 }],
+      };
+
+      const { result } = renderHook(() => useBuilderAutosave(), { wrapper: createWrapper() });
+      await act(async () => {
+        await result.current.saveDraft({ ...basePayload, equipment });
+      });
+
+      expect(supabase.insert).toHaveBeenCalledWith(expect.objectContaining({ builder_equipment: equipment }));
+    });
+
+    it('leaves builder_equipment out of the write when the payload omits it', async () => {
+      mockQueryResult.data = { id: 'char-new' };
+
+      const { result } = renderHook(() => useBuilderAutosave(), { wrapper: createWrapper() });
+      await act(async () => {
+        await result.current.saveDraft(basePayload);
+      });
+
+      expect(vi.mocked(supabase.insert).mock.calls[0][0]).not.toHaveProperty('builder_equipment');
+    });
   });
 
   describe('finalize', () => {
