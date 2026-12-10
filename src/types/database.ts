@@ -88,6 +88,8 @@ export interface Character {
   conditions: ConditionId[];
   hit_dice_used: Record<string, number> | null;
   spell_slots_used: Record<string, number> | null;
+  /** Choices re-made on a Short or Long Rest, keyed by feature id (e.g. Fiendish Resilience → damage type). */
+  rest_choices: Readonly<Record<string, string>> | null;
 }
 
 // Combat participant

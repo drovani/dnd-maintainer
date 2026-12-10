@@ -413,9 +413,14 @@
       "attacks": "Attacks",
       "resourcePools": "Resource Pools",
       "conditions": "Conditions",
+      "resistances": "Damage Resistances",
       "saveDC": "Save DC",
       "hitDice": "Hit Dice",
       "spellSlots": "Spell Slots"
+    },
+    "resistances": {
+      "none": "None",
+      "fiendishResilienceHint": "Choose a damage type other than Force when you finish a Short or Long Rest. You keep that Resistance until you choose another. Click the chosen type again to clear it."
     },
     "hitDice": {
       "dieLabel": "d{{die}} × {{count}}",

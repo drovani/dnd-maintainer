@@ -13,6 +13,7 @@ import { HitDicePanel } from '@/components/character-sheet/HitDicePanel';
 import { PendingChoicesPanel } from '@/components/character-sheet/PendingChoicesPanel';
 import { PersonalityPanel } from '@/components/character-sheet/PersonalityPanel';
 import { ProficienciesPanel } from '@/components/character-sheet/ProficienciesPanel';
+import { ResistancesPanel } from '@/components/character-sheet/ResistancesPanel';
 import { ResourcePoolsPanel } from '@/components/character-sheet/ResourcePoolsPanel';
 import { SavingThrowsPanel } from '@/components/character-sheet/SavingThrowsPanel';
 import { SkillsPanel } from '@/components/character-sheet/SkillsPanel';
@@ -310,6 +311,7 @@ function CharacterSheetInner({
             />
 
             <ConditionsPanel character={character} onUpdate={handleUpdate} />
+            {resolved && <ResistancesPanel resolved={resolved} character={character} onUpdate={handleUpdate} />}
 
             {resolved && (
               <>

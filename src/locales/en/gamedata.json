@@ -833,7 +833,7 @@
     },
     "fiendpatron-fiendish-resilience": {
       "name": "Fiendish Resilience",
-      "description": "You can choose one damage type when you finish a Short or Long Rest. You gain Resistance to that damage type until you choose a different one with this feature. Damage from magical weapons and silver weapons ignores this resistance."
+      "description": "Choose one damage type, other than Force, whenever you finish a Short or Long Rest. You have Resistance to that damage type until you choose a different one with this feature."
     },
     "fiendpatron-hurl-through-hell": {
       "name": "Hurl Through Hell",

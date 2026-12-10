@@ -1981,7 +1981,8 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 10,
         grants: [
-          // Fiendish Resilience: after short/long rest, choose one damage type to gain resistance to (runtime choice — no static resistance grant)
+          // Fiendish Resilience: after a Short or Long Rest, choose a damage type other than Force to resist.
+          // A runtime choice, not a static grant: stored in characters.rest_choices and shown by ResistancesPanel.
           { type: 'feature', feature: { id: 'fiendpatron-fiendish-resilience' } },
         ],
       },
