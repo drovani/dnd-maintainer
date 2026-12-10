@@ -35,10 +35,7 @@ interface LootEntry {
 
 export default function SessionDetail() {
   const { t } = useTranslation('common');
-  const { campaignSlug, sessionSlug } = useParams<{
-    campaignSlug: string;
-    sessionSlug: string;
-  }>();
+  const { sessionSlug } = useParams<{ sessionSlug: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const sessionSaveTimer = useRef<NodeJS.Timeout>(null);
@@ -533,18 +530,13 @@ export default function SessionDetail() {
 
         {/* Encounters Section */}
         <div className="bg-card border border-border rounded-lg p-6">
+          {/* No encounter page exists yet, so there is no "Add Encounter" action and
+              linked encounters are display-only. Restore both once the route lands. */}
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
               <LinkIcon className="size-5 text-primary" />
               {t('sessionDetail.linkedEncounters')}
             </h2>
-            <button
-              onClick={() => navigate(`/campaign/${campaignSlug}/encounter/new?session=${session?.id}`)}
-              className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-2 px-4 rounded-lg transition-colors text-sm"
-            >
-              <Plus className="size-4" />
-              {t('buttons.addEncounter')}
-            </button>
           </div>
 
           {encounters.length === 0 ? (
@@ -552,11 +544,7 @@ export default function SessionDetail() {
           ) : (
             <div className="space-y-3">
               {encounters.map((encounter) => (
-                <div
-                  key={encounter.id}
-                  onClick={() => navigate(`/campaign/${campaignSlug}/encounter/${encounter.id}`)}
-                  className="bg-muted hover:bg-muted/50 rounded-lg p-4 cursor-pointer transition-colors"
-                >
+                <div key={encounter.id} className="bg-muted rounded-lg p-4">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <p className="text-foreground font-semibold">{encounter.name}</p>

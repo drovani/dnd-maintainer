@@ -50,6 +50,11 @@ interface ChoicePickerProps {
    * disabled, so e.g. a Human can't pick a feat their background already granted.
    */
   readonly unavailableFeats?: ReadonlySet<FeatId>;
+  /**
+   * Every decision the character has made so far. Used by spell-choice prompts to
+   * block spells already picked under another spell-choice (no duplicates).
+   */
+  readonly allDecisions?: Readonly<Record<ChoiceKey, ChoiceDecision>>;
 }
 
 const ALL_SKILL_IDS: readonly SkillId[] = DND_SKILLS.map((s) => s.id);
@@ -75,6 +80,7 @@ export function ChoicePicker({
   onClear,
   allowedFeats,
   unavailableFeats,
+  allDecisions,
 }: ChoicePickerProps) {
   const { t } = useTranslation('gamedata');
   const { t: tc } = useTranslation('common');
@@ -282,7 +288,10 @@ export function ChoicePicker({
 
     return (
       <div className="space-y-2">
-        <p className="text-sm text-muted-foreground">{tc('characterBuilder.pendingChoices.lineageChoice')}</p>
+        <div className="flex items-center gap-2">
+          <p className="text-sm text-muted-foreground">{tc('characterBuilder.pendingChoices.lineageChoice')}</p>
+          <ClearChoiceButton visible={currentLineageId !== undefined} onClick={() => onClear(choice.choiceKey)} />
+        </div>
         <div className="space-y-1">
           {from.map((lineageId) => {
             const radioId = `choice-lineage-${choice.choiceKey}-${lineageId}`;
@@ -308,11 +317,6 @@ export function ChoicePicker({
             );
           })}
         </div>
-        {currentLineageId !== undefined && (
-          <Button variant="ghost" size="sm" onClick={() => onClear(choice.choiceKey)}>
-            {tc('characterBuilder.equipment.clearSelection')}
-          </Button>
-        )}
       </div>
     );
   }
@@ -331,7 +335,10 @@ export function ChoicePicker({
 
     return (
       <div className="space-y-2">
-        <p className="text-sm text-muted-foreground">{tc('characterBuilder.pendingChoices.featChoice')}</p>
+        <div className="flex items-center gap-2">
+          <p className="text-sm text-muted-foreground">{tc('characterBuilder.pendingChoices.featChoice')}</p>
+          <ClearChoiceButton visible={currentFeatId !== undefined} onClick={() => onClear(choice.choiceKey)} />
+        </div>
         <div className="space-y-1">
           {pool.map((featId) => {
             const radioId = `choice-feat-${choice.choiceKey}-${featId}`;
@@ -380,11 +387,6 @@ export function ChoicePicker({
             );
           })}
         </div>
-        {currentFeatId !== undefined && (
-          <Button variant="ghost" size="sm" onClick={() => onClear(choice.choiceKey)}>
-            {tc('characterBuilder.equipment.clearSelection')}
-          </Button>
-        )}
       </div>
     );
   }
@@ -394,7 +396,10 @@ export function ChoicePicker({
 
     return (
       <div className="space-y-2">
-        <p className="text-sm text-muted-foreground">{tc('characterBuilder.pendingChoices.featureChoice')}</p>
+        <div className="flex items-center gap-2">
+          <p className="text-sm text-muted-foreground">{tc('characterBuilder.pendingChoices.featureChoice')}</p>
+          <ClearChoiceButton visible={currentOptionId !== undefined} onClick={() => onClear(choice.choiceKey)} />
+        </div>
         <div className="space-y-1">
           {choice.options.map((option) => {
             const radioId = `choice-feature-${choice.choiceKey}-${option.optionId}`;
@@ -425,11 +430,6 @@ export function ChoicePicker({
             );
           })}
         </div>
-        {currentOptionId !== undefined && (
-          <Button variant="ghost" size="sm" onClick={() => onClear(choice.choiceKey)}>
-            {tc('characterBuilder.equipment.clearSelection')}
-          </Button>
-        )}
       </div>
     );
   }
@@ -461,11 +461,7 @@ export function ChoicePicker({
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">{tc('characterBuilder.equipment.choiceLabel')}</p>
-          {currentBundleId !== undefined && (
-            <Button variant="ghost" size="sm" onClick={() => onClear(choice.choiceKey)}>
-              {tc('characterBuilder.equipment.clearSelection')}
-            </Button>
-          )}
+          <ClearChoiceButton visible={currentBundleId !== undefined} onClick={() => onClear(choice.choiceKey)} />
         </div>
         <div className={isPackCategory ? 'grid gap-3 sm:grid-cols-2' : 'space-y-2'}>
           {choice.bundleIds.map((bundleId) => {
@@ -574,9 +570,19 @@ export function ChoicePicker({
   }
 
   if (choice.type === 'spell-choice') {
-    const pool = getSpellsForList(choice.spellList, choice.spellLevel);
+    // The catalog has no meaningful order, so list spells alphabetically by display name
+    const spellName = (id: string) => t(`spells.${id}.name` as `spells.${string}.name`, { defaultValue: id });
+    const pool = [...getSpellsForList(choice.spellList, choice.spellLevel)].sort((a, b) =>
+      spellName(a.id).localeCompare(spellName(b.id))
+    );
     const current = currentDecision?.type === 'spell-choice' ? currentDecision.spellIds : [];
     const atMax = current.length >= choice.count;
+    // Spells already picked under another spell-choice can't be picked again here
+    const takenElsewhere = new Set<string>();
+    for (const [key, decision] of Object.entries(allDecisions ?? {})) {
+      if (key === choice.choiceKey || decision?.type !== 'spell-choice') continue;
+      for (const id of decision.spellIds) takenElsewhere.add(id);
+    }
 
     const choiceLabel =
       choice.spellLevel === 0
@@ -596,16 +602,22 @@ export function ChoicePicker({
           <Badge variant="outline" className="text-xs">
             {current.length} / {choice.count}
           </Badge>
+          <ClearChoiceButton visible={current.length > 0} onClick={() => onClear(choice.choiceKey)} />
         </div>
         <div className="space-y-1">
           {pool.map((spell) => {
             const isSelected = (current as readonly string[]).includes(spell.id);
-            const isDisabled = atMax && !isSelected;
+            const isTaken = takenElsewhere.has(spell.id);
+            // A selected spell stays uncheckable even if it duplicates another pick, so
+            // characters saved before this rule can fix their duplicates.
+            const isDisabled = (atMax || isTaken) && !isSelected;
             const nameKey = `spells.${spell.id}.name` as `spells.${string}.name`;
             return (
               <div
                 key={spell.id}
-                className="flex items-center gap-3 px-2 py-1.5 rounded-md transition-colors hover:bg-muted/50"
+                className={`flex items-center gap-3 px-2 py-1.5 rounded-md transition-colors ${
+                  isDisabled ? 'opacity-60' : 'hover:bg-muted/50'
+                }`}
               >
                 <Checkbox
                   id={`choice-spell-${choice.choiceKey}-${spell.id}`}
@@ -622,18 +634,26 @@ export function ChoicePicker({
                     }
                   }}
                 />
-                <Label htmlFor={`choice-spell-${choice.choiceKey}-${spell.id}`} className="flex-1 cursor-pointer">
-                  {t(nameKey, { defaultValue: spell.id })}
+                <Label
+                  htmlFor={`choice-spell-${choice.choiceKey}-${spell.id}`}
+                  className={`flex-1 ${isDisabled ? 'cursor-not-allowed text-muted-foreground' : 'cursor-pointer'}`}
+                >
+                  <span>{t(nameKey, { defaultValue: spell.id })}</span>
+                  {isTaken && !isSelected && (
+                    <Badge variant="secondary" className="text-xs ml-2">
+                      {tc('characterBuilder.hints.alreadyKnown')}
+                    </Badge>
+                  )}
+                  {isTaken && isSelected && (
+                    <span className="block text-xs text-destructive mt-0.5">
+                      {tc('characterBuilder.hints.duplicatePick')}
+                    </span>
+                  )}
                 </Label>
               </div>
             );
           })}
         </div>
-        {current.length > 0 && (
-          <Button variant="ghost" size="sm" onClick={() => onClear(choice.choiceKey)}>
-            {tc('characterBuilder.equipment.clearSelection')}
-          </Button>
-        )}
       </div>
     );
   }
@@ -911,4 +931,25 @@ function getSlotLabelKey(
   if (filter.category === 'heavy') return 'characterBuilder.equipment.slotLabels.armorHeavy';
   const _exhaustive: never = filter.category;
   throw new Error(`Unhandled armor category: ${_exhaustive}`);
+}
+
+/**
+ * "Clear" action that sits beside a choice's heading. It is always rendered and only
+ * hidden when there is nothing to clear, so making a selection never shifts the layout.
+ */
+function ClearChoiceButton({ visible, onClick }: { readonly visible: boolean; readonly onClick: () => void }) {
+  const { t: tc } = useTranslation('common');
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={onClick}
+      disabled={!visible}
+      aria-hidden={!visible}
+      tabIndex={visible ? 0 : -1}
+      className={visible ? undefined : 'invisible'}
+    >
+      {tc('characterBuilder.equipment.clearSelection')}
+    </Button>
+  );
 }

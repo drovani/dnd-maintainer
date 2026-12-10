@@ -254,6 +254,7 @@ export function ClassStep() {
                 currentDecision={build?.choices[choice.choiceKey]}
                 onDecide={(choiceKey, decision) => context.makeChoice(choiceKey, decision)}
                 onClear={(choiceKey) => context.clearChoice(choiceKey)}
+                allDecisions={build?.choices}
               />
             </div>
           ))}

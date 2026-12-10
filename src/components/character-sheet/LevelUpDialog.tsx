@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { RollingNumber } from '@/components/ui/rolling-number';
 import type { ClassId, FightingStyleId } from '@/lib/dnd-helpers';
 import { getGrantsForLevel } from '@/lib/sources/level-grants';
+import { countPickableSpells } from '@/lib/sources/spells';
 import { collectChoiceGrantsFromGrants } from '@/lib/use-all-choice-grants';
 import { parseChoiceKey } from '@/types/choices';
 import type { ChoiceDecision, ChoiceKey } from '@/types/choices';
@@ -18,6 +19,9 @@ import type { SourceTag, SubclassId } from '@/types/sources';
 import { Dices } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { getLogger } from '@/lib/logger';
+
+const logger = getLogger('levelup');
 
 interface LevelUpDialogProps {
   readonly open: boolean;
@@ -46,7 +50,11 @@ interface LevelUpDialogProps {
 }
 
 /** Returns true when a single PendingChoice is satisfied by the given decision map. */
-function isChoiceSatisfied(choice: PendingChoice, decisions: ReadonlyMap<ChoiceKey, ChoiceDecision>): boolean {
+function isChoiceSatisfied(
+  choice: PendingChoice,
+  decisions: ReadonlyMap<ChoiceKey, ChoiceDecision>,
+  allDecisions: Readonly<Record<ChoiceKey, ChoiceDecision>> = {}
+): boolean {
   const decision = decisions.get(choice.choiceKey);
   switch (choice.type) {
     case 'asi':
@@ -75,8 +83,20 @@ function isChoiceSatisfied(choice: PendingChoice, decisions: ReadonlyMap<ChoiceK
       return decision?.type === 'saving-throw-choice' && decision.savingThrows.length >= choice.count;
     case 'ability-choice':
       return decision?.type === 'ability-choice' && decision.abilities.length >= choice.count;
-    case 'spell-choice':
-      return decision?.type === 'spell-choice' && decision.spellIds.length >= choice.count;
+    case 'spell-choice': {
+      // The catalog may hold fewer pickable spells than the grant asks for (it has no
+      // 6th–9th level spells yet, and every listed spell may already be known). Cap the requirement at what can
+      // actually be picked so an uncatalogued level never blocks a level-up; the
+      // resolver still reports the shortfall as a pending choice on the sheet.
+      // Spells already chosen under another pick don't count as available either.
+      const available = countPickableSpells(choice.spellList, choice.spellLevel, choice.choiceKey, {
+        ...allDecisions,
+        ...Object.fromEntries(decisions),
+      });
+      const required = Math.min(choice.count, available);
+      if (required === 0) return true;
+      return decision?.type === 'spell-choice' && decision.spellIds.length >= required;
+    }
     case 'bundle-choice':
       return decision?.type === 'bundle-choice' && decision.bundleId.length > 0;
     case 'lineage-choice':
@@ -85,7 +105,7 @@ function isChoiceSatisfied(choice: PendingChoice, decisions: ReadonlyMap<ChoiceK
       return decision?.type === 'feature-choice' && decision.optionId.length > 0;
     default: {
       const _exhaustive: never = choice;
-      console.warn(`isChoiceSatisfied: unhandled choice type — treating as unsatisfied`, _exhaustive);
+      logger.warn(`isChoiceSatisfied: unhandled choice type — treating as unsatisfied`, _exhaustive);
       return false;
     }
   }
@@ -172,7 +192,7 @@ export function LevelUpDialog({
       try {
         parsedAsi = parseChoiceKey(asi.choiceKey);
       } catch (err) {
-        console.warn(`LevelUpDialog: failed to parse ASI choice key "${asi.choiceKey}" — skipping pair`, err);
+        logger.warn(`LevelUpDialog: failed to parse ASI choice key "${asi.choiceKey}" — skipping pair`, err);
         continue;
       }
       const companion = featChoices.find((fc) => {
@@ -180,7 +200,7 @@ export function LevelUpDialog({
         try {
           p = parseChoiceKey(fc.choiceKey);
         } catch (err) {
-          console.warn(`LevelUpDialog: failed to parse feat-choice key "${fc.choiceKey}" — skipping`, err);
+          logger.warn(`LevelUpDialog: failed to parse feat-choice key "${fc.choiceKey}" — skipping`, err);
           return false;
         }
         return p.origin === parsedAsi.origin && p.id === parsedAsi.id && p.index === parsedAsi.index;
@@ -212,10 +232,10 @@ export function LevelUpDialog({
     }
     // Check all standalone choices
     for (const choice of standaloneChoices) {
-      if (!isChoiceSatisfied(choice, decisions)) return false;
+      if (!isChoiceSatisfied(choice, decisions, allDecisions)) return false;
     }
     return true;
-  }, [asiOrFeatPairs, standaloneChoices, decisions]);
+  }, [asiOrFeatPairs, standaloneChoices, decisions, allDecisions]);
 
   const canConfirm = hpSelection !== null && allChoicesMade;
 
@@ -270,7 +290,7 @@ export function LevelUpDialog({
     if (rollIntervalRef.current) clearInterval(rollIntervalRef.current);
     setRolledValue(null);
     setIsRolling(false);
-    setHpSelection(null);
+    setHpSelection(hpAverageGrant);
     setDecisions(new Map());
   };
 
@@ -286,10 +306,17 @@ export function LevelUpDialog({
   );
 
   // Expertise keys for ExpertiseChoicePicker
-  const expertiseKeys = useMemo(
-    () => standaloneChoices.filter((c) => c.type === 'expertise-choice').map((c) => c.choiceKey),
-    [standaloneChoices]
-  );
+  // Expertise keys from this level plus every earlier expertise decision, so a skill that
+  // already has expertise from a previous level can't be picked again.
+  const expertiseKeys = useMemo(() => {
+    const keys = new Set<ChoiceKey>(
+      standaloneChoices.filter((c) => c.type === 'expertise-choice').map((c) => c.choiceKey)
+    );
+    for (const [key, decision] of Object.entries(mergedDecisions) as [ChoiceKey, ChoiceDecision][]) {
+      if (decision?.type === 'expertise-choice') keys.add(key);
+    }
+    return [...keys];
+  }, [standaloneChoices, mergedDecisions]);
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -463,6 +490,7 @@ export function LevelUpDialog({
               currentDecision={currentDecision}
               onDecide={handleDecide}
               onClear={handleClear}
+              allDecisions={mergedDecisions}
             />
           );
         })}

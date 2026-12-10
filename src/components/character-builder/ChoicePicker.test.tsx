@@ -444,12 +444,63 @@ const DRUID_CANTRIP_CHOICE: PendingChoice & { type: 'spell-choice' } = {
 };
 
 describe('ChoicePicker spell-choice', () => {
-  it('renders one checkbox per druid cantrip (10 total)', () => {
+  it('disables a spell already picked under another spell-choice', () => {
+    const otherKey = 'spell-choice:class:druid:9' as ChoiceKey;
+    render(
+      <ChoicePicker
+        choice={DRUID_CANTRIP_CHOICE}
+        currentDecision={undefined}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        allDecisions={{
+          [otherKey]: {
+            type: 'spell-choice' as const,
+            spellIds: ['druidcraft'] as readonly import('@/types/spells').SpellId[],
+          },
+        }}
+      />
+    );
+    const checkboxes = screen.getAllByRole('checkbox');
+    expect(checkboxes[0]).toHaveAttribute('aria-disabled', 'true');
+    expect(checkboxes[1]).not.toHaveAttribute('aria-disabled', 'true');
+    // The reason is shown, once, next to the taken spell
+    expect(screen.getAllByText(/alreadyKnown/)).toHaveLength(1);
+  });
+
+  it('keeps an existing duplicate pick enabled so it can be unchecked', () => {
+    const otherKey = 'spell-choice:class:druid:9' as ChoiceKey;
+    const druidcraft = ['druidcraft'] as readonly import('@/types/spells').SpellId[];
+    render(
+      <ChoicePicker
+        choice={DRUID_CANTRIP_CHOICE}
+        currentDecision={{ type: 'spell-choice', spellIds: druidcraft }}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        allDecisions={{
+          [otherKey]: { type: 'spell-choice' as const, spellIds: druidcraft },
+          [DRUID_CANTRIP_CHOICE.choiceKey]: { type: 'spell-choice' as const, spellIds: druidcraft },
+        }}
+      />
+    );
+    expect(screen.getAllByRole('checkbox')[0]).not.toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByText(/duplicatePick/)).toBeInTheDocument();
+  });
+
+  it('lists spells alphabetically by name', () => {
+    render(
+      <ChoicePicker choice={DRUID_CANTRIP_CHOICE} currentDecision={undefined} onDecide={vi.fn()} onClear={vi.fn()} />
+    );
+    const labels = Array.from(document.querySelectorAll('label')).map((l) => l.textContent ?? '');
+    expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b)));
+    expect(labels).toHaveLength(12);
+  });
+
+  it('renders one checkbox per druid cantrip (12 total)', () => {
     render(
       <ChoicePicker choice={DRUID_CANTRIP_CHOICE} currentDecision={undefined} onDecide={vi.fn()} onClear={vi.fn()} />
     );
     const checkboxes = screen.getAllByRole('checkbox');
-    expect(checkboxes).toHaveLength(10);
+    expect(checkboxes).toHaveLength(12);
   });
 
   it('no checkbox is checked when currentDecision is undefined', () => {

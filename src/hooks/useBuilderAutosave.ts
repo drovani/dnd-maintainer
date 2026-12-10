@@ -59,7 +59,12 @@ export function useBuilderAutosave(existingCharacterId?: string) {
           const { character, rows, resolved } = payload;
 
           // Derive level from active (non-deleted) level rows
-          const activeLevel = rows.filter((r) => r.sequence !== 0 && r.deleted_at == null).length;
+          const activeLevelRows = rows.filter((r) => r.sequence !== 0 && r.deleted_at == null);
+          const activeLevel = activeLevelRows.length;
+          // The subclass lives on the level row where it was chosen; mirror it onto the
+          // characters row (shown in the sheet header and PDF). Null when no active row has
+          // one, e.g. after leveling back down below the subclass level.
+          const derivedSubclass = activeLevelRows.find((r) => r.subclass_id != null)?.subclass_id ?? null;
 
           // Build the characters table payload — identity + physical + narrative + computed fields from resolver
           const characterPayload = {
@@ -69,7 +74,7 @@ export function useBuilderAutosave(existingCharacterId?: string) {
             player_name: character.player_name,
             species: character.species,
             class: character.class,
-            subclass: character.subclass,
+            subclass: activeLevel > 0 ? derivedSubclass : character.subclass,
             level: activeLevel > 0 ? activeLevel : character.level,
             background: character.background,
             alignment: character.alignment,

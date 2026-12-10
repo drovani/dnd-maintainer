@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import type { AbilityKey } from '@/lib/dnd-helpers';
 import type { ChoiceDecision, ChoiceKey } from '@/types/choices';
 import type { PendingChoice, ResolvedCharacter } from '@/types/resolved';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface AsiOrFeatPickerProps {
@@ -27,17 +28,17 @@ export function AsiOrFeatPicker({
 }: AsiOrFeatPickerProps) {
   const { t } = useTranslation('common');
 
-  // Determine active mode: feat mode if there's a feat decision, otherwise ASI
-  const activeMode = featDecision?.type === 'feat-choice' ? 'feat' : 'asi';
+  // The active tab is local state, seeded from any existing decision. It can't be derived
+  // from the decisions alone: switching to Feat clears the ASI before a feat is picked, so a
+  // derived mode would snap back to ASI and leave the allocator showing points that were
+  // already cleared from the decision map.
+  const [activeMode, setActiveMode] = useState<'asi' | 'feat'>(featDecision?.type === 'feat-choice' ? 'feat' : 'asi');
 
   const handleModeChange = (newMode: 'asi' | 'feat') => {
-    if (newMode === 'asi' && activeMode !== 'asi') {
-      // Switching to ASI: clear the feat decision
-      onClear(featChoice.choiceKey);
-    } else if (newMode === 'feat' && activeMode !== 'feat') {
-      // Switching to Feat: clear the ASI decision
-      onClear(asiChoice.choiceKey);
-    }
+    if (newMode === activeMode) return;
+    // Either-or: drop the other option's decision when switching
+    onClear(newMode === 'asi' ? featChoice.choiceKey : asiChoice.choiceKey);
+    setActiveMode(newMode);
   };
 
   const handleAsiDecide = (key: ChoiceKey, allocation: Partial<Record<AbilityKey, number>>) => {
@@ -56,9 +57,7 @@ export function AsiOrFeatPicker({
           variant={activeMode === 'asi' ? 'default' : 'ghost'}
           size="sm"
           className="flex-1"
-          onClick={() => {
-            if (activeMode !== 'asi') handleModeChange('asi');
-          }}
+          onClick={() => handleModeChange('asi')}
           aria-pressed={activeMode === 'asi'}
         >
           {t('characterSheet.levelUp.chooseAsi')}
@@ -67,9 +66,7 @@ export function AsiOrFeatPicker({
           variant={activeMode === 'feat' ? 'default' : 'ghost'}
           size="sm"
           className="flex-1"
-          onClick={() => {
-            if (activeMode !== 'feat') handleModeChange('feat');
-          }}
+          onClick={() => handleModeChange('feat')}
           aria-pressed={activeMode === 'feat'}
         >
           {t('characterSheet.levelUp.chooseFeat')}

@@ -164,6 +164,131 @@ export const SPELL_CATALOG = [
     duration: '1 hour',
     nativeClasses: ['bard', 'cleric', 'sorcerer', 'wizard'],
   },
+  // Bard cantrips (2024 PHB Bard spell list); other classes listed where the spell is on their list too
+  {
+    id: 'blade-ward',
+    level: 0,
+    school: 'abjuration',
+    ritual: false,
+    concentration: true,
+    castingTime: 'Action',
+    range: 'Self',
+    components: { verbal: true, somatic: true, material: false },
+    duration: '1 minute',
+    nativeClasses: ['bard', 'sorcerer', 'warlock', 'wizard'],
+  },
+  {
+    id: 'dancing-lights',
+    level: 0,
+    school: 'illusion',
+    ritual: false,
+    concentration: true,
+    castingTime: 'Action',
+    range: '120 feet',
+    components: { verbal: true, somatic: true, material: 'a bit of phosphorus' },
+    duration: '1 minute',
+    nativeClasses: ['bard', 'sorcerer', 'wizard'],
+  },
+  {
+    id: 'friends',
+    level: 0,
+    school: 'enchantment',
+    ritual: false,
+    concentration: true,
+    castingTime: 'Action',
+    range: '10 feet',
+    components: { verbal: false, somatic: true, material: 'some makeup' },
+    duration: '1 minute',
+    nativeClasses: ['bard', 'sorcerer', 'warlock', 'wizard'],
+  },
+  {
+    id: 'mage-hand',
+    level: 0,
+    school: 'conjuration',
+    ritual: false,
+    concentration: false,
+    castingTime: 'Action',
+    range: '30 feet',
+    components: { verbal: true, somatic: true, material: false },
+    duration: '1 minute',
+    nativeClasses: ['bard', 'sorcerer', 'warlock', 'wizard'],
+  },
+  {
+    id: 'minor-illusion',
+    level: 0,
+    school: 'illusion',
+    ritual: false,
+    concentration: false,
+    castingTime: 'Action',
+    range: '30 feet',
+    components: { verbal: false, somatic: true, material: 'a bit of fleece' },
+    duration: '1 minute',
+    nativeClasses: ['bard', 'sorcerer', 'warlock', 'wizard'],
+  },
+  {
+    id: 'prestidigitation',
+    level: 0,
+    school: 'transmutation',
+    ritual: false,
+    concentration: false,
+    castingTime: 'Action',
+    range: '10 feet',
+    components: { verbal: true, somatic: true, material: false },
+    duration: 'Up to 1 hour',
+    nativeClasses: ['bard', 'sorcerer', 'warlock', 'wizard'],
+  },
+  {
+    id: 'starry-wisp',
+    level: 0,
+    school: 'evocation',
+    ritual: false,
+    concentration: false,
+    castingTime: 'Action',
+    range: '60 feet',
+    components: { verbal: true, somatic: true, material: false },
+    duration: 'Instantaneous',
+    nativeClasses: ['bard', 'druid'],
+  },
+  {
+    id: 'thunderclap',
+    level: 0,
+    school: 'evocation',
+    ritual: false,
+    concentration: false,
+    castingTime: 'Action',
+    range: 'Self',
+    components: { verbal: false, somatic: true, material: false },
+    duration: 'Instantaneous',
+    nativeClasses: ['bard', 'druid', 'sorcerer', 'warlock', 'wizard'],
+  },
+  {
+    id: 'true-strike',
+    level: 0,
+    school: 'divination',
+    ritual: false,
+    concentration: false,
+    castingTime: 'Action',
+    range: 'Self',
+    components: {
+      verbal: false,
+      somatic: true,
+      material: 'a weapon with which you have proficiency and that is worth 1+ CP',
+    },
+    duration: 'Instantaneous',
+    nativeClasses: ['bard', 'sorcerer', 'warlock', 'wizard'],
+  },
+  {
+    id: 'vicious-mockery',
+    level: 0,
+    school: 'enchantment',
+    ritual: false,
+    concentration: false,
+    castingTime: 'Action',
+    range: '60 feet',
+    components: { verbal: true, somatic: false, material: false },
+    duration: 'Instantaneous',
+    nativeClasses: ['bard'],
+  },
   // Life Domain L3
   {
     id: 'aid',
@@ -1823,4 +1948,23 @@ export function getSpellsForList(classId: ClassId, level?: number): readonly Spe
   return (SPELL_CATALOG as readonly SpellDef[]).filter(
     (s) => (s.nativeClasses as readonly string[]).includes(classId) && (level === undefined || s.level === level)
   );
+}
+
+/**
+ * Number of spells a spell-choice can still pick: its pool minus spells already chosen
+ * under other spell-choice decisions. Zero means the choice can't be filled with the
+ * current catalog, so it must not block a level-up.
+ */
+export function countPickableSpells(
+  spellList: ClassId,
+  spellLevel: number,
+  choiceKey: string,
+  allDecisions: Readonly<Record<string, { readonly type: string; readonly spellIds?: readonly string[] }>>
+): number {
+  const taken = new Set<string>();
+  for (const [key, decision] of Object.entries(allDecisions)) {
+    if (key === choiceKey || decision?.type !== 'spell-choice') continue;
+    for (const id of decision.spellIds ?? []) taken.add(id);
+  }
+  return getSpellsForList(spellList, spellLevel).filter((s) => !taken.has(s.id)).length;
 }

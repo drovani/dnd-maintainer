@@ -26,6 +26,12 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['src/test/setup.ts'],
     restoreMocks: true,
+    // Placeholders so src/lib/supabase.ts can load without a .env.local (e.g. in CI).
+    // Tests that talk to Supabase mock the client; these values are never used for requests.
+    env: {
+      VITE_SUPABASE_URL: 'http://localhost:54321',
+      VITE_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
+    },
     exclude: [...defaultExclude, '**/.claude/worktrees/**'],
     coverage: {
       provider: 'v8',

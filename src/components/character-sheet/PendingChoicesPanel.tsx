@@ -10,6 +10,8 @@ import { collectGrantsByType } from '@/lib/resolver/helpers';
 import { useAllChoiceGrants } from '@/lib/use-all-choice-grants';
 import type { PendingChoice, ResolvedCharacter } from '@/types/resolved';
 import type { ChoiceDecision, ChoiceKey } from '@/types/choices';
+import { countPickableSpells } from '@/lib/sources/spells';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 function PendingChoiceRow({
@@ -86,7 +88,52 @@ function PendingChoiceRow({
     );
   }
 
-  return <ChoicePicker choice={choice} currentDecision={currentDecision} onDecide={onDecide} onClear={onClear} />;
+  return (
+    <ChoicePicker
+      choice={choice}
+      currentDecision={currentDecision}
+      onDecide={onDecide}
+      onClear={onClear}
+      allDecisions={build?.choices}
+    />
+  );
+}
+
+/**
+ * A pending choice that can't be made because the catalog has nothing to pick from
+ * (e.g. a 6th-level Bard spell while the spell catalog stops at 5th level, or a list
+ * whose every spell is already known).
+ */
+export function isUnfillableChoice(
+  choice: PendingChoice,
+  allDecisions: Readonly<Record<ChoiceKey, ChoiceDecision>> = {}
+): boolean {
+  return (
+    choice.type === 'spell-choice' &&
+    countPickableSpells(choice.spellList, choice.spellLevel, choice.choiceKey, allDecisions) === 0
+  );
+}
+
+function UnfillableChoicesNote({ choices }: { readonly choices: readonly PendingChoice[] }) {
+  const { t } = useTranslation('common');
+  return (
+    <div className="space-y-1" data-testid="unfillable-choices">
+      <p className="text-sm font-medium text-muted-foreground">{t('characterSheet.pendingChoices.unavailableTitle')}</p>
+      <p className="text-xs text-muted-foreground">{t('characterSheet.pendingChoices.unavailableDescription')}</p>
+      <ul className="list-disc pl-5 text-xs text-muted-foreground">
+        {choices.map((choice) => (
+          <li key={choice.choiceKey}>
+            {choice.type === 'spell-choice'
+              ? t('characterBuilder.pendingChoices.spellChoiceLeveled', {
+                  count: choice.count,
+                  level: choice.spellLevel,
+                })
+              : choice.type}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 export function PendingChoicesPanel() {
@@ -96,11 +143,43 @@ export function PendingChoicesPanel() {
   // Drive the picker list from grants so resolved pickers stay mounted
   const allChoiceGrants = useAllChoiceGrants();
 
-  const pendingChoices = resolved?.pendingChoices ?? [];
+  const pendingChoices = useMemo(() => resolved?.pendingChoices ?? [], [resolved]);
   const choices = build?.choices ?? {};
+
+  const actionable = useMemo(
+    () => pendingChoices.filter((c) => !isUnfillableChoice(c, build?.choices)),
+    [pendingChoices, build]
+  );
+  const unfillable = useMemo(
+    () => pendingChoices.filter((c) => isUnfillableChoice(c, build?.choices)),
+    [pendingChoices, build]
+  );
+
+  // Show only choices that have been pending while this sheet is open. Once a choice
+  // was pending it stays visible (so a picker doesn't vanish mid-edit when it becomes
+  // satisfied), but choices completed in earlier sessions are not re-listed.
+  const [seenPendingKeys, setSeenPendingKeys] = useState<ReadonlySet<ChoiceKey>>(() => new Set());
+  const actionableKeys = useMemo(() => actionable.map((c) => c.choiceKey), [actionable]);
+  // Record newly pending keys during render (React's "adjust state on prop change"
+  // pattern) rather than in an effect, so the list is right on the first paint.
+  if (!actionableKeys.every((k) => seenPendingKeys.has(k))) {
+    setSeenPendingKeys(new Set([...seenPendingKeys, ...actionableKeys]));
+  }
+  const visibleKeys = new Set<ChoiceKey>([...seenPendingKeys, ...actionableKeys]);
 
   // Panel is only visible when there are unresolved choices
   if (pendingChoices.length === 0) return null;
+
+  // Nothing the user can act on: a quiet note instead of the amber call to action
+  if (actionable.length === 0) {
+    return (
+      <Card>
+        <CardContent className="p-4">
+          <UnfillableChoicesNote choices={unfillable} />
+        </CardContent>
+      </Card>
+    );
+  }
 
   const handleDecide = (key: ChoiceKey, decision: ChoiceDecision) => {
     makeChoice(key, decision);
@@ -117,26 +196,29 @@ export function PendingChoicesPanel() {
           {t('characterBuilder.pendingChoices.title')}
         </CardTitle>
         <p className="text-xs text-muted-foreground">
-          {t('characterSheet.pendingChoices.description', { count: pendingChoices.length })}
+          {t('characterSheet.pendingChoices.description', { count: actionable.length })}
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
-        {allChoiceGrants.map((choice) => {
-          const currentDecision = choices[choice.choiceKey];
-          // Include a hash of the decision in the key so pickers with local state
-          // (AsiAllocator, FightingStylePicker, SubclassPicker) remount when the
-          // decision is cleared or changed externally.
-          const decisionHash = currentDecision ? JSON.stringify(currentDecision) : 'none';
-          return (
-            <PendingChoiceRow
-              key={`${choice.choiceKey}::${decisionHash}`}
-              choice={choice}
-              currentDecision={currentDecision}
-              onDecide={handleDecide}
-              onClear={handleClear}
-            />
-          );
-        })}
+        {allChoiceGrants
+          .filter((choice) => visibleKeys.has(choice.choiceKey) && !isUnfillableChoice(choice, build?.choices))
+          .map((choice) => {
+            const currentDecision = choices[choice.choiceKey];
+            // Include a hash of the decision in the key so pickers with local state
+            // (AsiAllocator, FightingStylePicker, SubclassPicker) remount when the
+            // decision is cleared or changed externally.
+            const decisionHash = currentDecision ? JSON.stringify(currentDecision) : 'none';
+            return (
+              <PendingChoiceRow
+                key={`${choice.choiceKey}::${decisionHash}`}
+                choice={choice}
+                currentDecision={currentDecision}
+                onDecide={handleDecide}
+                onClear={handleClear}
+              />
+            );
+          })}
+        {unfillable.length > 0 && <UnfillableChoicesNote choices={unfillable} />}
       </CardContent>
     </Card>
   );
