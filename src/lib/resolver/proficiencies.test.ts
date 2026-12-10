@@ -720,3 +720,37 @@ describe('resolveSkills — expertise', () => {
     expect(result.stealth.expertise).toBe(false);
   });
 });
+
+// #277: armor/weapon proficiency choices have no resolver, decision or picker support, so the
+// grant type no longer allows them and every proficiency-choice switch is exhaustive.
+describe('armor/weapon proficiency choices fail loudly (#277)', () => {
+  it('the grant type rejects an armor proficiency-choice at compile time', () => {
+    const grant: import('@/types/grants').ProficiencyChoiceGrant = {
+      type: 'proficiency-choice',
+      // @ts-expect-error — 'armor' is not a supported proficiency-choice category
+      category: 'armor',
+      key: 'skill-choice:class:fighter:99' as ChoiceKey, // any key; only the category matters
+      count: 1,
+      from: null,
+    };
+    expect(grant.type).toBe('proficiency-choice');
+  });
+
+  it('the resolver throws instead of silently dropping an unsupported category', () => {
+    const bundles = [
+      {
+        source: { origin: 'class', id: 'fighter', level: 1 },
+        grants: [
+          {
+            type: 'proficiency-choice',
+            category: 'weapon',
+            key: 'skill-choice:class:fighter:99', // any key; only the category matters
+            count: 1,
+            from: null,
+          },
+        ],
+      },
+    ] as unknown as readonly GrantBundle[];
+    expect(() => resolveProficiencies(bundles, NO_CHOICES)).toThrow(/Unhandled proficiency choice category/);
+  });
+});
