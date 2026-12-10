@@ -824,8 +824,7 @@ describe('CharacterProvider', () => {
 
     const levelRow = result.current.rows.find((r) => r.sequence === 1);
     const decision = levelRow?.choices?.['bundle-choice:class:fighter:1'] as
-      | { type: 'bundle-choice'; bundleId: string; slotPicks: Record<string, string> }
-      | undefined;
+      { type: 'bundle-choice'; bundleId: string; slotPicks: Record<string, string> } | undefined;
     expect(decision?.bundleId).toBe('two-martial-weapons');
     expect(decision?.slotPicks).toEqual({ 'weapon-1': 'flail', 'weapon-2': 'battleaxe' });
   });
@@ -856,8 +855,7 @@ describe('CharacterProvider', () => {
 
     const levelRow = result.current.rows.find((r) => r.sequence === 1);
     const decision = levelRow?.choices?.['bundle-choice:class:fighter:1'] as
-      | { type: 'bundle-choice'; bundleId: string; slotPicks: Record<string, string> }
-      | undefined;
+      { type: 'bundle-choice'; bundleId: string; slotPicks: Record<string, string> } | undefined;
     expect(decision?.bundleId).toBe('martial-weapon-and-shield');
     // Previous weapon-1/weapon-2 picks must be discarded since bundleId changed
     expect(decision?.slotPicks).toEqual({});
