@@ -21,6 +21,7 @@
  *     reports any mapped name absent from the template rather than failing silently.
  */
 import type { TFunction } from 'i18next';
+import { baseFeatId } from '@/lib/sources/feat-instances';
 import type { Character } from '@/types/database';
 import type { AbilityKey } from '@/types/database';
 import type { ResolvedCharacter, ResolvedFeature, SpellLevel } from '@/types/resolved';
@@ -209,10 +210,12 @@ export function collectFeatSources(
     } catch {
       continue;
     }
-    if (parsed.origin !== 'feat' || !sources.has(parsed.id)) continue;
-    const list = decisions.get(parsed.id) ?? [];
+    // A repeated feat's later copies carry an instance suffix; list their picks under the feat.
+    const featId = baseFeatId(parsed.id);
+    if (parsed.origin !== 'feat' || !sources.has(featId)) continue;
+    const list = decisions.get(featId) ?? [];
     list.push(decision);
-    decisions.set(parsed.id, list);
+    decisions.set(featId, list);
   }
 
   const result = new Map<string, FeatGrantInfo>();

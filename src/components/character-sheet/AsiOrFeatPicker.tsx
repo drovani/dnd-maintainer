@@ -1,7 +1,7 @@
 import { AsiAllocator } from '@/components/character-sheet/AsiAllocator';
 import { ChoicePicker } from '@/components/character-builder/ChoicePicker';
 import { Button } from '@/components/ui/button';
-import type { AbilityKey } from '@/lib/dnd-helpers';
+import type { AbilityKey, FeatId } from '@/lib/dnd-helpers';
 import type { ChoiceDecision, ChoiceKey } from '@/types/choices';
 import type { PendingChoice, ResolvedCharacter } from '@/types/resolved';
 import { useState } from 'react';
@@ -15,6 +15,8 @@ interface AsiOrFeatPickerProps {
   readonly featDecision?: ChoiceDecision | undefined;
   readonly onDecide: (key: ChoiceKey, decision: ChoiceDecision) => void;
   readonly onClear: (key: ChoiceKey) => void;
+  /** Feats that can't be picked again (already on the character and not repeatable). */
+  readonly unavailableFeats?: ReadonlySet<FeatId>;
 }
 
 export function AsiOrFeatPicker({
@@ -25,6 +27,7 @@ export function AsiOrFeatPicker({
   featDecision,
   onDecide,
   onClear,
+  unavailableFeats,
 }: AsiOrFeatPickerProps) {
   const { t } = useTranslation('common');
 
@@ -83,7 +86,13 @@ export function AsiOrFeatPicker({
           autoCommit
         />
       ) : (
-        <ChoicePicker choice={featChoice} currentDecision={featDecision} onDecide={onDecide} onClear={onClear} />
+        <ChoicePicker
+          choice={featChoice}
+          currentDecision={featDecision}
+          onDecide={onDecide}
+          onClear={onClear}
+          unavailableFeats={unavailableFeats}
+        />
       )}
     </div>
   );

@@ -184,6 +184,12 @@ export interface ArmorClassGrant {
   readonly calculation: AcCalculation;
 }
 
+/** Adds to Initiative on top of the Dexterity modifier (e.g. the Alert feat adds Proficiency Bonus). */
+export interface InitiativeBonusGrant {
+  readonly type: 'initiative-bonus';
+  readonly value: 'proficiency-bonus' | number;
+}
+
 export interface AcBonusGrant {
   readonly type: 'ac-bonus';
   readonly bonus: number;
@@ -381,6 +387,7 @@ export type Grant =
   | ResistanceGrant
   | ArmorClassGrant
   | AcBonusGrant
+  | InitiativeBonusGrant
   | SpellcastingGrant
   | SpellGrant
   | AsiGrant

@@ -112,7 +112,10 @@ describe('getFeatSource', () => {
     expect(source?.id).toBe('alert');
     expect(source?.category).toBe('origin');
     expect(source?.prerequisites).toHaveLength(0);
-    expect(source?.grants).toHaveLength(1);
+    expect(source?.grants).toEqual([
+      { type: 'feature', feature: { id: 'feat-alert' } },
+      { type: 'initiative-bonus', value: 'proficiency-bonus' },
+    ]);
   });
 
   it('returns undefined for unknown feat', () => {
@@ -222,7 +225,7 @@ describe('collectBundles', () => {
     expect(warnings).toHaveLength(0);
     const featBundle = bundles.find((b) => b.source.origin === 'feat' && b.source.id === 'alert');
     expect(featBundle).toBeDefined();
-    expect(featBundle?.grants).toHaveLength(1);
+    expect(featBundle?.grants).toHaveLength(2);
   });
 
   it('returns 6 bundles for Fighter L3 without subclass decision', () => {
@@ -639,10 +642,44 @@ describe('feat-origin feature-choice pipeline (build.feats: magic-initiate)', ()
     });
     const clericFeatures = result.features.filter((f) => f.feature.id === 'feat-magic-initiate-cleric');
     expect(clericFeatures, 'feat-magic-initiate-cleric should appear exactly once').toHaveLength(1);
-    const pendingMagicInitiate = result.pendingChoices.find(
+    // The list is chosen, so the list picker is done; the Cleric spell picks are now pending.
+    const pendingMagicInitiate = result.pendingChoices.filter(
       (c) => 'choiceKey' in c && String(c.choiceKey).includes('magic-initiate')
     );
-    expect(pendingMagicInitiate, 'no pending magic-initiate choice after resolution').toBeUndefined();
+    expect(pendingMagicInitiate.map((c) => c.choiceKey)).toEqual([
+      createChoiceKey('spell-choice', 'feat', 'magic-initiate', 0),
+      createChoiceKey('spell-choice', 'feat', 'magic-initiate', 1),
+    ]);
+  });
+
+  it('with list and spells chosen: the cantrips and level 1 spell reach the sheet and nothing is pending', () => {
+    const build: CharacterBuild = {
+      ...buildWithDecision,
+      choices: {
+        ...buildWithDecision.choices,
+        [createChoiceKey('spell-choice', 'feat', 'magic-initiate', 0)]: {
+          type: 'spell-choice' as const,
+          spellIds: ['guidance', 'sacred-flame'] as SpellId[],
+        },
+        [createChoiceKey('spell-choice', 'feat', 'magic-initiate', 1)]: {
+          type: 'spell-choice' as const,
+          spellIds: ['bless'] as SpellId[],
+        },
+      },
+    };
+    const { bundles, expandedFeats, warnings } = collectBundles(build);
+    expect(warnings).toEqual([]);
+    const result = resolveCharacter({
+      baseAbilities: build.baseAbilities,
+      level: build.levels.length,
+      bundles,
+      choices: build.choices,
+      levels: build.levels,
+      expandedFeats,
+    });
+    expect(result.spellcasting?.cantrips).toEqual(['guidance', 'sacred-flame']);
+    expect(result.spellcasting?.knownSpells).toEqual([{ spellId: 'bless', spellLevel: 1 }]);
+    expect(result.pendingChoices.filter((c) => String(c.choiceKey).includes('magic-initiate'))).toEqual([]);
   });
 
   it('without decision: a pending feature-choice for magic-initiate is emitted', () => {
@@ -1372,5 +1409,105 @@ describe('gateGrantsByMinClassLevel (issue #189)', () => {
       ])
     );
     expect(out[0].grants).toHaveLength(0);
+  });
+});
+
+describe('repeatable feats taken more than once', () => {
+  // Fighter 6 gets feat choices at levels 4 and 6 (feat-choice:class:fighter:0 and :1).
+  const fighterLevels = Array.from({ length: 6 }, (_, i) => ({
+    classId: 'fighter' as ClassId,
+    classLevel: i + 1,
+    hpRoll: null,
+  }));
+  const firstPick = createChoiceKey('feat-choice', 'class', 'fighter', 0);
+  const secondPick = createChoiceKey('feat-choice', 'class', 'fighter', 1);
+  const firstOption = createChoiceKey('feature-choice', 'feat', 'resilient', 0);
+  const secondOption = createChoiceKey('feature-choice', 'feat', 'resilient@fighter-1', 0);
+
+  const build: CharacterBuild = {
+    ...humanFighterL1Build,
+    levels: fighterLevels,
+    choices: {
+      [firstPick]: { type: 'feat-choice' as const, featId: 'resilient' as FeatId },
+      [secondPick]: { type: 'feat-choice' as const, featId: 'resilient' as FeatId },
+      [firstOption]: { type: 'feature-choice' as const, optionId: 'wisdom' },
+      [secondOption]: { type: 'feature-choice' as const, optionId: 'dexterity' },
+    },
+  };
+
+  it('each copy reads its own option, so both saving throws are gained', () => {
+    const { bundles, expandedFeats, warnings } = collectBundles(build);
+    expect(warnings).toEqual([]);
+    const result = resolveCharacter({
+      baseAbilities: build.baseAbilities,
+      level: build.levels.length,
+      bundles,
+      choices: build.choices,
+      levels: build.levels,
+      expandedFeats,
+    });
+    expect(result.savingThrows.wis.proficient).toBe(true);
+    expect(result.savingThrows.dex.proficient).toBe(true);
+    const featureIds = result.features.map((f) => f.feature.id);
+    expect(featureIds).toContain('feat-resilient-wisdom');
+    expect(featureIds).toContain('feat-resilient-dexterity');
+  });
+
+  it("the second copy's option is pending until picked", () => {
+    const { [secondOption]: _dropped, ...rest } = build.choices;
+    void _dropped;
+    const partial: CharacterBuild = { ...build, choices: rest };
+    const { bundles, expandedFeats } = collectBundles(partial);
+    const result = resolveCharacter({
+      baseAbilities: partial.baseAbilities,
+      level: partial.levels.length,
+      bundles,
+      choices: partial.choices,
+      levels: partial.levels,
+      expandedFeats,
+    });
+    const pendingKeys = result.pendingChoices.map((c) => c.choiceKey);
+    expect(pendingKeys).toContain(secondOption);
+    expect(pendingKeys).not.toContain(firstOption);
+  });
+
+  it('a non-repeatable feat picked twice is only applied once', () => {
+    const twice: CharacterBuild = {
+      ...humanFighterL1Build,
+      levels: fighterLevels,
+      choices: {
+        [firstPick]: { type: 'feat-choice' as const, featId: 'durable' as FeatId },
+        [secondPick]: { type: 'feat-choice' as const, featId: 'durable' as FeatId },
+      },
+    };
+    const { bundles } = collectBundles(twice);
+    const durableBundles = bundles.filter((b) => b.source.origin === 'feat' && b.source.id === 'durable');
+    expect(durableBundles).toHaveLength(1);
+  });
+});
+
+describe('backgrounds that grant Magic Initiate', () => {
+  it.each([
+    ['acolyte', 'cleric'],
+    ['guide', 'druid'],
+    ['sage', 'wizard'],
+  ] as const)('%s: two %s cantrips and one level 1 spell are pending until picked', (backgroundId, list) => {
+    const build: CharacterBuild = { ...humanFighterL1Build, backgroundId: backgroundId as BackgroundId };
+    const { bundles, expandedFeats } = collectBundles(build);
+    const result = resolveCharacter({
+      baseAbilities: build.baseAbilities,
+      level: build.levels.length,
+      bundles,
+      choices: build.choices,
+      levels: build.levels,
+      expandedFeats,
+    });
+    const spellPicks = result.pendingChoices.filter(
+      (c) => c.type === 'spell-choice' && c.source.origin === 'background'
+    );
+    expect(spellPicks.map((c) => c.type === 'spell-choice' && [c.spellList, c.spellLevel, c.count])).toEqual([
+      [list, 0, 2],
+      [list, 1, 1],
+    ]);
   });
 });

@@ -62,6 +62,22 @@ export function OriginStep() {
       }));
   }, [bundles]);
 
+  // Spell picks granted by the background or an origin feat (e.g. Magic Initiate's cantrips and
+  // level 1 spell). Collected from the bundles, like the species feat picker above, so a picker
+  // stays on screen after it's filled and the picks can be changed.
+  const originSpellChoices = useMemo<readonly Extract<PendingChoice, { type: 'spell-choice' }>[]>(() => {
+    return collectGrantsByType(bundles, 'spell-choice')
+      .filter(({ source }) => source.origin === 'background' || source.origin === 'feat')
+      .map(({ grant, source }) => ({
+        type: 'spell-choice' as const,
+        choiceKey: grant.key,
+        source,
+        count: grant.count,
+        spellList: grant.spellList,
+        spellLevel: grant.spellLevel,
+      }));
+  }, [bundles]);
+
   // Feats the character already has from any source AND that can't be taken again, so the
   // species origin-feat picker can lock them out (e.g. Soldier grants Savage Attacker, which
   // a Human must not also pick). Repeatable feats (magic-initiate, etc.) stay selectable.
@@ -183,6 +199,28 @@ export function OriginStep() {
                 currentDecision={build?.choices[choice.choiceKey]}
                 onDecide={(choiceKey, decision) => context.makeChoice(choiceKey, decision)}
                 onClear={(choiceKey) => context.clearChoice(choiceKey)}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Spell picks from the background or an origin feat (e.g. Magic Initiate) */}
+      {originSpellChoices.length > 0 && (
+        <div className="space-y-4">
+          {originSpellChoices.map((choice) => (
+            <div key={choice.choiceKey}>
+              <p className="text-xs text-muted-foreground mb-1">
+                {tc('characterBuilder.pendingChoices.fromSource', {
+                  source: getChoiceSourceName(choice.choiceKey, t),
+                })}
+              </p>
+              <ChoicePicker
+                choice={choice}
+                currentDecision={build?.choices[choice.choiceKey]}
+                onDecide={(choiceKey, decision) => context.makeChoice(choiceKey, decision)}
+                onClear={(choiceKey) => context.clearChoice(choiceKey)}
+                allDecisions={build?.choices}
               />
             </div>
           ))}

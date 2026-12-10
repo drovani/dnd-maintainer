@@ -5,6 +5,7 @@ import type { Character } from '@/types/database';
 import type { GrantBundle } from '@/types/sources';
 import { createChoiceKey, type ChoiceKey } from '@/types/choices';
 import type { ResolvedCharacter } from '@/types/resolved';
+import { magicInitiateSpellChoices } from '@/lib/sources/magic-initiate';
 
 // ---------------------------------------------------------------------------
 // react-i18next mock
@@ -447,6 +448,30 @@ describe('OriginStep', () => {
     // t('features.feat-magic-initiate-cleric.name', { defaultValue: 'feat-magic-initiate-cleric' })
     // Mock: defaultValue wins → 'feat-magic-initiate-cleric'
     expect(screen.getByText('feat-magic-initiate-cleric')).toBeTruthy();
+  });
+
+  it("renders the background's Magic Initiate spell picks and records a pick", () => {
+    mockCharacter = buildSeedCharacter({ background: 'acolyte' });
+    mockBundles = [
+      {
+        source: { origin: 'background', id: 'acolyte' as const },
+        grants: [
+          { type: 'feature' as const, feature: { id: 'feat-magic-initiate-cleric' } },
+          ...magicInitiateSpellChoices('background', 'acolyte', 'cleric', 0),
+        ],
+      },
+    ] as readonly GrantBundle[];
+
+    render(<OriginStep />);
+
+    const cantripKey = createChoiceKey('spell-choice', 'background', 'acolyte', 0);
+    const levelOneKey = createChoiceKey('spell-choice', 'background', 'acolyte', 1);
+    expect(document.getElementById(`choice-spell-${levelOneKey}-bless`)).toBeTruthy();
+    // Cleric cantrips only: a Wizard cantrip is not offered
+    expect(document.getElementById(`choice-spell-${cantripKey}-fire-bolt`)).toBeNull();
+
+    fireEvent.click(document.getElementById(`choice-spell-${cantripKey}-guidance`)!);
+    expect(mockMakeChoice).toHaveBeenCalledWith(cantripKey, { type: 'spell-choice', spellIds: ['guidance'] });
   });
 
   it('does not show Origin Feat section when background has neither feat nor direct feature grant', () => {

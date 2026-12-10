@@ -1,6 +1,7 @@
 // Integration test against real source data: picking a feat at an ASI level surfaces the
 // feat's own sub-choices in the dialog and gates Confirm on them.
 import { LevelUpDialog } from '@/components/character-sheet/LevelUpDialog';
+import type { FeatId } from '@/lib/dnd-helpers';
 import type { ChoiceDecision, ChoiceKey } from '@/types/choices';
 import type { ResolvedCharacter } from '@/types/resolved';
 import { fireEvent, render, screen } from '@testing-library/react';
@@ -37,7 +38,7 @@ function checkbox(idFragment: string): Element {
   return el;
 }
 
-function renderBardLevel4(onConfirm = vi.fn()) {
+function renderBardLevel4(onConfirm = vi.fn(), existingFeats?: ReadonlySet<FeatId>) {
   render(
     <LevelUpDialog
       open
@@ -53,6 +54,7 @@ function renderBardLevel4(onConfirm = vi.fn()) {
       resolvedWeaponProficiencies={[]}
       resolvedSkills={SKILLS}
       allDecisions={{} as Readonly<Record<ChoiceKey, ChoiceDecision>>}
+      existingFeats={existingFeats}
     />
   );
   // Fill the non-feat choices for this level (one cantrip, one 2nd-level spell)
@@ -106,5 +108,29 @@ describe('LevelUpDialog feat sub-choices', () => {
     const decisions = onConfirm.mock.calls[0][1] as ReadonlyMap<ChoiceKey, ChoiceDecision>;
     expect(decisions.has('ability-choice:feat:skill-expert:0' as ChoiceKey)).toBe(false);
     expect(decisions.has('ability-choice:feat:actor:0' as ChoiceKey)).toBe(true);
+  });
+
+  it('a second copy of a repeatable feat gets its own choice keys', () => {
+    const onConfirm = renderBardLevel4(vi.fn(), new Set<FeatId>(['resilient']));
+    fireEvent.click(document.getElementById('choice-feat-feat-choice:class:bard:0-resilient')!);
+    expect(confirmButton()).toBeDisabled();
+
+    fireEvent.click(document.getElementById('choice-feature-feature-choice:feat:resilient@bard-0:0-dexterity')!);
+    expect(confirmButton()).not.toBeDisabled();
+
+    fireEvent.click(confirmButton());
+    const decisions = onConfirm.mock.calls[0][1] as ReadonlyMap<ChoiceKey, ChoiceDecision>;
+    expect(decisions.get('feature-choice:feat:resilient@bard-0:0' as ChoiceKey)).toEqual({
+      type: 'feature-choice',
+      optionId: 'dexterity',
+    });
+    expect(decisions.has('feature-choice:feat:resilient:0' as ChoiceKey)).toBe(false);
+  });
+
+  it('a non-repeatable feat the character already has cannot be picked again', () => {
+    renderBardLevel4(vi.fn(), new Set<FeatId>(['durable', 'resilient']));
+    expect(document.getElementById('choice-feat-feat-choice:class:bard:0-durable')).toBeDisabled();
+    expect(document.getElementById('choice-feat-feat-choice:class:bard:0-resilient')).not.toBeDisabled();
+    expect(document.getElementById('choice-feat-feat-choice:class:bard:0-actor')).not.toBeDisabled();
   });
 });

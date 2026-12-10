@@ -7,7 +7,8 @@ import { ChoicePicker } from '@/components/character-builder/ChoicePicker';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { RollingNumber } from '@/components/ui/rolling-number';
-import type { ClassId, FightingStyleId } from '@/lib/dnd-helpers';
+import type { ClassId, FeatId, FightingStyleId } from '@/lib/dnd-helpers';
+import { featInstanceId, rekeyFeatGrants } from '@/lib/sources/feat-instances';
 import { getGrantsForLevel } from '@/lib/sources/level-grants';
 import { getFeatSource } from '@/lib/sources';
 import { countPickableSpells } from '@/lib/sources/spells';
@@ -48,7 +49,11 @@ interface LevelUpDialogProps {
   readonly resolvedSkills: ResolvedCharacter['skills'] | null;
   /** All decisions already made across all level rows — for expertise cross-dedup. */
   readonly allDecisions: Readonly<Record<ChoiceKey, ChoiceDecision>>;
+  /** Feats the character already has. Non-repeatable ones can't be picked again; repeatable ones get their own choice keys. */
+  readonly existingFeats?: ReadonlySet<FeatId>;
 }
+
+const NO_FEATS: ReadonlySet<FeatId> = new Set();
 
 /** Returns true when a single PendingChoice is satisfied by the given decision map. */
 function isChoiceSatisfied(
@@ -126,6 +131,7 @@ export function LevelUpDialog({
   resolvedWeaponProficiencies,
   resolvedSkills,
   allDecisions,
+  existingFeats = NO_FEATS,
 }: LevelUpDialogProps) {
   const { t } = useTranslation('common');
   const { t: tg } = useTranslation('gamedata');
@@ -228,26 +234,45 @@ export function LevelUpDialog({
   // swaps the list; stale sub-decisions are dropped on confirm.
   const featSubChoices = useMemo(() => {
     const out: PendingChoice[] = [];
+    const context = {
+      resolvedWeaponProficiencies: resolvedWeaponProficiencies,
+      alreadyClaimedMasteries: new Set<string>(),
+      allChosenStyles: [...alreadyChosenStyles],
+    };
     for (const choice of levelChoices) {
       if (choice.type !== 'feat-choice') continue;
       const decision = decisions.get(choice.choiceKey);
       if (decision?.type !== 'feat-choice') continue;
       const feat = getFeatSource(decision.featId);
       if (!feat) continue;
-      out.push(
-        ...collectChoiceGrantsFromGrants(
-          feat.grants,
-          { origin: 'feat', id: decision.featId },
-          {
-            resolvedWeaponProficiencies: resolvedWeaponProficiencies,
-            alreadyClaimedMasteries: new Set(),
-            allChosenStyles: [...alreadyChosenStyles],
-          }
-        )
-      );
+      // A second copy of a repeatable feat gets its own choice keys, matching collectBundles.
+      const grants =
+        feat.repeatable && existingFeats.has(decision.featId)
+          ? rekeyFeatGrants(feat.grants, decision.featId, featInstanceId(decision.featId, choice.choiceKey))
+          : feat.grants;
+      const source = { origin: 'feat', id: decision.featId } as const;
+      const featChoices = collectChoiceGrantsFromGrants(grants, source, context);
+      out.push(...featChoices);
+      // Picks inside the chosen option of a feat's feature-choice (e.g. Magic Initiate's spells)
+      for (const grant of grants) {
+        if (grant.type !== 'feature-choice') continue;
+        const optionDecision = decisions.get(grant.key);
+        if (optionDecision?.type !== 'feature-choice') continue;
+        const option = grant.options.find((o) => o.optionId === optionDecision.optionId);
+        if (option) out.push(...collectChoiceGrantsFromGrants(option.grants, source, context));
+      }
     }
     return out;
-  }, [levelChoices, decisions, resolvedWeaponProficiencies, alreadyChosenStyles]);
+  }, [levelChoices, decisions, resolvedWeaponProficiencies, alreadyChosenStyles, existingFeats]);
+
+  // Non-repeatable feats the character already has can't be picked again.
+  const unavailableFeats = useMemo(() => {
+    const out = new Set<FeatId>();
+    for (const featId of existingFeats) {
+      if (!getFeatSource(featId)?.repeatable) out.add(featId);
+    }
+    return out;
+  }, [existingFeats]);
 
   // Gate: all choices made?
   const allChoicesMade = useMemo(() => {
@@ -530,6 +555,7 @@ export function LevelUpDialog({
               featDecision={decisions.get(featChoice.choiceKey)}
               onDecide={handleDecide}
               onClear={handleClear}
+              unavailableFeats={unavailableFeats}
             />
           ) : (
             <p key={asiChoice.choiceKey} className="text-sm text-destructive">

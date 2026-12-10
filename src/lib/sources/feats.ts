@@ -1,6 +1,7 @@
 import { createChoiceKey } from '@/types/choices';
 import type { FeatSource } from '@/types/sources';
 import { ARTISAN_TOOL_IDS, MUSICAL_INSTRUMENT_IDS } from '@/lib/sources/tool-groups';
+import { magicInitiateSpellChoices } from '@/lib/sources/magic-initiate';
 
 export const FEAT_SOURCES: readonly FeatSource[] = [
   // Origin feats — no level prerequisite, granted by backgrounds
@@ -8,8 +9,10 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
     id: 'alert',
     category: 'origin',
     prerequisites: [],
-    // TODO(#162-followup): needs initiative-bonus grant type — deferred
-    grants: [{ type: 'feature', feature: { id: 'feat-alert' } }],
+    grants: [
+      { type: 'feature', feature: { id: 'feat-alert' } },
+      { type: 'initiative-bonus', value: 'proficiency-bonus' },
+    ],
   },
   {
     id: 'crafter',
@@ -44,47 +47,29 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
     id: 'magic-initiate',
     category: 'origin',
     prerequisites: [],
-    repeatable: true, // TODO(#178): repeatable not yet enforced — per-instance ChoiceKey indexing needed
+    repeatable: true,
+    // 2024 PHB: pick the Cleric, Druid or Wizard list, then learn two cantrips and one level 1
+    // spell from it. Each list's picks have their own keys so switching lists can't carry
+    // spells over from the other list.
     grants: [
       {
         type: 'feature-choice',
         key: createChoiceKey('feature-choice', 'feat', 'magic-initiate', 0),
         options: [
           {
-            optionId: 'bard',
-            featureId: 'feat-magic-initiate-bard',
-            // TODO(#82): spell grants deferred — spell catalog not yet built
-            grants: [],
-          },
-          {
             optionId: 'cleric',
             featureId: 'feat-magic-initiate-cleric',
-            // TODO(#82): spell grants deferred — spell catalog not yet built
-            grants: [],
+            grants: magicInitiateSpellChoices('feat', 'magic-initiate', 'cleric', 0),
           },
           {
             optionId: 'druid',
             featureId: 'feat-magic-initiate-druid',
-            // TODO(#82): spell grants deferred — spell catalog not yet built
-            grants: [],
-          },
-          {
-            optionId: 'sorcerer',
-            featureId: 'feat-magic-initiate-sorcerer',
-            // TODO(#82): spell grants deferred — spell catalog not yet built
-            grants: [],
-          },
-          {
-            optionId: 'warlock',
-            featureId: 'feat-magic-initiate-warlock',
-            // TODO(#82): spell grants deferred — spell catalog not yet built
-            grants: [],
+            grants: magicInitiateSpellChoices('feat', 'magic-initiate', 'druid', 2),
           },
           {
             optionId: 'wizard',
             featureId: 'feat-magic-initiate-wizard',
-            // TODO(#82): spell grants deferred — spell catalog not yet built
-            grants: [],
+            grants: magicInitiateSpellChoices('feat', 'magic-initiate', 'wizard', 4),
           },
         ],
       },
