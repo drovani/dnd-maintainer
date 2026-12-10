@@ -1,3 +1,4 @@
+import { findChoiceGrantLevel } from '@/lib/choice-grant-level';
 import { describe, it, expect } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { CharacterProvider, useCharacterContext, resolveChoiceSequence } from '@/hooks/useCharacterContext';
@@ -162,19 +163,16 @@ describe('resolveChoiceSequence — choices live on the row of the level that gr
     expect(resolveChoiceSequence('skill-choice:class:barbarian:1', rowsWithDeleted)).toBe(1);
   });
 
-  it('finds subclass-declared choices at the subclass feature level', () => {
-    const rangerRows = [
+  it('finds subclass-declared class-origin choices at the subclass feature level (Champion)', () => {
+    const fighterRows = [
       creationRow,
-      ...Array.from({ length: 6 }, (_, i) => ({
-        ...fighterLevel1,
-        sequence: i + 1,
-        class_id: 'ranger' as const,
-        class_level: i + 1,
-      })),
+      ...Array.from({ length: 10 }, (_, i) => ({ ...fighterLevel1, sequence: i + 1, class_level: i + 1 })),
     ];
-    // Any subclass grant declaring a class-origin key resolves to its own level row; keys no
-    // grant declares fall back to the first row.
-    expect(resolveChoiceSequence('skill-choice:class:ranger:0', rangerRows)).toBe(1);
+    // The Champion's Additional Fighting Style uses a class-origin key on a subclass grant.
+    const grantLevel = findChoiceGrantLevel('fighting-style-choice:class:fighter:1');
+    expect(grantLevel).toEqual({ classId: 'fighter', classLevel: expect.any(Number) });
+    expect(resolveChoiceSequence('fighting-style-choice:class:fighter:1', fighterRows)).toBe(grantLevel?.classLevel);
+    expect(grantLevel?.classLevel).toBeGreaterThan(1);
   });
 });
 
@@ -1351,5 +1349,47 @@ describe('level-down drops the decisions of the removed level (#305)', () => {
     expect(restored?.deleted_at).toBeNull();
     expect(restored?.choices?.['skill-choice:class:barbarian:1']).toBeUndefined();
     for (const r of result.current.rows) expect(r.choices?.['skill-choice:class:barbarian:1']).toBeUndefined();
+  });
+});
+
+describe('level-down with choices saved by older builds on the first row (#305)', () => {
+  it("moves the removed level's decisions onto the removed row, and undo brings them back", () => {
+    const character = buildSeedCharacter();
+    const row = (sequence: number, classLevel: number, choices: BuildLevelRow['choices'] = null): BuildLevelRow => ({
+      sequence,
+      base_abilities: null,
+      ability_method: null,
+      class_id: 'barbarian',
+      class_level: classLevel,
+      subclass_id: null,
+      asi_allocation: null,
+      feat_id: null,
+      hp_roll: null,
+      choices,
+      deleted_at: null,
+    });
+    const legacyChoices = {
+      'skill-choice:class:barbarian:0': { type: 'skill-choice', skills: ['athletics', 'perception'] },
+      'skill-choice:class:barbarian:1': { type: 'skill-choice', skills: ['survival'] },
+    } as BuildLevelRow['choices'];
+    const { result } = renderHook(() => useCharacterContext(), {
+      wrapper: createWrapper(character, [creationRow, row(1, 1, legacyChoices), row(2, 2), row(3, 3)]),
+    });
+
+    act(() => result.current.levelDown());
+    const first = result.current.rows.find((r) => r.sequence === 1);
+    const removed = result.current.rows.find((r) => r.sequence === 3);
+    // Level-1 choice stays; the level-3 Primal Knowledge choice leaves with level 3.
+    expect(first?.choices?.['skill-choice:class:barbarian:0']).toBeDefined();
+    expect(first?.choices?.['skill-choice:class:barbarian:1']).toBeUndefined();
+    expect(removed?.choices?.['skill-choice:class:barbarian:1']).toEqual({
+      type: 'skill-choice',
+      skills: ['survival'],
+    });
+
+    act(() => result.current.undoLevelDown());
+    expect(
+      result.current.rows.find((r) => r.sequence === 3)?.choices?.['skill-choice:class:barbarian:1']
+    ).toBeDefined();
   });
 });

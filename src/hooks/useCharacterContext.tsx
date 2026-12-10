@@ -208,8 +208,13 @@ function applyDecisionToRows(rows: BuildLevelRow[], choiceKey: ChoiceKey, decisi
     return err instanceof Error ? err.message : String(err);
   }
 
-  // Older builds stored every class choice on the class's first level row. Drop any copy held
-  // by another active row so the decision lives in exactly one place.
+  // A copy left on another active row by an older build (which kept every class choice on the
+  // class's first row) — read it before removing it so bundle slot picks can merge with it.
+  const legacyCopy = rows.find(
+    (r) => r.sequence !== targetSeq && r.deleted_at == null && r.choices && choiceKey in r.choices
+  )?.choices?.[choiceKey] as ChoiceDecision | undefined;
+
+  // Drop any such copy so the decision lives in exactly one place.
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
     if (r.sequence === targetSeq || r.deleted_at != null || !r.choices || !(choiceKey in r.choices)) continue;
@@ -226,7 +231,7 @@ function applyDecisionToRows(rows: BuildLevelRow[], choiceKey: ChoiceKey, decisi
   // correctly. This keeps us invariant to stale React closures at the call site.
   let nextDecision: ChoiceDecision = decision;
   if (decision.type === 'bundle-choice') {
-    const existing = rows[idx].choices?.[choiceKey] as ChoiceDecision | undefined;
+    const existing = (rows[idx].choices?.[choiceKey] as ChoiceDecision | undefined) ?? legacyCopy;
     if (existing?.type === 'bundle-choice' && existing.bundleId === decision.bundleId) {
       nextDecision = {
         type: 'bundle-choice',
@@ -463,7 +468,9 @@ export function CharacterProvider({
         const next = [...rows];
         const error = applyDecisionToRows(next, choiceKey, decision);
         if (error) {
-          toast.error(error);
+          // The error text is for developers; the user sees the translated generic message.
+          logger.warn('makeChoice: choice not saved', { choiceKey, error });
+          toast.error(i18next.t('common:errors.choiceSaveFailed'));
           return;
         }
         setRows(next);
@@ -618,8 +625,31 @@ export function CharacterProvider({
     const maxActiveSeq = activeLevelRows.reduce((m, r) => Math.max(m, r.sequence), 0);
     const idx = rows.findIndex((r) => r.sequence === maxActiveSeq);
     if (idx === -1) return;
-    const next = [...rows];
-    next[idx] = { ...next[idx], deleted_at: new Date().toISOString() };
+    const removed = rows[idx];
+    // Builds saved before choices were stored per level keep every class choice on the class's
+    // first row. Move the removed level's decisions onto the removed row so they go with it
+    // (undo restores them; leveling up again starts fresh).
+    const movedChoices: Record<string, ChoiceDecision> = { ...(removed.choices ?? {}) };
+    const next = rows.map((r, i) => {
+      if (i === idx || r.deleted_at != null || !r.choices) return r;
+      let changed = false;
+      const kept: Record<string, ChoiceDecision> = {};
+      for (const [key, decision] of Object.entries(r.choices)) {
+        const grantLevel = findChoiceGrantLevel(key);
+        if (grantLevel && grantLevel.classId === removed.class_id && grantLevel.classLevel === removed.class_level) {
+          movedChoices[key] = decision;
+          changed = true;
+        } else {
+          kept[key] = decision;
+        }
+      }
+      return changed ? { ...r, choices: kept } : r;
+    });
+    next[idx] = {
+      ...removed,
+      choices: Object.keys(movedChoices).length > 0 ? movedChoices : removed.choices,
+      deleted_at: new Date().toISOString(),
+    };
     setRows(next);
     setIsDirty(true);
   }, [rows]);

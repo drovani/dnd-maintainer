@@ -107,6 +107,23 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
           // Divine Fury: Necrotic or Radiant is chosen on each hit, not once at build time.
           { type: 'feature', feature: { id: 'zealot-divine-fury' } },
           { type: 'feature', feature: { id: 'zealot-warrior-of-the-gods' } },
+          // Warrior of the Gods: a pool of d12 healing dice — 4, 5 at L6, 6 at L12, 7 at L17.
+          {
+            type: 'resource-pool',
+            poolId: 'warrior-of-the-gods',
+            max: {
+              mode: 'level-steps',
+              classId: 'barbarian',
+              steps: [
+                { minLevel: 3, value: 4 },
+                { minLevel: 6, value: 5 },
+                { minLevel: 12, value: 6 },
+                { minLevel: 17, value: 7 },
+              ],
+            },
+            regen: 'long-rest',
+            dieSizeSteps: [{ minLevel: 3, dieSize: 12 }],
+          },
         ],
       },
       {

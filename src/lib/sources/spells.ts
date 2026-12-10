@@ -1201,7 +1201,7 @@ export const SPELL_CATALOG = [
     // 2024 PHB: native to bard, paladin
     nativeClasses: ['bard', 'paladin'],
   },
-  // Glory L5
+  // Wild Heart L3 (Animal Speaker)
   {
     id: 'beast-sense',
     level: 2,
@@ -1211,9 +1211,10 @@ export const SPELL_CATALOG = [
     castingTime: 'Action',
     range: 'Touch',
     components: { verbal: false, somatic: true, material: false },
-    duration: '1 hour',
+    duration: 'Up to 1 hour',
     nativeClasses: ['druid', 'ranger'],
   },
+  // Glory L5
   {
     id: 'enhance-ability',
     level: 2,
