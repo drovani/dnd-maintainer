@@ -522,15 +522,38 @@ describe('Bard class grant structures', () => {
     expect(featureIds).toContain('bard-bardic-inspiration');
   });
 
-  it('level 3 has subclass and expertise-choice grants', () => {
-    const grants = source?.levels[2].grants ?? [];
-    expect(grants.find((g) => g.type === 'subclass')).toBeDefined();
-    const expertiseGrant = grants.find((g) => g.type === 'expertise-choice');
-    expect(expertiseGrant?.type).toBe('expertise-choice');
-    if (expertiseGrant?.type === 'expertise-choice') {
-      expect(expertiseGrant.key).toBe(createChoiceKey('expertise-choice', 'class', 'bard', 0));
-      expect(expertiseGrant.count).toBe(2);
-    }
+  it.each([
+    [2, 0],
+    [9, 1],
+  ])('level %i has a 2-skill expertise-choice (index %i), SRD 5.2.1', (level, index) => {
+    const grants = source?.levels[level - 1].grants ?? [];
+    expect(grants).toContainEqual({
+      type: 'expertise-choice',
+      key: createChoiceKey('expertise-choice', 'class', 'bard', index),
+      count: 2,
+      from: null,
+      fromTools: [],
+    });
+  });
+
+  it('expertise is granted only at levels 2 and 9', () => {
+    const levels = (source?.levels ?? [])
+      .map((lv, i) => (lv.grants.some((g) => g.type === 'expertise-choice') ? i + 1 : null))
+      .filter((l) => l != null);
+    expect(levels).toEqual([2, 9]);
+  });
+
+  it('level 3 has the subclass grant', () => {
+    expect(source?.levels[2].grants.find((g) => g.type === 'subclass')).toBeDefined();
+  });
+
+  it('level 1 offers the Bard starting loadout', () => {
+    expect(source?.levels[0].grants).toContainEqual({
+      type: 'bundle-choice',
+      key: createChoiceKey('bundle-choice', 'class', 'bard', 0),
+      category: 'loadout',
+      bundleIds: ['bard-loadout'],
+    });
   });
 
   it('level 4 has ASI (index 0)', () => {
@@ -542,17 +565,9 @@ describe('Bard class grant structures', () => {
     }
   });
 
-  it('level 10 has magical-secrets feature and second expertise-choice', () => {
-    const grants = source?.levels[9].grants ?? [];
-    const featureIds = grants
-      .filter((g) => g.type === 'feature')
-      .map((g) => (g.type === 'feature' ? g.feature.id : ''));
+  it('level 10 has the magical-secrets feature', () => {
+    const featureIds = (source?.levels[9].grants ?? []).flatMap((g) => (g.type === 'feature' ? [g.feature.id] : []));
     expect(featureIds).toContain('bard-magical-secrets');
-    const expertiseGrant = grants.find((g) => g.type === 'expertise-choice');
-    expect(expertiseGrant?.type).toBe('expertise-choice');
-    if (expertiseGrant?.type === 'expertise-choice') {
-      expect(expertiseGrant.key).toBe(createChoiceKey('expertise-choice', 'class', 'bard', 1));
-    }
   });
 
   describe('level 1 spell-choice grants', () => {
@@ -1298,6 +1313,15 @@ describe('2024 ASI and Epic Boon levels (all classes)', () => {
 // Barbarian, Bard and Cleric are corrected under their own issues (#305, #308, #310).
 describe('base-class feature levels match the SRD 5.2.1 class tables', () => {
   const SRD_FEATURE_LEVELS: Partial<Record<ClassId, Readonly<Record<string, number>>>> = {
+    bard: {
+      'bard-bardic-inspiration': 1,
+      'bard-jack-of-all-trades': 2,
+      'bard-font-of-inspiration': 5,
+      'bard-countercharm': 7,
+      'bard-magical-secrets': 10,
+      'bard-superior-inspiration': 18,
+      'bard-words-of-creation': 20,
+    },
     druid: {
       'druid-druidic': 1,
       'druid-wild-shape': 2,

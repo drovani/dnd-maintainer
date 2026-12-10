@@ -108,18 +108,18 @@ describe('getSubclassSource — Champion', () => {
 });
 
 // Barbarian Path features (#305). Berserker from SRD 5.2.1; the other three paths are PHB-only.
-describe('Barbarian subclasses — 2024 feature levels', () => {
-  const featureLevels = (id: Parameters<typeof getSubclassSource>[0]) => {
-    const out: Record<string, number> = {};
-    for (const f of getSubclassSource(id)?.features ?? []) {
-      for (const g of f.grants) {
-        if (g.type === 'feature') out[g.feature.id] = f.classLevel;
-        if (g.type === 'spell') out[`spell:${g.spellId}`] = f.classLevel;
-      }
+const featureLevels = (id: Parameters<typeof getSubclassSource>[0]) => {
+  const out: Record<string, number> = {};
+  for (const f of getSubclassSource(id)?.features ?? []) {
+    for (const g of f.grants) {
+      if (g.type === 'feature') out[g.feature.id] = f.classLevel;
+      if (g.type === 'spell') out[`spell:${g.spellId}`] = f.classLevel;
     }
-    return out;
-  };
+  }
+  return out;
+};
 
+describe('Barbarian subclasses — 2024 feature levels', () => {
   it.each([
     [
       'berserker',
@@ -177,196 +177,76 @@ describe('Barbarian subclasses — 2024 feature levels', () => {
   });
 });
 
-describe('getSubclassSource — College of Dance', () => {
-  it('returns defined for collegedance', () => {
-    expect(getSubclassSource('collegedance')).toBeDefined();
+// Bard Colleges (#308). Lore from SRD 5.2.1; Dance, Glamour and Valor are PHB-only.
+describe('Bard Colleges — 2024 feature levels', () => {
+  it.each([
+    [
+      'collegedance',
+      {
+        'collegedance-dazzling-footwork': 3,
+        'collegedance-inspiring-movement': 6,
+        'collegedance-tandem-footwork': 6,
+        'collegedance-leading-evasion': 14,
+      },
+    ],
+    [
+      'collegeglamour',
+      {
+        'collegeglamour-beguiling-magic': 3,
+        'spell:charm-person': 3,
+        'spell:mirror-image': 3,
+        'collegeglamour-mantle-of-inspiration': 3,
+        'collegeglamour-mantle-of-majesty': 6,
+        'spell:command': 6,
+        'collegeglamour-unbreakable-majesty': 14,
+      },
+    ],
+    [
+      'collegelore',
+      {
+        'collegelore-cutting-words': 3,
+        'collegelore-magical-discoveries': 6,
+        'collegelore-peerless-skill': 14,
+      },
+    ],
+    [
+      'collegevalor',
+      {
+        'collegevalor-combat-inspiration': 3,
+        'collegevalor-martial-training': 3,
+        'collegevalor-extra-attack': 6,
+        'collegevalor-battle-magic': 14,
+      },
+    ],
+  ] as const)('%s', (id, expected) => {
+    expect(featureLevels(id)).toEqual(expected);
   });
 
-  it('collegedance has 2 feature levels (L3, L6)', () => {
-    const source = getSubclassSource('collegedance');
-    expect(source?.features).toHaveLength(2);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6]);
+  it('College of Dance L3 uses the dance unarmored AC formula', () => {
+    const l3 = getSubclassSource('collegedance')?.features.find((f) => f.classLevel === 3);
+    expect(l3?.grants).toContainEqual({ type: 'armor-class', calculation: { mode: 'unarmored', formula: 'dance' } });
   });
 
-  it('collegedance level 3 grants 4 items: armor-class + 3 features (inspirational-dance, unarmored-defense, frolicking-steps)', () => {
-    const source = getSubclassSource('collegedance');
-    const level3 = source?.features.find((f) => f.classLevel === 3);
-    expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(4);
-    expect(level3?.grants).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          type: 'armor-class',
-          calculation: { mode: 'unarmored', formula: 'dance' },
-        }),
-        expect.objectContaining({
-          type: 'feature',
-          feature: expect.objectContaining({ id: 'collegedance-inspirational-dance' }),
-        }),
-        expect.objectContaining({
-          type: 'feature',
-          feature: expect.objectContaining({ id: 'collegedance-unarmored-defense' }),
-        }),
-        expect.objectContaining({
-          type: 'feature',
-          feature: expect.objectContaining({ id: 'collegedance-frolicking-steps' }),
-        }),
-      ])
-    );
-  });
-
-  it('collegedance level 3 armor-class grant has dance unarmored formula', () => {
-    const source = getSubclassSource('collegedance');
-    const level3 = source?.features.find((f) => f.classLevel === 3);
-    const acGrant = level3?.grants.find((g) => g.type === 'armor-class');
-    expect(acGrant).toBeDefined();
-    expect(acGrant).toMatchObject({ type: 'armor-class', calculation: { mode: 'unarmored', formula: 'dance' } });
-  });
-
-  it('collegedance level 6 grants dance-of-victory feature', () => {
-    const source = getSubclassSource('collegedance');
-    const level6 = source?.features.find((f) => f.classLevel === 6);
-    expect(level6).toBeDefined();
-    expect(level6?.grants).toHaveLength(1);
-    expect(level6?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'collegedance-dance-of-victory' },
+  it('College of Lore L3 Bonus Proficiencies is a 3-skill choice with a subclass-origin key', () => {
+    const l3 = getSubclassSource('collegelore')?.features.find((f) => f.classLevel === 3);
+    expect(l3?.grants).toContainEqual({
+      type: 'proficiency-choice',
+      category: 'skill',
+      key: createChoiceKey('skill-choice', 'subclass', 'collegelore', 0),
+      count: 3,
+      from: null,
     });
   });
-});
 
-describe('getSubclassSource — College of Glamour', () => {
-  it('returns defined for collegeglamour', () => {
-    expect(getSubclassSource('collegeglamour')).toBeDefined();
-  });
-
-  it('collegeglamour has 2 feature levels (L3, L6)', () => {
-    const source = getSubclassSource('collegeglamour');
-    expect(source?.features).toHaveLength(2);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6]);
-  });
-
-  it('collegeglamour level 3 grants 2 features: mantle-of-inspiration and enthralling-performance', () => {
-    const source = getSubclassSource('collegeglamour');
-    const level3 = source?.features.find((f) => f.classLevel === 3);
-    expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(2);
-    expect(level3?.grants).toEqual(
+  it('College of Valor L3 Martial Training grants Medium armor, Shields and Martial weapons', () => {
+    const l3 = getSubclassSource('collegevalor')?.features.find((f) => f.classLevel === 3);
+    expect(l3?.grants).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({
-          type: 'feature',
-          feature: expect.objectContaining({ id: 'collegeglamour-mantle-of-inspiration' }),
-        }),
-        expect.objectContaining({
-          type: 'feature',
-          feature: expect.objectContaining({ id: 'collegeglamour-enthralling-performance' }),
-        }),
+        { type: 'proficiency', category: 'armor', id: 'medium' },
+        { type: 'proficiency', category: 'armor', id: 'shields' },
+        { type: 'proficiency', category: 'weapon', id: 'martial' },
       ])
     );
-  });
-
-  it('collegeglamour level 6 grants mantle-of-majesty feature', () => {
-    const source = getSubclassSource('collegeglamour');
-    const level6 = source?.features.find((f) => f.classLevel === 6);
-    expect(level6).toBeDefined();
-    expect(level6?.grants).toHaveLength(1);
-    expect(level6?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'collegeglamour-mantle-of-majesty' },
-    });
-  });
-});
-
-describe('getSubclassSource — College of Lore', () => {
-  it('returns defined for collegelore', () => {
-    expect(getSubclassSource('collegelore')).toBeDefined();
-  });
-
-  it('collegelore has 2 feature levels (L3, L6)', () => {
-    const source = getSubclassSource('collegelore');
-    expect(source?.features).toHaveLength(2);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6]);
-  });
-
-  it('collegelore level 3 grants 2 items: skill proficiency-choice and cutting-words feature', () => {
-    const source = getSubclassSource('collegelore');
-    const level3 = source?.features.find((f) => f.classLevel === 3);
-    expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(2);
-    expect(level3?.grants).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          type: 'proficiency-choice',
-          category: 'skill',
-          count: 3,
-          from: null,
-        }),
-        expect.objectContaining({
-          type: 'feature',
-          feature: expect.objectContaining({ id: 'collegelore-cutting-words' }),
-        }),
-      ])
-    );
-  });
-
-  it('collegelore level 3 proficiency-choice key has subclass origin', () => {
-    const source = getSubclassSource('collegelore');
-    const level3 = source?.features.find((f) => f.classLevel === 3);
-    const profChoice = level3?.grants.find((g) => g.type === 'proficiency-choice');
-    expect(profChoice).toBeDefined();
-    expect((profChoice as { key: string }).key).toBe(createChoiceKey('skill-choice', 'subclass', 'collegelore', 0));
-  });
-
-  it('collegelore level 6 grants magical-secrets feature', () => {
-    const source = getSubclassSource('collegelore');
-    const level6 = source?.features.find((f) => f.classLevel === 6);
-    expect(level6).toBeDefined();
-    expect(level6?.grants).toHaveLength(1);
-    expect(level6?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'collegelore-magical-secrets' },
-    });
-  });
-});
-
-describe('getSubclassSource — College of Valor', () => {
-  it('returns defined for collegevalor', () => {
-    expect(getSubclassSource('collegevalor')).toBeDefined();
-  });
-
-  it('collegevalor has 2 feature levels (L3, L6)', () => {
-    const source = getSubclassSource('collegevalor');
-    expect(source?.features).toHaveLength(2);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6]);
-  });
-
-  it('collegevalor level 3 grants 4 items: medium armor, shields, martial weapons proficiencies and combat-inspiration', () => {
-    const source = getSubclassSource('collegevalor');
-    const level3 = source?.features.find((f) => f.classLevel === 3);
-    expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(4);
-    expect(level3?.grants).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ type: 'proficiency', category: 'armor', id: 'medium' }),
-        expect.objectContaining({ type: 'proficiency', category: 'armor', id: 'shields' }),
-        expect.objectContaining({ type: 'proficiency', category: 'weapon', id: 'martial' }),
-        expect.objectContaining({
-          type: 'feature',
-          feature: expect.objectContaining({ id: 'collegevalor-combat-inspiration' }),
-        }),
-      ])
-    );
-  });
-
-  it('collegevalor level 6 grants extra-attack feature', () => {
-    const source = getSubclassSource('collegevalor');
-    const level6 = source?.features.find((f) => f.classLevel === 6);
-    expect(level6).toBeDefined();
-    expect(level6?.grants).toHaveLength(1);
-    expect(level6?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'collegevalor-extra-attack' },
-    });
   });
 });
 

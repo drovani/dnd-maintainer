@@ -4,6 +4,7 @@ import { ExpertiseChoicePicker } from '@/components/character-sheet/ExpertiseCho
 import { FightingStylePicker } from '@/components/character-sheet/FightingStylePicker';
 import { SubclassPicker } from '@/components/character-sheet/SubclassPicker';
 import { ChoicePicker } from '@/components/character-builder/ChoicePicker';
+import { getProficientSkills } from '@/lib/proficient-skills';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { RollingNumber } from '@/components/ui/rolling-number';
@@ -305,6 +306,13 @@ export function LevelUpDialog({
     [allDecisions, decisions]
   );
 
+  // Skills already known, plus skills picked under another skill choice in this dialog.
+  const proficientSkills = useMemo(() => {
+    const known = new Set(getProficientSkills(resolvedSkills));
+    for (const d of decisions.values()) if (d.type === 'skill-choice') d.skills.forEach((id) => known.add(id));
+    return known;
+  }, [resolvedSkills, decisions]);
+
   // Expertise keys for ExpertiseChoicePicker
   // Expertise keys from this level plus every earlier expertise decision, so a skill that
   // already has expertise from a previous level can't be picked again.
@@ -491,6 +499,7 @@ export function LevelUpDialog({
               onDecide={handleDecide}
               onClear={handleClear}
               allDecisions={mergedDecisions}
+              proficientSkills={proficientSkills}
             />
           );
         })}

@@ -56,6 +56,11 @@ interface ChoicePickerProps {
    * block spells already picked under another spell-choice (no duplicates).
    */
   readonly allDecisions?: Readonly<Record<ChoiceKey, ChoiceDecision>>;
+  /**
+   * Skills the character is already proficient in. Skill-choice prompts disable these
+   * (unless picked under this very choice), since a proficiency can't be gained twice.
+   */
+  readonly proficientSkills?: ReadonlySet<SkillId>;
 }
 
 const ALL_SKILL_IDS: readonly SkillId[] = DND_SKILLS.map((s) => s.id);
@@ -82,6 +87,7 @@ export function ChoicePicker({
   allowedFeats,
   unavailableFeats,
   allDecisions,
+  proficientSkills,
 }: ChoicePickerProps) {
   const { t } = useTranslation('gamedata');
   const { t: tc } = useTranslation('common');
@@ -91,6 +97,11 @@ export function ChoicePicker({
     const pool: readonly SkillId[] = rawPool.filter(isSkillId);
     const current = currentDecision?.type === 'skill-choice' ? currentDecision.skills : [];
     const atMax = current.length >= choice.count;
+    // A proficiency you already have can't be gained twice, so those skills are greyed out,
+    // unless that would leave too few to finish the choice; then every skill stays open.
+    const stillNeeded = choice.count - current.length;
+    const openSkills = pool.filter((id) => !current.includes(id) && !(proficientSkills?.has(id) ?? false)).length;
+    const blockProficient = openSkills >= stillNeeded;
 
     return (
       <div className="space-y-2">
@@ -105,7 +116,8 @@ export function ChoicePicker({
         <div className="space-y-1">
           {pool.map((skillId) => {
             const isSelected = current.includes(skillId);
-            const isDisabled = atMax && !isSelected;
+            const alreadyProficient = blockProficient && !isSelected && (proficientSkills?.has(skillId) ?? false);
+            const isDisabled = (atMax && !isSelected) || alreadyProficient;
             return (
               <div
                 key={skillId}
@@ -126,6 +138,11 @@ export function ChoicePicker({
                 />
                 <Label htmlFor={`choice-skill-${choice.choiceKey}-${skillId}`} className="flex-1 cursor-pointer">
                   {t(`skills.${skillId}`)}
+                  {alreadyProficient && (
+                    <span className="text-xs text-muted-foreground ml-2 italic">
+                      {tc('characterBuilder.skills.alreadyProficient')}
+                    </span>
+                  )}
                 </Label>
               </div>
             );
@@ -917,7 +934,9 @@ function getSlotLabelKey(
   | 'characterBuilder.equipment.slotLabels.armorLight'
   | 'characterBuilder.equipment.slotLabels.armorMedium'
   | 'characterBuilder.equipment.slotLabels.armorHeavy'
-  | 'characterBuilder.equipment.slotLabels.armorShield' {
+  | 'characterBuilder.equipment.slotLabels.armorShield'
+  | 'characterBuilder.equipment.slotLabels.instrument' {
+  if (filter.kind === 'instrument') return 'characterBuilder.equipment.slotLabels.instrument';
   if (filter.kind === 'weapon') {
     if (filter.category === 'martial' && filter.range === 'melee')
       return 'characterBuilder.equipment.slotLabels.weaponMartialMelee';

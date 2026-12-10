@@ -1,7 +1,18 @@
 import type { BundleDef, ItemDef, SlotFilter } from '@/types/items';
-import { ARMOR_CATALOG, getItemDef, WEAPON_CATALOG } from '@/lib/sources/items';
+import { ARMOR_CATALOG, GEAR_CATALOG, getItemDef, WEAPON_CATALOG } from '@/lib/sources/items';
 
 export const BUNDLE_CATALOG: readonly BundleDef[] = [
+  // Bard starting equipment (SRD 5.2.1, Option A; the 19 GP is not modeled, as with other loadouts).
+  {
+    id: 'bard-loadout',
+    category: 'loadout',
+    contents: [
+      { itemId: 'leather', quantity: 1 },
+      { itemId: 'dagger', quantity: 2 },
+      { itemId: 'entertainers-pack', quantity: 1 },
+    ],
+    slots: [{ slotKey: 'instrument', quantity: 1, filter: { kind: 'instrument' } }],
+  },
   // Barbarian starting equipment (2024 PHB, Option A): a single fixed package.
   {
     id: 'barbarian-loadout',
@@ -154,7 +165,8 @@ export function resolveBundleRef(id: string): {
 }
 
 /**
- * Returns every item from WEAPON_CATALOG / ARMOR_CATALOG that satisfies the given SlotFilter.
+ * Returns every item that satisfies the given SlotFilter: weapons and armor from their catalogs,
+ * and for `instrument` slots the GEAR_CATALOG entries flagged `instrument`.
  * Used by the ChoicePicker slot UI to populate the Select dropdown for slotted bundles,
  * and by the resolver to validate persisted slot picks against the current catalog.
  */
@@ -166,6 +178,7 @@ export function getItemsForSlot(filter: SlotFilter): readonly ItemDef[] {
       return true;
     });
   }
+  if (filter.kind === 'instrument') return GEAR_CATALOG.filter((g) => g.instrument === true);
   // armor
   return ARMOR_CATALOG.filter((a) => a.category === filter.category);
 }

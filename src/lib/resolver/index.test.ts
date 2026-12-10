@@ -2206,22 +2206,21 @@ describe('bardicInspiration resolver integration', () => {
     expect(result.bardicInspiration?.dieSize).toBe(8);
   });
 
-  it('College of Dance L3 unarmored: armorClass includes dieSize bonus', () => {
-    // DEX 14 → mod +2, dieSize 6 (bard L3) → dance AC = 10 + 2 + 6 = 18
+  it('College of Dance L3 unarmored: armorClass is 10 + DEX + CHA (2024 Dazzling Footwork)', () => {
+    // DEX 14 (+2), CHA 16 (+3) → dance AC = 15
     const bundles = [...bardClassBundles(3), danceSubclassBundle];
     const result = resolveCharacter({
       ...baseInput,
-      baseAbilities: { str: 10, dex: 14, con: 10, int: 10, wis: 10, cha: 10 },
+      baseAbilities: { str: 10, dex: 14, con: 10, int: 10, wis: 10, cha: 16 },
       level: 3,
       bundles,
       hpRolls: [null, null, null],
     });
     expect(result.bardicInspiration?.dieSize).toBe(6);
-    expect(result.armorClass.effective).toBe(18);
+    expect(result.armorClass.effective).toBe(15);
   });
 
-  it('College of Dance L3 with body armor: armorClass does NOT include dieSize bonus when armor wins', () => {
-    // DEX +2, dieSize 6 → dance = 18; plate armor (20) > dance (18) → armored wins
+  it('College of Dance L3: the best of the armored and dance calculations applies', () => {
     const armorBundle: GrantBundle = {
       source: { origin: 'class', id: 'fighter' as ClassId, level: 1 },
       grants: [{ type: 'armor-class', calculation: { mode: 'armored' } }],
@@ -2229,17 +2228,14 @@ describe('bardicInspiration resolver integration', () => {
     const bundles = [...bardClassBundles(3), danceSubclassBundle, armorBundle];
     const result = resolveCharacter({
       ...baseInput,
-      baseAbilities: { str: 10, dex: 14, con: 10, int: 10, wis: 10, cha: 10 },
+      baseAbilities: { str: 10, dex: 14, con: 10, int: 10, wis: 10, cha: 16 },
       level: 3,
       bundles,
       hpRolls: [null, null, null],
       equippedItemIds: [],
     });
-    // Without actual plate equipped, armored falls back to 10 + dex = 12, dance wins (18)
-    // To test armor winning we pass equippedArmorAc via the resolver's equipment path;
-    // instead assert effective matches max(armored, dance) using 10+dex for unequipped armored
     expect(result.armorClass.calculations.length).toBeGreaterThanOrEqual(2);
-    expect(result.armorClass.effective).toBe(18); // dance (18) > unequipped armored (12)
+    expect(result.armorClass.effective).toBe(15); // dance (15) > unequipped armored (12)
   });
 });
 

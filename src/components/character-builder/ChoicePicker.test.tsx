@@ -829,3 +829,61 @@ describe('ChoicePicker saving-throw-choice', () => {
     expect(onClear).toHaveBeenCalledWith(SAVE_CHOICE.choiceKey);
   });
 });
+
+// ---------------------------------------------------------------------------
+// ChoicePicker — skill-choice: already-proficient skills (#308 Lore Bonus Proficiencies)
+// ---------------------------------------------------------------------------
+
+describe('ChoicePicker skill-choice with proficientSkills', () => {
+  const LORE_CHOICE: PendingChoice & { type: 'skill-choice' } = {
+    type: 'skill-choice',
+    category: 'skill',
+    choiceKey: 'skill-choice:subclass:collegelore:0' as ChoiceKey,
+    source: { origin: 'subclass', id: 'collegelore', classId: 'bard', level: 3 },
+    count: 2,
+    from: ['arcana', 'history', 'insight'],
+  };
+
+  it('disables a skill the character already has, and labels it', () => {
+    render(
+      <ChoicePicker
+        choice={LORE_CHOICE}
+        currentDecision={undefined}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        proficientSkills={new Set(['history'] as const)}
+      />
+    );
+    const boxes = screen.getAllByRole('checkbox');
+    expect(boxes[0]).not.toHaveAttribute('aria-disabled', 'true');
+    expect(boxes[1]).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByText('alreadyProficient')).toBeInTheDocument();
+  });
+
+  it('leaves every skill open when blocking known ones would leave too few to finish', () => {
+    render(
+      <ChoicePicker
+        choice={LORE_CHOICE}
+        currentDecision={undefined}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        proficientSkills={new Set(['history', 'insight'] as const)}
+      />
+    );
+    for (const box of screen.getAllByRole('checkbox')) expect(box).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('keeps a skill picked under this same choice enabled so it can be unchecked', () => {
+    render(
+      <ChoicePicker
+        choice={LORE_CHOICE}
+        currentDecision={{ type: 'skill-choice', skills: ['history'] }}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        proficientSkills={new Set(['history'] as const)}
+      />
+    );
+    expect(screen.getAllByRole('checkbox')[1]).not.toHaveAttribute('aria-disabled', 'true');
+    expect(screen.queryByText('alreadyProficient')).toBeNull();
+  });
+});

@@ -146,22 +146,20 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          // Inspirational Dance: use Bardic Inspiration die for unarmed strike damage
-          { type: 'feature', feature: { id: 'collegedance-inspirational-dance' } },
-          // Unarmored Defense: AC = 10 + DEX mod + Bardic Inspiration die
+          // Dazzling Footwork (2024): Dance Virtuoso, Unarmored Defense (10 + DEX + CHA),
+          // Agile Strikes, and Bardic Damage, all while not wearing armor or wielding a Shield.
+          { type: 'feature', feature: { id: 'collegedance-dazzling-footwork' } },
           { type: 'armor-class', calculation: { mode: 'unarmored', formula: 'dance' } },
-          { type: 'feature', feature: { id: 'collegedance-unarmored-defense' } },
-          // Frolicking Steps: Dash lets you move through hostile creature spaces
-          { type: 'feature', feature: { id: 'collegedance-frolicking-steps' } },
         ],
       },
       {
         classLevel: 6,
         grants: [
-          // Dance of Victory: additional Bardic die damage at start of next turn
-          { type: 'feature', feature: { id: 'collegedance-dance-of-victory' } },
+          { type: 'feature', feature: { id: 'collegedance-inspiring-movement' } },
+          { type: 'feature', feature: { id: 'collegedance-tandem-footwork' } },
         ],
       },
+      { classLevel: 14, grants: [{ type: 'feature', feature: { id: 'collegedance-leading-evasion' } }] },
     ] satisfies readonly SubclassFeature[],
   },
   collegeglamour: {
@@ -169,14 +167,22 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
+          // Beguiling Magic: Charm Person and Mirror Image always prepared.
+          { type: 'feature', feature: { id: 'collegeglamour-beguiling-magic' } },
+          { type: 'spell', spellId: 'charm-person', alwaysPrepared: true },
+          { type: 'spell', spellId: 'mirror-image', alwaysPrepared: true },
           { type: 'feature', feature: { id: 'collegeglamour-mantle-of-inspiration' } },
-          { type: 'feature', feature: { id: 'collegeglamour-enthralling-performance' } },
         ],
       },
       {
         classLevel: 6,
-        grants: [{ type: 'feature', feature: { id: 'collegeglamour-mantle-of-majesty' } }],
+        grants: [
+          // Mantle of Majesty: Command always prepared.
+          { type: 'feature', feature: { id: 'collegeglamour-mantle-of-majesty' } },
+          { type: 'spell', spellId: 'command', alwaysPrepared: true },
+        ],
       },
+      { classLevel: 14, grants: [{ type: 'feature', feature: { id: 'collegeglamour-unbreakable-majesty' } }] },
     ] satisfies readonly SubclassFeature[],
   },
   collegelore: {
@@ -184,6 +190,7 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
+          // Bonus Proficiencies: three skills (SRD 5.2.1). The picker hides skills you already have.
           {
             type: 'proficiency-choice',
             category: 'skill',
@@ -198,10 +205,12 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 6,
         grants: [
-          // TODO #93: model as spell grants when spell id system supports arbitrary class spell lists
-          { type: 'feature', feature: { id: 'collegelore-magical-secrets' } },
+          // Magical Discoveries: two Cleric/Druid/Wizard spells. Descriptive until a spell-choice
+          // can draw from several class lists.
+          { type: 'feature', feature: { id: 'collegelore-magical-discoveries' } },
         ],
       },
+      { classLevel: 14, grants: [{ type: 'feature', feature: { id: 'collegelore-peerless-skill' } }] },
     ] satisfies readonly SubclassFeature[],
   },
   collegevalor: {
@@ -209,16 +218,20 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
+          { type: 'feature', feature: { id: 'collegevalor-combat-inspiration' } },
+          // Martial Training: Martial weapons, Medium armor and Shields; a Simple or Martial
+          // weapon can serve as a spellcasting focus.
+          { type: 'feature', feature: { id: 'collegevalor-martial-training' } },
           { type: 'proficiency', category: 'armor', id: 'medium' },
           { type: 'proficiency', category: 'armor', id: 'shields' },
           { type: 'proficiency', category: 'weapon', id: 'martial' },
-          { type: 'feature', feature: { id: 'collegevalor-combat-inspiration' } },
         ],
       },
       {
         classLevel: 6,
         grants: [{ type: 'feature', feature: { id: 'collegevalor-extra-attack' } }],
       },
+      { classLevel: 14, grants: [{ type: 'feature', feature: { id: 'collegevalor-battle-magic' } }] },
     ] satisfies readonly SubclassFeature[],
   },
   // Cleric

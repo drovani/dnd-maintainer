@@ -377,7 +377,7 @@ describe('resolveAc', () => {
       },
     ];
     // DEX 13 → mod +1, CON 15 → mod +2, AC = 10 + 1 + 2 = 13 (issue #236 repro)
-    const result = resolveAc(bundles, 1, undefined, null, 2, 0);
+    const result = resolveAc(bundles, 1, undefined, 0, 2, 0);
     expect(result.calculations[0].mode).toBe('unarmored');
     expect(result.calculations[0].baseValue).toBe(13);
     expect(result.effective).toBe(13);
@@ -391,7 +391,7 @@ describe('resolveAc', () => {
       },
     ];
     // DEX 16 → mod +3, WIS 14 → mod +2, AC = 10 + 3 + 2 = 15
-    const result = resolveAc(bundles, 3, undefined, null, 0, 2);
+    const result = resolveAc(bundles, 3, undefined, 0, 0, 2);
     expect(result.calculations[0].mode).toBe('unarmored');
     expect(result.calculations[0].baseValue).toBe(15);
     expect(result.effective).toBe(15);
@@ -514,32 +514,33 @@ describe('resolveAc with dance formula', () => {
     ...danceBundles,
   ];
 
-  it('dance unarmored: AC = 10 + DEX + bardicDieSize', () => {
-    // DEX +2, dieSize 8 → AC = 10 + 2 + 8 = 20
-    const result = resolveAc(danceBundles, 2, null, 8);
-    expect(result.effective).toBe(20);
+  it('dance unarmored: AC = 10 + DEX + CHA (2024 Dazzling Footwork)', () => {
+    // DEX +2, CHA +3 → AC = 15
+    const result = resolveAc(danceBundles, 2, null, 3);
+    expect(result.effective).toBe(15);
     expect(result.calculations[0].mode).toBe('unarmored');
-    expect(result.calculations[0].baseValue).toBe(20);
+    expect(result.calculations[0].baseValue).toBe(15);
   });
 
-  it('dance unarmored: bardicDieSize=null falls back to 10 + DEX', () => {
-    // DEX +3, no die → AC = 10 + 3 = 13
-    const result = resolveAc(danceBundles, 3, null, null);
+  it('dance unarmored: no CHA bonus falls back to 10 + DEX', () => {
+    const result = resolveAc(danceBundles, 3, null, 0);
     expect(result.effective).toBe(13);
   });
 
-  it('dance unarmored: armored calculation wins when body armor equipped', () => {
-    // Chain mail (16) vs dance (10 + 2 + 8 = 20 with dex+2, die 8)
-    // Actually dance wins here: 20 > 16; test that armor base (16) does NOT win over dance (20)
-    const result = resolveAc(armoredBundles, 2, { totalBase: 16, shieldBonus: 0 }, 8);
-    // armored: 16, dance: 10+2+8=20 → effective = 20
-    expect(result.effective).toBe(20);
+  it('dance unarmored: does not apply while wearing body armor', () => {
+    // Leather (11 + 2 = 13) worn: dance (10 + 2 + 5 = 17) is ignored
+    const result = resolveAc(armoredBundles, 2, { totalBase: 13, shieldBonus: 0 }, 5);
+    expect(result.effective).toBe(13);
+    expect(result.calculations.map((c) => c.mode)).toEqual(['armored']);
   });
 
-  it('dance unarmored: heavy armor still wins when it provides higher AC than dance', () => {
-    // Plate (18) vs dance (10 + 2 + 6 = 18) → tie, but let's test plate(20) beats dance(18)
-    const result = resolveAc(armoredBundles, 2, { totalBase: 20, shieldBonus: 0 }, 6);
-    // armored: 20, dance: 10+2+6=18 → effective = 20
-    expect(result.effective).toBe(20);
+  it('dance unarmored: does not apply while holding a Shield', () => {
+    // No body armor (armored falls back to 10 + 3 = 13) + Shield 2 → 15, not 10 + 3 + 4 + 2
+    const result = resolveAc(armoredBundles, 3, { totalBase: null, shieldBonus: 2 }, 4);
+    expect(result.effective).toBe(15);
+  });
+
+  it('dance unarmored: applies when no armor and no shield are equipped', () => {
+    expect(resolveAc(armoredBundles, 2, { totalBase: null, shieldBonus: 0 }, 5).effective).toBe(17);
   });
 });

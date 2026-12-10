@@ -354,7 +354,8 @@
         "armorLight": "light armor",
         "armorMedium": "medium armor",
         "armorHeavy": "heavy armor",
-        "armorShield": "a shield"
+        "armorShield": "a shield",
+        "instrument": "a musical instrument"
       },
       "sections": {
         "loadout": "Loadout",
