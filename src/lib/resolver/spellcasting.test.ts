@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { resolveSpellcasting } from '@/lib/resolver/spellcasting';
 import type { GrantBundle } from '@/types/sources';
-import type { AbilityKey } from '@/lib/dnd-helpers';
+import type { AbilityKey, ClassId } from '@/lib/dnd-helpers';
 import type { ResolvedAbility } from '@/types/resolved';
 
 // ---------------------------------------------------------------------------
@@ -28,73 +28,22 @@ function makeAbilities(
   };
 }
 
-function makeClericBundles(level: number): GrantBundle[] {
-  return [
-    {
-      source: { origin: 'class', id: 'cleric', level },
-      grants: [{ type: 'spellcasting', ability: 'wis', source: 'class' }],
-    },
-  ];
+/** One class bundle per class level, as collectBundles builds them; spellcasting starts at `castsFrom`. */
+function classBundles(classId: ClassId, level: number, ability: AbilityKey, castsFrom = 1): GrantBundle[] {
+  return Array.from({ length: level }, (_, i) => ({
+    source: { origin: 'class' as const, id: classId, level: i + 1 },
+    grants: i + 1 === castsFrom ? [{ type: 'spellcasting' as const, ability, source: 'class' as const }] : [],
+  }));
 }
 
-function makePaladinBundles(level: number): GrantBundle[] {
-  return [
-    {
-      source: { origin: 'class', id: 'paladin', level },
-      grants: [{ type: 'spellcasting', ability: 'cha', source: 'class' }],
-    },
-  ];
-}
-
-function makeRangerBundles({ level }: { level: number }): GrantBundle[] {
-  // Ranger gains spellcasting at L2 (verified in src/lib/sources/classes.ts).
-  // An L1 ranger bundle must not include the spellcasting grant.
-  if (level < 2) {
-    return [{ source: { origin: 'class', id: 'ranger', level }, grants: [] }];
-  }
-  return [
-    {
-      source: { origin: 'class', id: 'ranger', level },
-      grants: [{ type: 'spellcasting', ability: 'wis', source: 'class' }],
-    },
-  ];
-}
-
-function makeDruidBundles(level: number): GrantBundle[] {
-  return [
-    {
-      source: { origin: 'class', id: 'druid', level },
-      grants: [{ type: 'spellcasting', ability: 'wis', source: 'class' }],
-    },
-  ];
-}
-
-function makeWizardBundles(level: number): GrantBundle[] {
-  return [
-    {
-      source: { origin: 'class', id: 'wizard', level },
-      grants: [{ type: 'spellcasting', ability: 'int', source: 'class' }],
-    },
-  ];
-}
-
-function makeWarlockBundles(level: number): GrantBundle[] {
-  return [
-    {
-      source: { origin: 'class', id: 'warlock', level },
-      grants: [{ type: 'spellcasting', ability: 'cha', source: 'class' }],
-    },
-  ];
-}
-
-function makeBardBundles(level: number): GrantBundle[] {
-  return [
-    {
-      source: { origin: 'class', id: 'bard', level },
-      grants: [{ type: 'spellcasting', ability: 'cha', source: 'class' }],
-    },
-  ];
-}
+const makeClericBundles = (level: number) => classBundles('cleric', level, 'wis');
+const makePaladinBundles = (level: number) => classBundles('paladin', level, 'cha');
+// Ranger gains spellcasting at L2 (verified in src/lib/sources/classes.ts).
+const makeRangerBundles = ({ level }: { level: number }) => classBundles('ranger', level, 'wis', 2);
+const makeDruidBundles = (level: number) => classBundles('druid', level, 'wis');
+const makeWizardBundles = (level: number) => classBundles('wizard', level, 'int');
+const makeWarlockBundles = (level: number) => classBundles('warlock', level, 'cha');
+const makeBardBundles = (level: number) => classBundles('bard', level, 'cha');
 
 const NO_BUNDLES: readonly GrantBundle[] = [];
 
@@ -268,76 +217,24 @@ describe('resolveSpellcasting', () => {
     });
   });
 
-  describe('preparedCount', () => {
-    it('cleric L5 wis+3 → 8', () => {
-      const abilities = makeAbilities({ wis: 16 });
-      const result = resolveSpellcasting(makeClericBundles(5), abilities, 3, 5);
-      expect(result!.preparedCount).toBe(8);
+  describe('preparedCount (2024 class tables, independent of the ability modifier)', () => {
+    it.each([
+      ['cleric L5', () => makeClericBundles(5), 5, 9],
+      ['paladin L4', () => makePaladinBundles(4), 4, 5],
+      ['ranger L8', () => makeRangerBundles({ level: 8 }), 8, 7],
+      ['bard L5', () => makeBardBundles(5), 5, 9],
+      ['warlock L5', () => makeWarlockBundles(5), 5, 6],
+      ['druid L1', () => makeDruidBundles(1), 1, 4],
+      ['druid L20', () => makeDruidBundles(20), 20, 22],
+      ['wizard L1', () => makeWizardBundles(1), 1, 4],
+    ] as const)('%s', (_label, bundles, level, expected) => {
+      const result = resolveSpellcasting(bundles(), makeAbilities({}), 2, level);
+      expect(result!.preparedCount).toBe(expected);
     });
 
-    it('paladin L4 cha+1 → 5', () => {
-      const abilities = makeAbilities({ cha: 12 });
-      const result = resolveSpellcasting(makePaladinBundles(4), abilities, 2, 4);
-      expect(result!.preparedCount).toBe(5);
-    });
-
-    it('ranger L8 wis+2 → 10', () => {
-      const abilities = makeAbilities({ wis: 14 });
-      const result = resolveSpellcasting(makeRangerBundles({ level: 8 }), abilities, 3, 8);
-      expect(result!.preparedCount).toBe(10);
-    });
-
-    it('bard L5 → preparedCount 0 (known-spell caster)', () => {
-      const abilities = makeAbilities({ cha: 16 });
-      const result = resolveSpellcasting(makeBardBundles(5), abilities, 3, 5);
-      expect(result!.preparedCount).toBe(0);
-    });
-
-    it('warlock L5 → preparedCount 0 (known-spell caster)', () => {
-      const abilities = makeAbilities({ cha: 16 });
-      const result = resolveSpellcasting(makeWarlockBundles(5), abilities, 3, 5);
-      expect(result!.preparedCount).toBe(0);
-    });
-
-    it('floors preparedCount at 1 when level + mod would be 0 or negative (cleric L1 wis-2)', () => {
-      const abilities = makeAbilities({ wis: 6 });
-      const result = resolveSpellcasting(makeClericBundles(1), abilities, 2, 1);
-      expect(result!.preparedCount).toBe(1);
-    });
-
-    it('druid L1 wis+2 → 3', () => {
-      // max(1, 1 + 2) = 3
-      const abilities = makeAbilities({ wis: 14 });
-      const result = resolveSpellcasting(makeDruidBundles(1), abilities, 2, 1);
-      expect(result!.preparedCount).toBe(3);
-    });
-
-    it('druid L20 wis+4 → 24', () => {
-      // max(1, 20 + 4) = 24
-      const abilities = makeAbilities({ wis: 18 });
-      const result = resolveSpellcasting(makeDruidBundles(20), abilities, 6, 20);
-      expect(result!.preparedCount).toBe(24);
-    });
-
-    it('wizard L1 int 8 (mod -1) → 1 (floor)', () => {
-      // max(1, 1 + (-1)) = max(1, 0) = 1
-      const abilities = makeAbilities({ int: 8 });
-      const result = resolveSpellcasting(makeWizardBundles(1), abilities, 2, 1);
-      expect(result!.preparedCount).toBe(1);
-    });
-
-    it('paladin L2 cha+1 → 3', () => {
-      // max(1, 2 + 1) = 3
-      const abilities = makeAbilities({ cha: 12 });
-      const result = resolveSpellcasting(makePaladinBundles(2), abilities, 2, 2);
-      expect(result!.preparedCount).toBe(3);
-    });
-
-    it('ranger L2 wis 6 (mod -2) → 1 (floor — raw 0 clamped)', () => {
-      // max(1, 2 + (-2)) = max(1, 0) = 1 — floor branch actually triggers
-      const abilities = makeAbilities({ wis: 6 });
-      const result = resolveSpellcasting(makeRangerBundles({ level: 2 }), abilities, 2, 2);
-      expect(result!.preparedCount).toBe(1);
+    it('a low spellcasting ability does not lower the count (cleric L1 wis 6)', () => {
+      const result = resolveSpellcasting(makeClericBundles(1), makeAbilities({ wis: 6 }), 2, 1);
+      expect(result!.preparedCount).toBe(4);
     });
   });
 
@@ -393,21 +290,19 @@ describe('resolveSpellcasting', () => {
       expect(result!.pactMagic).toBeNull();
     });
 
-    it('level 5 wis+2 → preparedCount 7 (level + wisMod)', () => {
-      // max(1, 5 + 2) = 7
+    it('level 5 → preparedCount 9 (2024 Druid table)', () => {
       const result = resolveSpellcasting(makeDruidBundles(5), abilities, 3, 5);
-      expect(result!.preparedCount).toBe(7);
+      expect(result!.preparedCount).toBe(9);
     });
   });
 
   describe('full caster (wizard) spell slots', () => {
-    it('level 1 int+4 → slots [2], preparedCount 5', () => {
-      // max(1, 1 + 4) = 5
+    it('level 1 int+4 → slots [2], preparedCount 4 (2024 Wizard table)', () => {
       const abilities = makeAbilities({ int: 18 });
       const result = resolveSpellcasting(makeWizardBundles(1), abilities, 2, 1);
       expect(result!.slots).toEqual([2]);
       expect(result!.pactMagic).toBeNull();
-      expect(result!.preparedCount).toBe(5);
+      expect(result!.preparedCount).toBe(4);
     });
   });
 
@@ -419,7 +314,6 @@ describe('resolveSpellcasting', () => {
     });
 
     it('level 2: slots [2], positive preparedCount', () => {
-      // max(1, 2 + 2) = 4
       const abilities = makeAbilities({ wis: 14 });
       const result = resolveSpellcasting(makeRangerBundles({ level: 2 }), abilities, 2, 2);
       expect(result!.slots).toEqual([2]);
@@ -447,7 +341,7 @@ describe('resolveSpellcasting', () => {
       expect(result).not.toBeNull();
       expect(result!.ability).toBe('wis');
       expect(result!.slots).toEqual([2]); // cleric L1 full-caster slots
-      expect(result!.preparedCount).toBe(4); // max(1, 1 + 3)
+      expect(result!.preparedCount).toBe(4); // 2024 Cleric table, level 1
     });
   });
 
@@ -881,5 +775,13 @@ describe('resolveSpellcasting', () => {
       expect(l1Entry).toBeDefined();
       expect(l1Entry!.count).toBe(2);
     });
+  });
+});
+
+describe('preparedCount follows the casting class level in a multiclass build', () => {
+  it('Cleric 1 / Fighter 9 prepares 4 (Cleric level 1), not the level 10 value', () => {
+    const bundles = [...classBundles('cleric', 1, 'wis'), ...classBundles('fighter', 9, 'str', 99)];
+    const result = resolveSpellcasting(bundles, makeAbilities({ wis: 16 }), 4, 10);
+    expect(result!.preparedCount).toBe(4);
   });
 });

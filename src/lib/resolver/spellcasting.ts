@@ -2,7 +2,7 @@ import type { GrantBundle } from '@/types/sources';
 import type { AbilityKey, ClassId } from '@/lib/dnd-helpers';
 import type { ResolvedAbility, ResolvedSpellcasting, SpellLevel } from '@/types/resolved';
 import { getPactMagicSlots, getPreparedSpellCount, getSpellSlots } from '@/lib/dnd-helpers';
-import { collectGrantsByType } from '@/lib/resolver/helpers';
+import { collectGrantsByType, getClassLevel } from '@/lib/resolver/helpers';
 import { getSpellDef } from '@/lib/sources/spells';
 import { getLogger } from '@/lib/logger';
 
@@ -30,12 +30,11 @@ export function resolveSpellcasting(
   let spellSaveDC: number | null = null;
   let spellAttackBonus: number | null = null;
   let classId: ClassId | null = null;
-  let abilityMod = 0;
 
   if (spellcastingGrants.length > 0) {
     const primary = spellcastingGrants.find((g) => g.grant.source === 'class') ?? spellcastingGrants[0];
     ability = primary.grant.ability;
-    abilityMod = abilities[ability].modifier;
+    const abilityMod = abilities[ability].modifier;
     spellSaveDC = 8 + proficiencyBonus + abilityMod;
     spellAttackBonus = proficiencyBonus + abilityMod;
     classId = primary.source.origin === 'class' ? primary.source.id : null;
@@ -83,7 +82,8 @@ export function resolveSpellcasting(
   const isWarlock = classId === 'warlock';
   const pactMagic = isWarlock ? getPactMagicSlots(level) : null;
   const slots = isWarlock ? [] : classId ? getSpellSlots(classId, level) : [];
-  const preparedCount = classId ? getPreparedSpellCount(classId, level, abilityMod) : 0;
+  // Prepared count follows the casting class's own level (a Cleric 1 / Fighter 9 prepares 4).
+  const preparedCount = classId ? getPreparedSpellCount(classId, getClassLevel(bundles, classId)) : 0;
 
   return {
     ability,

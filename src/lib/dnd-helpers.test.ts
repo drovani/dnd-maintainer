@@ -34,7 +34,7 @@ import {
   toggleLanguageProficiencyChoice,
   toggleToolProficiencyChoice,
 } from '@/lib/dnd-helpers';
-import type { DndClass, DndSpecies, ExhaustionLevel, Proficiencies, SpeciesId } from '@/lib/dnd-helpers';
+import type { ClassId, DndClass, DndSpecies, ExhaustionLevel, Proficiencies, SpeciesId } from '@/lib/dnd-helpers';
 import { getLogger } from '@/lib/logger';
 
 // ---------------------------------------------------------------------------
@@ -187,29 +187,41 @@ describe('getPactMagicSlots', () => {
 // getPreparedSpellCount
 // ---------------------------------------------------------------------------
 describe('getPreparedSpellCount', () => {
-  it.each<[string, number, number, number]>([
-    ['cleric', 5, 3, 8],
-    ['cleric', 1, -2, 1],
-    ['cleric', 1, 0, 1],
-    ['druid', 3, 2, 5],
-    ['wizard', 5, 3, 8],
-    ['paladin', 4, 1, 5],
-    ['ranger', 8, 2, 10],
-  ])('%s level %i abilityMod %i → preparedCount %i', (classId, classLevel, abilityMod, expected) => {
-    expect(getPreparedSpellCount(classId, classLevel, abilityMod)).toBe(expected);
+  // SRD 5.2.1 class tables, Prepared Spells column.
+  it.each<[ClassId, number, number]>([
+    ['bard', 1, 4],
+    ['bard', 5, 9],
+    ['bard', 20, 22],
+    ['cleric', 1, 4],
+    ['cleric', 12, 16],
+    ['cleric', 14, 17],
+    ['druid', 20, 22],
+    ['sorcerer', 1, 2],
+    ['sorcerer', 2, 4],
+    ['sorcerer', 3, 6],
+    ['wizard', 14, 18],
+    ['wizard', 16, 21],
+    ['wizard', 20, 25],
+    ['paladin', 1, 2],
+    ['paladin', 6, 6],
+    ['paladin', 17, 14],
+    ['ranger', 8, 7],
+    ['ranger', 20, 15],
+    ['warlock', 1, 2],
+    ['warlock', 9, 10],
+    ['warlock', 10, 10],
+    ['warlock', 20, 15],
+  ])('%s level %i → %i prepared spells', (classId, classLevel, expected) => {
+    expect(getPreparedSpellCount(classId, classLevel)).toBe(expected);
   });
 
-  it('floors prepared count at 1 when level + mod is 0 or negative', () => {
-    expect(getPreparedSpellCount('cleric', 1, -2)).toBe(1);
-    expect(getPreparedSpellCount('cleric', 2, -3)).toBe(1);
+  it.each<ClassId>(['fighter', 'barbarian', 'monk', 'rogue'])('%s returns 0 (non-caster)', (classId) => {
+    expect(getPreparedSpellCount(classId, 5)).toBe(0);
   });
 
-  it.each(['bard', 'sorcerer', 'warlock'])('%s returns 0 (known-spell caster)', (classId) => {
-    expect(getPreparedSpellCount(classId, 5, 3)).toBe(0);
-  });
-
-  it('fighter returns 0 (non-caster)', () => {
-    expect(getPreparedSpellCount('fighter', 5, 2)).toBe(0);
+  it('returns 0 below level 1 and caps at the level 20 value', () => {
+    expect(getPreparedSpellCount('wizard', 0)).toBe(0);
+    expect(getPreparedSpellCount('wizard', 21)).toBe(25);
   });
 });
 
