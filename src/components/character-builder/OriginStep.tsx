@@ -5,6 +5,8 @@ import { useGameData } from '@/hooks/useGameData';
 import { type FeatId, type SpeciesId } from '@/lib/dnd-helpers';
 import { FEAT_SOURCES, getFeatSource } from '@/lib/sources';
 import { liveDecisions } from '@/lib/sources/live-decisions';
+import { baseFeatId } from '@/lib/sources/feat-instances';
+import { parseChoiceKey } from '@/types/choices';
 import { mapNonEmpty } from '@/lib/non-empty';
 import { collectGrantsByType } from '@/lib/resolver/helpers';
 import { getChoiceSourceName } from '@/lib/character-builder/choice-source-name';
@@ -17,6 +19,8 @@ import { useParams } from 'react-router-dom';
 import { ChoicePicker } from './ChoicePicker';
 import { LineagePicker } from './LineagePicker';
 import { SPECIES_SOURCES } from '@/lib/sources/species';
+
+const MAGIC_INITIATE_FEATURE_PREFIX = 'feat-magic-initiate-';
 
 /** True for grants that come from an origin feat (Magic Initiate, Skilled…), not a level-up feat. */
 function isOriginFeatSource(source: SourceTag): boolean {
@@ -36,7 +40,10 @@ export function OriginStep() {
   const hasResolvedSpecies = !!species && SPECIES_SOURCES.some((s) => s.id === species);
 
   // Extract background grants (shared filter — avoids repeating the chain)
-  const backgroundGrants = bundles.filter((b) => b.source.origin === 'background').flatMap((b) => b.grants);
+  const backgroundGrants = useMemo(
+    () => bundles.filter((b) => b.source.origin === 'background').flatMap((b) => b.grants),
+    [bundles]
+  );
 
   // Extract background origin grant info for the badge.
   // deriveOriginFeatInfo handles both shapes (feat grant and direct feat-magic-initiate-* feature),
@@ -60,6 +67,18 @@ export function OriginStep() {
         options: mapNonEmpty(grant.options, (o) => ({ optionId: o.optionId, featureId: o.featureId })),
       }));
   }, [bundles]);
+
+  // Magic Initiate lists a background already grants (Acolyte → Cleric, …). A repeat of the feat
+  // must use a different list, so these are blocked in the feat's own list picker.
+  const backgroundMagicInitiateLists = useMemo(() => {
+    const lists = new Set<string>();
+    for (const grant of backgroundGrants) {
+      if (grant.type === 'feature' && grant.feature.id.startsWith(MAGIC_INITIATE_FEATURE_PREFIX)) {
+        lists.add(grant.feature.id.slice(MAGIC_INITIATE_FEATURE_PREFIX.length));
+      }
+    }
+    return lists;
+  }, [backgroundGrants]);
 
   // Species-origin feat-choices (e.g. Human Versatile origin feat picker). Collected from the
   // grant bundles rather than resolved.pendingChoices so the picker STAYS rendered after a feat
@@ -212,6 +231,11 @@ export function OriginStep() {
                 onDecide={(choiceKey, decision) => context.makeChoice(choiceKey, decision)}
                 onClear={(choiceKey) => context.clearChoice(choiceKey)}
                 allDecisions={decisions}
+                takenOptionIds={
+                  baseFeatId(parseChoiceKey(choice.choiceKey).id) === 'magic-initiate'
+                    ? backgroundMagicInitiateLists
+                    : undefined
+                }
               />
             </div>
           ))}

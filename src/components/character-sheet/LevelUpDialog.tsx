@@ -396,6 +396,15 @@ export function LevelUpDialog({
     return out;
   }, [resolvedSkills]);
 
+  // Also counts skills picked by other choices in this dialog, so two picks can't take the same skill
+  const proficientSkillsFor = (choiceKey: ChoiceKey): ReadonlySet<SkillId> => {
+    const out = new Set(proficientSkills);
+    for (const [key, decision] of decisions) {
+      if (key !== choiceKey && decision.type === 'skill-choice') decision.skills.forEach((id) => out.add(id));
+    }
+    return out;
+  };
+
   const abilityTotals = useMemo(() => {
     const out: Partial<Record<AbilityKey, number>> = {};
     for (const [key, ability] of Object.entries(currentAbilities ?? {})) out[key as AbilityKey] = ability.total;
@@ -466,7 +475,7 @@ export function LevelUpDialog({
         onDecide={handleDecide}
         onClear={handleClear}
         allDecisions={mergedDecisions}
-        proficientSkills={proficientSkills}
+        proficientSkills={proficientSkillsFor(choice.choiceKey)}
         abilityTotals={abilityTotals}
       />
     );

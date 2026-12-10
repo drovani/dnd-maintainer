@@ -395,6 +395,23 @@ describe('OriginStep', () => {
     expect(document.getElementById(`choice-feature-${key}-wizard`)).not.toBeDisabled();
   });
 
+  it('blocks the Magic Initiate list the background already grants', () => {
+    const key = createChoiceKey('feature-choice', 'feat', 'magic-initiate', 0);
+    mockCharacter = buildSeedCharacter({ background: 'acolyte' });
+    mockBundles = [
+      {
+        source: { origin: 'background', id: 'acolyte' as const },
+        grants: [{ type: 'feature' as const, feature: { id: 'feat-magic-initiate-cleric' } }],
+      },
+      magicInitiateBundle(),
+    ] as readonly GrantBundle[];
+
+    render(<OriginStep />);
+
+    expect(document.getElementById(`choice-feature-${key}-cleric`)).toBeDisabled();
+    expect(document.getElementById(`choice-feature-${key}-druid`)).not.toBeDisabled();
+  });
+
   it("does not show a level-up feat's option picker (the level-up dialog owns it)", () => {
     const elementalAdept = FEAT_SOURCES.find((f) => f.id === 'elemental-adept')!;
     mockBundles = [{ source: { origin: 'feat', id: 'elemental-adept' }, grants: elementalAdept.grants }];

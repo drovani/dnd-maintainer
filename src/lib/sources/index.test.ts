@@ -679,6 +679,9 @@ describe('feat-origin feature-choice pipeline (build.feats: magic-initiate)', ()
     });
     expect(result.spellcasting?.cantrips).toEqual(['guidance', 'sacred-flame']);
     expect(result.spellcasting?.alwaysPreparedSpells).toEqual(['bless']);
+    // The always-prepared pick doesn't count toward a known-spells target
+    expect(result.spellcasting?.spellsKnown).toEqual([]);
+    expect(result.spellcasting?.cantripsKnown).toBe(2);
     expect(result.pendingChoices.filter((c) => String(c.choiceKey).includes('magic-initiate'))).toEqual([]);
   });
 
@@ -1517,9 +1520,10 @@ describe('repeatable feats taken more than once', () => {
         [secondPick]: { type: 'feat-choice' as const, featId: 'durable' as FeatId },
       },
     };
-    const { bundles } = collectBundles(twice);
+    const { bundles, warnings } = collectBundles(twice);
     const durableBundles = bundles.filter((b) => b.source.origin === 'feat' && b.source.id === 'durable');
     expect(durableBundles).toHaveLength(1);
+    expect(warnings.some((w) => w.includes(secondPick) && w.includes('durable'))).toBe(true);
   });
 });
 

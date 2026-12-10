@@ -890,6 +890,21 @@ describe('ChoicePicker ability-choice at the cap', () => {
     expect(document.getElementById(`choice-ability-${choice.choiceKey}-dex`)).not.toBeDisabled();
     expect(screen.getByText('abilityAtMax')).toBeTruthy();
   });
+
+  it('keeps the only offered ability selectable even at 20, so the pick can be completed', () => {
+    const durable = { ...choice, choiceKey: 'ability-choice:feat:durable:0' as ChoiceKey, from: ['con' as const] };
+    render(
+      <ChoicePicker
+        choice={durable}
+        currentDecision={undefined}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        abilityTotals={{ con: 20 }}
+      />
+    );
+    expect(document.getElementById(`choice-ability-${durable.choiceKey}-con`)).not.toBeDisabled();
+    expect(screen.getByText('abilityAtMax')).toBeTruthy();
+  });
 });
 
 describe('ChoicePicker skill-choice with known skills', () => {

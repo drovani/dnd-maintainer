@@ -364,7 +364,13 @@ export function collectBundles(build: CharacterBuild): CollectBundlesResult {
       const featSource = getFeatSource(decision.featId);
       const alreadyExpanded = expandedFeats.has(decision.featId);
       // A non-repeatable feat that is already on the character adds nothing the second time.
-      if (alreadyExpanded && !featSource?.repeatable) continue;
+      // Say so, since characters saved while the feat was treated as repeatable lose that copy.
+      if (alreadyExpanded && !featSource?.repeatable) {
+        const msg = `feat-choice "${grant.key}" picks "${decision.featId}", which the character already has and can't take twice — this pick has no effect`;
+        warnings.push(msg);
+        logger.warn(msg);
+        continue;
+      }
       if (featSource) {
         const tag: SourceTag = { origin: 'feat', id: decision.featId };
         // Later copies of a repeatable feat get their own sub-choice keys (see feat-instances.ts).

@@ -20,15 +20,17 @@ function PendingChoiceRow({
   currentDecision,
   onDecide,
   onClear,
+  decisions,
 }: {
   choice: PendingChoice;
   currentDecision: ChoiceDecision | undefined;
   onDecide: (key: ChoiceKey, decision: ChoiceDecision) => void;
   onClear: (key: ChoiceKey) => void;
+  /** Live decisions (see liveDecisions), computed once by the panel. */
+  decisions: Readonly<Record<ChoiceKey, ChoiceDecision>>;
 }) {
-  const { resolved, build, bundles } = useCharacterContext();
+  const { resolved, bundles } = useCharacterContext();
   const { t: tc } = useTranslation('common');
-  const decisions = liveDecisions(build?.choices ?? {}, bundles);
 
   if (choice.type === 'subclass') {
     return (
@@ -216,6 +218,7 @@ export function PendingChoicesPanel() {
                 key={`${choice.choiceKey}::${decisionHash}`}
                 choice={choice}
                 currentDecision={currentDecision}
+                decisions={decisions}
                 onDecide={handleDecide}
                 onClear={handleClear}
               />

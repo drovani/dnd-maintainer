@@ -63,6 +63,11 @@ interface ChoicePickerProps {
   readonly proficientSkills?: ReadonlySet<SkillId>;
   /** Current ability score totals. Ability-choice prompts dim abilities already at 20. */
   readonly abilityTotals?: Readonly<Partial<Record<AbilityKey, number>>>;
+  /**
+   * Feature-choice options already taken another way (e.g. the Magic Initiate list a background
+   * grants). Shown but blocked, like options taken by another copy of a repeated feat.
+   */
+  readonly takenOptionIds?: ReadonlySet<string>;
 }
 
 const ABILITY_SCORE_MAX = 20;
@@ -120,6 +125,7 @@ export function ChoicePicker({
   allDecisions,
   proficientSkills,
   abilityTotals,
+  takenOptionIds,
 }: ChoicePickerProps) {
   const { t } = useTranslation('gamedata');
   const { t: tc } = useTranslation('common');
@@ -187,6 +193,10 @@ export function ChoicePicker({
     const pool: readonly AbilityKey[] = rawPool.filter(isAbilityKey);
     const current = currentDecision?.type === 'ability-choice' ? currentDecision.abilities : [];
     const atMax = current.length >= choice.count;
+    // Dim abilities already at 20, unless that would leave too few to fill the pick (e.g. Durable
+    // only offers CON); then the pick stays possible and the badge still explains the lost +1.
+    const isCapped = (abilityKey: AbilityKey) => (abilityTotals?.[abilityKey] ?? 0) >= ABILITY_SCORE_MAX;
+    const blockCapped = pool.filter((a) => !isCapped(a)).length >= choice.count;
 
     return (
       <div className="space-y-2">
@@ -202,8 +212,8 @@ export function ChoicePicker({
           {pool.map((abilityKey) => {
             const isSelected = current.includes(abilityKey);
             // A score already at 20 can't go higher, so the +1 would be lost
-            const atCap = (abilityTotals?.[abilityKey] ?? 0) >= ABILITY_SCORE_MAX;
-            const isDisabled = (atMax || atCap) && !isSelected;
+            const atCap = isCapped(abilityKey);
+            const isDisabled = (atMax || (atCap && blockCapped)) && !isSelected;
             return (
               <div
                 key={abilityKey}
@@ -513,7 +523,9 @@ export function ChoicePicker({
             const label = t(labelKey, { defaultValue: option.featureId });
             const description = t(descKey, { defaultValue: '' });
             // A repeated feat must take a different option each time (e.g. Magic Initiate list)
-            const isTaken = takenByOtherCopy.has(option.optionId) && currentOptionId !== option.optionId;
+            const isTaken =
+              (takenByOtherCopy.has(option.optionId) || (takenOptionIds?.has(option.optionId) ?? false)) &&
+              currentOptionId !== option.optionId;
             return (
               <div
                 key={option.optionId}
