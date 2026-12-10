@@ -19,6 +19,7 @@ import { getItemDef, getItemNameKey, WEAPON_CATALOG } from '@/lib/sources/items'
 import { getBundleDef, getBundleNameKey, getItemsForSlot, resolveBundleRef } from '@/lib/sources/bundles';
 import { FEAT_SOURCES } from '@/lib/sources';
 import type { FeatSource } from '@/lib/sources';
+import type { FeatCategory } from '@/types/sources';
 import { getSpellsForList } from '@/lib/sources/spells';
 import type { SpellId } from '@/types/spells';
 import type { ChoiceDecision, ChoiceKey } from '@/types/choices';
@@ -329,7 +330,11 @@ export function ChoicePicker({
     // Compute the pool: explicit `from` list takes priority; otherwise filter by category.
     // Union with currentFeatId for no-data-loss (keep current selection visible even if its
     // book is now disabled).
-    const basePool: readonly FeatId[] = from ?? featSource.filter((f) => f.category === category).map((f) => f.id);
+    // An Epic Boon slot (level 19) accepts "an Epic Boon feat or another feat of your choice for
+    // which you qualify" (2024 PHB / SRD 5.2.1), so it offers General feats alongside the boons.
+    const poolCategories: readonly FeatCategory[] = category === 'epicBoon' ? ['epicBoon', 'general'] : [category];
+    const basePool: readonly FeatId[] =
+      from ?? featSource.filter((f) => poolCategories.includes(f.category)).map((f) => f.id);
     const pool: readonly FeatId[] =
       currentFeatId && !basePool.includes(currentFeatId) ? [...basePool, currentFeatId] : basePool;
 

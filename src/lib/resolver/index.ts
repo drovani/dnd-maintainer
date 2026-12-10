@@ -107,11 +107,19 @@ export function resolveCharacter(input: ResolverInput): ResolvedCharacter {
     fightingStyleIds
   );
 
-  // Build hitDie array from hit-die grants
-  const hitDieGrants = collectGrantsByType(bundles, 'hit-die');
+  // Hit Dice pool: every class level contributes one Hit Die of that class's size (2024 PHB).
+  // A class declares its die size once, via the level-1 `hit-die` grant; the count is the
+  // character's level in that class. Hit-die grants from any other origin add one die each.
   const hitDieMap = new Map<HitDie, number>();
-  for (const { grant } of hitDieGrants) {
-    hitDieMap.set(grant.die, (hitDieMap.get(grant.die) ?? 0) + 1);
+  const countedClasses = new Set<ClassId>();
+  for (const { grant, source } of collectGrantsByType(bundles, 'hit-die')) {
+    let count = 1;
+    if (source.origin === 'class') {
+      if (countedClasses.has(source.id)) continue;
+      countedClasses.add(source.id);
+      count = getClassLevel(bundles, source.id);
+    }
+    hitDieMap.set(grant.die, (hitDieMap.get(grant.die) ?? 0) + count);
   }
   const hitDie = Array.from(hitDieMap.entries()).map(([die, count]) => ({ die, count }));
 

@@ -413,3 +413,44 @@ describe('resolveAbilities', () => {
     });
   });
 });
+
+describe('resolveAbilities — raised ability-score maximum (maxScore)', () => {
+  const capstone = (ability: 'str' | 'con', bonus = 4, maxScore = 25): GrantBundle => ({
+    source: { origin: 'class', id: 'barbarian', level: 20 },
+    grants: [{ type: 'ability-bonus', ability, bonus, maxScore }],
+  });
+  const standard = (bonus: number): GrantBundle => ({
+    source: { origin: 'species', id: 'human' },
+    grants: [{ type: 'ability-bonus', ability: 'str', bonus }],
+  });
+
+  it.each([
+    // [base, standard bonus, expected total]
+    [20, 0, 24], // 20 + 4 → 24
+    [18, 2, 24], // standard bonuses reach 20 first, capstone adds 4
+    [20, 3, 24], // standard bonuses over 20 are still capped at 20 before the capstone
+    [16, 0, 20], // the capstone is not limited to 20
+    [10, 0, 14],
+  ])('base %i + standard %i + Primal Champion → %i', (base, std, expected) => {
+    const bundles = std > 0 ? [standard(std), capstone('str')] : [capstone('str')];
+    const result = resolveAbilities({ ...BASE, str: base }, bundles, NO_CHOICES);
+    expect(result.str.total).toBe(expected);
+  });
+
+  it('never exceeds the raised maximum', () => {
+    const result = resolveAbilities({ ...BASE, str: 20 }, [capstone('str', 4, 25), capstone('str', 4, 25)], NO_CHOICES);
+    expect(result.str.total).toBe(25);
+  });
+
+  it('a raised-maximum bonus does not lift the cap for standard bonuses', () => {
+    // Without the capstone, 19 + 3 is capped at 20.
+    const result = resolveAbilities({ ...BASE, str: 19 }, [standard(3)], NO_CHOICES);
+    expect(result.str.total).toBe(20);
+  });
+
+  it('lists the capstone in bonuses without leaking maxScore', () => {
+    const result = resolveAbilities({ ...BASE, con: 15 }, [capstone('con')], NO_CHOICES);
+    expect(result.con.total).toBe(19);
+    expect(result.con.bonuses).toEqual([{ value: 4, source: { origin: 'class', id: 'barbarian', level: 20 } }]);
+  });
+});

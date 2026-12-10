@@ -2,6 +2,9 @@ import type { AbilityKey } from '@/lib/dnd-helpers';
 import { getLogger } from '@/lib/logger';
 
 const logger = getLogger('resolver.abilities');
+
+/** The standard ability-score ceiling (2024 PHB): no score can exceed 20 unless a feature says otherwise. */
+export const STANDARD_ABILITY_MAX = 20;
 import type { AbilityScores } from '@/types/database';
 import type { GrantBundle, SourceTag } from '@/types/sources';
 import type { ChoiceKey, ChoiceDecision } from '@/types/choices';
@@ -17,7 +20,10 @@ export function resolveAbilities(
   const keys: readonly AbilityKey[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 
   // Accumulate bonuses per ability
-  const bonusList: Record<AbilityKey, { readonly value: number; readonly source: SourceTag }[]> = {
+  const bonusList: Record<
+    AbilityKey,
+    { readonly value: number; readonly source: SourceTag; readonly maxScore?: number }[]
+  > = {
     str: [],
     dex: [],
     con: [],
@@ -28,7 +34,7 @@ export function resolveAbilities(
 
   // Direct ability-bonus grants
   for (const { grant, source } of collectGrantsByType(bundles, 'ability-bonus')) {
-    bonusList[grant.ability].push({ value: grant.bonus, source });
+    bonusList[grant.ability].push({ value: grant.bonus, source, maxScore: grant.maxScore });
   }
 
   // Ability-choice grants — look up the decision in choices
@@ -71,14 +77,34 @@ export function resolveAbilities(
   for (const key of keys) {
     const base = baseAbilities[key];
     const bonuses = bonusList[key];
-    const rawTotal = base + bonuses.reduce((sum, b) => sum + b.value, 0);
-    const total = Math.min(rawTotal, 20);
+    const total = applyBonusesWithCaps(base, bonuses);
     result[key] = {
       base,
-      bonuses,
+      bonuses: bonuses.map(({ value, source }) => ({ value, source })),
       total,
       modifier: Math.floor((total - 10) / 2),
     };
   }
   return result;
+}
+
+/**
+ * Applies ability bonuses in ascending order of their ceiling. Standard bonuses
+ * (no `maxScore`) are summed and capped at 20 first; each raised-ceiling bonus
+ * (e.g. Primal Champion, +4 to a maximum of 25) is then added and capped at its
+ * own ceiling. A raised-ceiling bonus never lowers a score that is already higher.
+ */
+function applyBonusesWithCaps(
+  base: number,
+  bonuses: readonly { readonly value: number; readonly maxScore?: number }[]
+): number {
+  const standardSum = bonuses.filter((b) => b.maxScore === undefined).reduce((sum, b) => sum + b.value, 0);
+  let total = Math.min(base + standardSum, STANDARD_ABILITY_MAX);
+  const raised = bonuses
+    .filter((b): b is { readonly value: number; readonly maxScore: number } => b.maxScore !== undefined)
+    .sort((a, b) => a.maxScore - b.maxScore);
+  for (const { value, maxScore } of raised) {
+    total = Math.max(total, Math.min(total + value, maxScore));
+  }
+  return total;
 }
