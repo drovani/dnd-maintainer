@@ -61,6 +61,14 @@ export interface AbilityBonusGrant {
   readonly type: 'ability-bonus';
   readonly ability: AbilityKey;
   readonly bonus: number;
+  /**
+   * Raised score ceiling for this bonus. Omitted means the standard maximum of 20.
+   * A capstone such as Barbarian Primal Champion ("Strength and Constitution scores
+   * increase by 4, to a maximum of 25") sets `maxScore: 25`. Bonuses with a higher
+   * ceiling apply after the standard ones, so the normal 20 cap still holds for
+   * everything else.
+   */
+  readonly maxScore?: number;
 }
 
 export interface AbilityChoiceGrant {

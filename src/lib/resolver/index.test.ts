@@ -1801,7 +1801,16 @@ describe('Weapon mastery resolver', () => {
       choices: barbarianL19Build.choices,
       levels: barbarianL19Build.levels,
     });
-    expect(result.features.map((f) => f.feature.id)).toContain('barbarian-epic-boon');
+    // L19 is now an Epic Boon feat-choice rather than a flat feature (#302).
+    expect(result.pendingChoices).toContainEqual(
+      expect.objectContaining({
+        type: 'feat-choice',
+        choiceKey: 'feat-choice:class:barbarian:19',
+        category: 'epicBoon',
+      })
+    );
+    // Every barbarian level adds a d12 Hit Die (#304).
+    expect(result.hitDie).toEqual([{ die: 12, count: 19 }]);
     const asiKeys = result.pendingChoices.filter((c) => c.type === 'asi').map((c) => c.choiceKey);
     // Four class ASIs (L4/8/12/16) — the old L19 ASI is now the Epic Boon.
     expect(asiKeys).toContain('asi:class:barbarian:3');
@@ -3556,5 +3565,84 @@ describe('duplicate picks across choice grants', () => {
       },
     });
     expect(fixed.pendingChoices.filter((c) => c.type === 'expertise-choice')).toHaveLength(0);
+  });
+});
+
+describe('Hit Dice pool scales with class level (#304)', () => {
+  const resolveLevels = (levels: CharacterBuild['levels']) => {
+    const build: CharacterBuild = {
+      speciesId: 'human',
+      backgroundId: 'soldier',
+      baseAbilities: { str: 15, dex: 13, con: 14, int: 8, wis: 10, cha: 12 },
+      abilityMethod: 'standard-array',
+      choices: { 'fighting-style-choice:class:fighter:0': { type: 'fighting-style-choice', styles: ['defense'] } },
+      levels,
+      feats: [],
+      activeItems: [],
+    };
+    const { bundles } = collectBundles(build);
+    return resolveCharacter({
+      baseAbilities: build.baseAbilities,
+      level: levels.length,
+      bundles,
+      choices: build.choices,
+      levels,
+    });
+  };
+
+  it.each([1, 2, 5, 20])('a level-%i Fighter has that many d10 Hit Dice', (n) => {
+    const levels = Array.from({ length: n }, (_, i) => ({
+      classId: 'fighter' as const,
+      classLevel: i + 1,
+      hpRoll: null,
+    }));
+    expect(resolveLevels(levels).hitDie).toEqual([{ die: 10, count: n }]);
+  });
+
+  it('a multiclass character gets one Hit Die per level of each class', () => {
+    const result = resolveLevels([
+      { classId: 'fighter', classLevel: 1, hpRoll: null },
+      { classId: 'fighter', classLevel: 2, hpRoll: null },
+      { classId: 'wizard', classLevel: 1, hpRoll: null },
+      { classId: 'fighter', classLevel: 3, hpRoll: null },
+      { classId: 'wizard', classLevel: 2, hpRoll: null },
+    ]);
+    expect(result.hitDie).toEqual(
+      expect.arrayContaining([
+        { die: 10, count: 3 },
+        { die: 6, count: 2 },
+      ])
+    );
+    expect(result.hitDie).toHaveLength(2);
+  });
+});
+
+describe('ASI / feat either-or pairing needs both grants (#302)', () => {
+  it('a stale ASI decision with no live ASI grant does not hide the Epic Boon feat-choice', () => {
+    const levels = Array.from({ length: 19 }, (_, i) => ({
+      classId: 'barbarian' as const,
+      classLevel: i + 1,
+      hpRoll: null,
+    }));
+    const build: CharacterBuild = {
+      speciesId: 'human',
+      backgroundId: 'soldier',
+      baseAbilities: { str: 15, dex: 13, con: 14, int: 8, wis: 10, cha: 12 },
+      abilityMethod: 'standard-array',
+      // Saved under a key whose ASI grant no longer exists.
+      choices: { 'asi:class:barbarian:19': { type: 'asi', allocation: { str: 2 } } },
+      levels,
+      feats: [],
+      activeItems: [],
+    };
+    const { bundles } = collectBundles(build);
+    const result = resolveCharacter({
+      baseAbilities: build.baseAbilities,
+      level: 19,
+      bundles,
+      choices: build.choices,
+      levels,
+    });
+    expect(result.pendingChoices.map((c) => c.choiceKey)).toContain('feat-choice:class:barbarian:19');
   });
 });

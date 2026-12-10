@@ -255,6 +255,10 @@
       "name": "Indomitable",
       "description": "You can reroll a saving throw that you fail. If you do so, you must use the new roll, and you can't use this feature again until you finish a long rest."
     },
+    "fighter-three-extra-attacks": {
+      "name": "Three Extra Attacks",
+      "description": "You can attack four times instead of once whenever you take the Attack action on your turn."
+    },
     "champion-improved-critical": {
       "name": "Improved Critical",
       "description": "Your weapon attacks score a critical hit on a roll of 19 or 20."
@@ -538,6 +542,10 @@
     "rogue-evasion": {
       "name": "Evasion",
       "description": "When you are subjected to an effect that allows you to make a DEX save to take half damage, you take no damage on a success and half on a failure."
+    },
+    "rogue-stroke-of-luck": {
+      "name": "Stroke of Luck",
+      "description": "If you fail a D20 Test, you can turn the roll into a 20. Once you use this feature, you can't use it again until you finish a Short or Long Rest."
     },
     "thief-fast-hands": {
       "name": "Fast Hands",
@@ -1143,13 +1151,9 @@
       "name": "Indomitable Might",
       "description": "If your total for a Strength check is less than your Strength score, you can use that score in place of the total."
     },
-    "barbarian-epic-boon": {
-      "name": "Epic Boon",
-      "description": "You gain an Epic Boon feat or another feat of your choice for which you qualify. The Boon of Irresistible Offense is recommended."
-    },
     "barbarian-primal-champion": {
       "name": "Primal Champion",
-      "description": "You embody primal power. Your Strength score increases by 4, and your Constitution score increases by 4. Your maximum for those scores is now 24."
+      "description": "You embody primal power. Your Strength and Constitution scores each increase by 4, to a maximum of 25."
     },
     "bard-bardic-inspiration": {
       "name": "Bardic Inspiration",
@@ -1182,10 +1186,6 @@
     "bard-words-of-creation": {
       "name": "Words of Creation",
       "description": "You have mastered the Words of Creation, the primordial language of the universe."
-    },
-    "bard-epic-boon": {
-      "name": "Epic Boon",
-      "description": "You gain an Epic Boon feat or another feat of your choice."
     },
     "cleric-divine-order-protector": {
       "name": "Divine Order: Protector",
@@ -1491,10 +1491,6 @@
       "name": "Body and Mind",
       "description": "You have honed your body and mind to new heights. Your Dexterity and Wisdom scores increase by 4, and your maximum for those scores is now 25."
     },
-    "monk-epic-boon": {
-      "name": "Epic Boon",
-      "description": "You gain an Epic Boon feat or another feat of your choice."
-    },
     "paladin-lay-on-hands": {
       "name": "Lay On Hands",
       "description": "Your blessed touch can heal wounds. You have a pool of healing power that replenishes when you take a long rest. With that pool, you can restore a total number of hit points equal to your paladin level × 5."
@@ -1542,10 +1538,6 @@
     "paladin-aura-expansion": {
       "name": "Aura Expansion",
       "description": "Your Aura of Protection now extends 30 feet rather than 10 feet."
-    },
-    "paladin-epic-boon": {
-      "name": "Epic Boon",
-      "description": "You gain an Epic Boon feat or another feat of your choice."
     },
     "oathofdevotion-sacred-weapon": {
       "name": "Sacred Weapon",
@@ -1719,9 +1711,9 @@
       "name": "Swift Quiver",
       "description": "You always have the Swift Quiver spell prepared."
     },
-    "ranger-epic-boon": {
-      "name": "Epic Boon",
-      "description": "You gain an Epic Boon feat or another feat of your choice."
+    "ranger-foe-slayer": {
+      "name": "Foe Slayer",
+      "description": "The damage die of your Hunter's Mark is a d10 rather than a d6."
     },
     "sorcerer-innate-sorcery": {
       "name": "Innate Sorcery",

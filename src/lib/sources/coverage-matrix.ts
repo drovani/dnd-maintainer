@@ -79,12 +79,18 @@ export const SUBCLASS_MILESTONES_BY_CLASS: Readonly<Record<string, readonly numb
  * 2024 PHB Ability Score Improvement levels common to every class. Level 19 is
  * NOT here: in the 2024 rules every class gains an Epic Boon at level 19 instead
  * of a regular ASI ({@link EPIC_BOON_LEVEL}), so that slot is checked separately
- * and accepts either grant shape.
+ * and must be an `epicBoon` feat-choice.
  */
 export const EXPECTED_ASI_LEVELS: readonly number[] = [4, 8, 12, 16] as const;
 
 /** 2024 PHB level at which every class gains an Epic Boon feat in place of an ASI. */
 export const EPIC_BOON_LEVEL = 19 as const;
+
+/** Classes with Ability Score Improvements beyond the common 4/8/12/16 (SRD 5.2.1 class tables). */
+export const EXTRA_ASI_LEVELS_BY_CLASS: Readonly<Record<string, readonly number[]>> = {
+  fighter: [6, 14],
+  rogue: [10],
+};
 
 /**
  * Golden-verified registry — the ONLY source of "matches the PHB" confidence.
@@ -134,28 +140,27 @@ export function computeClassCoverage(): ForkCoverage {
     const asiLevels = src.levels
       .map((lv, i) => (lv.grants.some((g) => g.type === 'asi') ? i + 1 : null))
       .filter((n): n is number => n !== null);
-    const missingAsi = missingLevels(asiLevels, EXPECTED_ASI_LEVELS);
+    const expectedAsi = [...EXPECTED_ASI_LEVELS, ...(EXTRA_ASI_LEVELS_BY_CLASS[c.id] ?? [])].sort((a, b) => a - b);
+    const missingAsi = missingLevels(asiLevels, expectedAsi);
     if (missingAsi.length > 0) problems.push(`missing ASI at level(s) ${missingAsi.join(', ')}`);
 
-    // Level 19 is the Epic Boon slot in 2024: accept either an ASI grant or an
-    // Epic Boon feature (id ending `-epic-boon`) / epic-boon feat grant. Most class
-    // tables still model it as a plain ASI; only those carrying an actual epic-boon
-    // grant are reported as "Epic Boon@19" so the matrix doesn't overstate coverage.
+    // Level 19 is the Epic Boon slot in 2024: a feat-choice in the `epicBoon` category
+    // (an Epic Boon feat or another feat the character qualifies for). An ASI there is
+    // the 2014 shape and is reported as a problem.
     const hasL19EpicBoon = (src.levels[EPIC_BOON_LEVEL - 1]?.grants ?? []).some(
-      (g) =>
-        (g.type === 'feature' && g.feature.id.endsWith('-epic-boon')) ||
-        (g.type === 'feat' && g.featId.endsWith('-epic-boon'))
+      (g) => g.type === 'feat-choice' && g.category === 'epicBoon'
     );
-    // Reuse the asiLevels scan above rather than re-detecting an ASI grant at level 19.
-    const hasL19Asi = asiLevels.includes(EPIC_BOON_LEVEL);
-    if (!hasL19EpicBoon && !hasL19Asi) problems.push(`missing ASI or Epic Boon at level ${EPIC_BOON_LEVEL}`);
-    const l19Label = hasL19EpicBoon ? 'Epic Boon@19' : 'ASI@19';
+    if (!hasL19EpicBoon) problems.push(`missing Epic Boon at level ${EPIC_BOON_LEVEL}`);
+    if (asiLevels.includes(EPIC_BOON_LEVEL)) problems.push(`unexpected ASI at level ${EPIC_BOON_LEVEL}`);
 
     const status: EntryStatus = problems.length === 0 ? 'complete' : 'partial';
     return {
       id: c.id,
       status,
-      detail: problems.length === 0 ? `20 levels, subclass@3, ASI@4/8/12/16, ${l19Label}` : problems.join('; '),
+      detail:
+        problems.length === 0
+          ? `20 levels, subclass@3, ASI@${expectedAsi.join('/')}, Epic Boon@19`
+          : problems.join('; '),
       goldenVerified: GOLDEN_VERIFIED.has(c.id),
     };
   });

@@ -176,8 +176,26 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
       },
       { grants: [{ type: 'feature', feature: { id: 'barbarian-improved-brutal-strike-2' } }] },
       { grants: [{ type: 'feature', feature: { id: 'barbarian-indomitable-might' } }] },
-      { grants: [{ type: 'feature', feature: { id: 'barbarian-epic-boon' } }] },
-      { grants: [{ type: 'feature', feature: { id: 'barbarian-primal-champion' } }] },
+      {
+        // L19: Epic Boon — an Epic Boon feat or another feat the character qualifies for (SRD 5.2.1).
+        // Index 19 (the level) keeps this key clear of the ASI either-or pairs and of decisions
+        // saved under the 2014-style L19 ASI that this slot replaced.
+        grants: [
+          {
+            type: 'feat-choice',
+            key: createChoiceKey('feat-choice', 'class', 'barbarian', 19),
+            from: null,
+            category: 'epicBoon',
+          },
+        ],
+      },
+      {
+        grants: [
+          { type: 'feature', feature: { id: 'barbarian-primal-champion' } },
+          { type: 'ability-bonus', ability: 'str', bonus: 4, maxScore: 25 },
+          { type: 'ability-bonus', ability: 'con', bonus: 4, maxScore: 25 },
+        ],
+      },
     ],
   },
 
@@ -480,7 +498,6 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
       {
         // L18: +2 spells known (highest: 9)
         grants: [
-          { type: 'feature', feature: { id: 'bard-words-of-creation' } },
           {
             type: 'spell-choice',
             key: createChoiceKey('spell-choice', 'class', 'bard', 18),
@@ -491,17 +508,19 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
         ],
       },
       {
+        // L19: Epic Boon — an Epic Boon feat or another feat the character qualifies for (SRD 5.2.1).
+        // Index 19 (the level) keeps this key clear of the ASI either-or pairs and of decisions
+        // saved under the 2014-style L19 ASI that this slot replaced.
         grants: [
-          { type: 'asi', key: createChoiceKey('asi', 'class', 'bard', 4), points: 2, from: null },
           {
             type: 'feat-choice',
-            key: createChoiceKey('feat-choice', 'class', 'bard', 4),
+            key: createChoiceKey('feat-choice', 'class', 'bard', 19),
             from: null,
-            category: 'general',
+            category: 'epicBoon',
           },
         ],
       },
-      { grants: [{ type: 'feature', feature: { id: 'bard-epic-boon' } }] },
+      { grants: [{ type: 'feature', feature: { id: 'bard-words-of-creation' } }] },
     ],
   },
 
@@ -654,13 +673,15 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
       EMPTY_LEVEL,
       { grants: [{ type: 'feature', feature: { id: 'cleric-channel-divinity-3' } }] },
       {
+        // L19: Epic Boon — an Epic Boon feat or another feat the character qualifies for (SRD 5.2.1).
+        // Index 19 (the level) keeps this key clear of the ASI either-or pairs and of decisions
+        // saved under the 2014-style L19 ASI that this slot replaced.
         grants: [
-          { type: 'asi', key: createChoiceKey('asi', 'class', 'cleric', 4), points: 2, from: null },
           {
             type: 'feat-choice',
-            key: createChoiceKey('feat-choice', 'class', 'cleric', 4),
+            key: createChoiceKey('feat-choice', 'class', 'cleric', 19),
             from: null,
-            category: 'general',
+            category: 'epicBoon',
           },
         ],
       },
@@ -839,13 +860,15 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
       EMPTY_LEVEL,
       { grants: [{ type: 'feature', feature: { id: 'druid-beast-spells' } }] },
       {
+        // L19: Epic Boon — an Epic Boon feat or another feat the character qualifies for (SRD 5.2.1).
+        // Index 19 (the level) keeps this key clear of the ASI either-or pairs and of decisions
+        // saved under the 2014-style L19 ASI that this slot replaced.
         grants: [
-          { type: 'asi', key: createChoiceKey('asi', 'class', 'druid', 4), points: 2, from: null },
           {
             type: 'feat-choice',
-            key: createChoiceKey('feat-choice', 'class', 'druid', 4),
+            key: createChoiceKey('feat-choice', 'class', 'druid', 19),
             from: null,
-            category: 'general',
+            category: 'epicBoon',
           },
         ],
       },
@@ -982,12 +1005,39 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
         ],
       },
       EMPTY_LEVEL,
-      EMPTY_LEVEL,
-      EMPTY_LEVEL,
-      EMPTY_LEVEL,
+      {
+        grants: [
+          { type: 'asi', key: createChoiceKey('asi', 'class', 'fighter', 3), points: 2, from: null },
+          {
+            type: 'feat-choice',
+            key: createChoiceKey('feat-choice', 'class', 'fighter', 3),
+            from: null,
+            category: 'general',
+          },
+        ],
+      },
       EMPTY_LEVEL,
       {
         grants: [
+          { type: 'asi', key: createChoiceKey('asi', 'class', 'fighter', 4), points: 2, from: null },
+          {
+            type: 'feat-choice',
+            key: createChoiceKey('feat-choice', 'class', 'fighter', 4),
+            from: null,
+            category: 'general',
+          },
+        ],
+      },
+      EMPTY_LEVEL,
+      {
+        grants: [
+          { type: 'asi', key: createChoiceKey('asi', 'class', 'fighter', 5), points: 2, from: null },
+          {
+            type: 'feat-choice',
+            key: createChoiceKey('feat-choice', 'class', 'fighter', 5),
+            from: null,
+            category: 'general',
+          },
           {
             type: 'weapon-mastery-choice',
             key: createChoiceKey('weapon-mastery-choice', 'class', 'fighter', 3),
@@ -997,8 +1047,20 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
       },
       EMPTY_LEVEL,
       EMPTY_LEVEL,
-      EMPTY_LEVEL,
-      EMPTY_LEVEL,
+      {
+        // L19: Epic Boon — an Epic Boon feat or another feat the character qualifies for (SRD 5.2.1).
+        // Index 19 (the level) keeps this key clear of the ASI either-or pairs and of decisions
+        // saved under the 2014-style L19 ASI that this slot replaced.
+        grants: [
+          {
+            type: 'feat-choice',
+            key: createChoiceKey('feat-choice', 'class', 'fighter', 19),
+            from: null,
+            category: 'epicBoon',
+          },
+        ],
+      },
+      { grants: [{ type: 'feature', feature: { id: 'fighter-three-extra-attacks' } }] },
     ],
   },
 
@@ -1121,19 +1183,27 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
         ],
       },
       EMPTY_LEVEL,
-      { grants: [{ type: 'feature', feature: { id: 'monk-body-and-mind' } }] },
+      EMPTY_LEVEL,
       {
+        // L19: Epic Boon — an Epic Boon feat or another feat the character qualifies for (SRD 5.2.1).
+        // Index 19 (the level) keeps this key clear of the ASI either-or pairs and of decisions
+        // saved under the 2014-style L19 ASI that this slot replaced.
         grants: [
-          { type: 'asi', key: createChoiceKey('asi', 'class', 'monk', 4), points: 2, from: null },
           {
             type: 'feat-choice',
-            key: createChoiceKey('feat-choice', 'class', 'monk', 4),
+            key: createChoiceKey('feat-choice', 'class', 'monk', 19),
             from: null,
-            category: 'general',
+            category: 'epicBoon',
           },
         ],
       },
-      { grants: [{ type: 'feature', feature: { id: 'monk-epic-boon' } }] },
+      {
+        grants: [
+          { type: 'feature', feature: { id: 'monk-body-and-mind' } },
+          { type: 'ability-bonus', ability: 'dex', bonus: 4, maxScore: 25 },
+          { type: 'ability-bonus', ability: 'wis', bonus: 4, maxScore: 25 },
+        ],
+      },
     ],
   },
 
@@ -1251,17 +1321,19 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
       EMPTY_LEVEL,
       { grants: [{ type: 'feature', feature: { id: 'paladin-aura-expansion' } }] },
       {
+        // L19: Epic Boon — an Epic Boon feat or another feat the character qualifies for (SRD 5.2.1).
+        // Index 19 (the level) keeps this key clear of the ASI either-or pairs and of decisions
+        // saved under the 2014-style L19 ASI that this slot replaced.
         grants: [
-          { type: 'asi', key: createChoiceKey('asi', 'class', 'paladin', 4), points: 2, from: null },
           {
             type: 'feat-choice',
-            key: createChoiceKey('feat-choice', 'class', 'paladin', 4),
+            key: createChoiceKey('feat-choice', 'class', 'paladin', 19),
             from: null,
-            category: 'general',
+            category: 'epicBoon',
           },
         ],
       },
-      { grants: [{ type: 'feature', feature: { id: 'paladin-epic-boon' } }] },
+      EMPTY_LEVEL,
     ],
   },
 
@@ -1401,17 +1473,19 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
       { grants: [{ type: 'feature', feature: { id: 'ranger-conjure-volley' } }] },
       { grants: [{ type: 'feature', feature: { id: 'ranger-swift-quiver' } }] },
       {
+        // L19: Epic Boon — an Epic Boon feat or another feat the character qualifies for (SRD 5.2.1).
+        // Index 19 (the level) keeps this key clear of the ASI either-or pairs and of decisions
+        // saved under the 2014-style L19 ASI that this slot replaced.
         grants: [
-          { type: 'asi', key: createChoiceKey('asi', 'class', 'ranger', 4), points: 2, from: null },
           {
             type: 'feat-choice',
-            key: createChoiceKey('feat-choice', 'class', 'ranger', 4),
+            key: createChoiceKey('feat-choice', 'class', 'ranger', 19),
             from: null,
-            category: 'general',
+            category: 'epicBoon',
           },
         ],
       },
-      { grants: [{ type: 'feature', feature: { id: 'ranger-epic-boon' } }] },
+      { grants: [{ type: 'feature', feature: { id: 'ranger-foe-slayer' } }] },
     ],
   },
 
@@ -1535,15 +1609,49 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
         ],
       },
       EMPTY_LEVEL,
+      {
+        grants: [
+          { type: 'asi', key: createChoiceKey('asi', 'class', 'rogue', 3), points: 2, from: null },
+          {
+            type: 'feat-choice',
+            key: createChoiceKey('feat-choice', 'class', 'rogue', 3),
+            from: null,
+            category: 'general',
+          },
+        ],
+      },
       EMPTY_LEVEL,
       EMPTY_LEVEL,
       EMPTY_LEVEL,
+      {
+        grants: [
+          { type: 'asi', key: createChoiceKey('asi', 'class', 'rogue', 4), points: 2, from: null },
+          {
+            type: 'feat-choice',
+            key: createChoiceKey('feat-choice', 'class', 'rogue', 4),
+            from: null,
+            category: 'general',
+          },
+        ],
+      },
       EMPTY_LEVEL,
       EMPTY_LEVEL,
-      EMPTY_LEVEL,
-      EMPTY_LEVEL,
-      EMPTY_LEVEL,
-      EMPTY_LEVEL,
+      {
+        // L19: Epic Boon — an Epic Boon feat or another feat the character qualifies for (SRD 5.2.1).
+        // Index 19 (the level) keeps this key clear of the ASI either-or pairs and of decisions
+        // saved under the 2014-style L19 ASI that this slot replaced.
+        grants: [
+          {
+            type: 'feat-choice',
+            key: createChoiceKey('feat-choice', 'class', 'rogue', 19),
+            from: null,
+            category: 'epicBoon',
+          },
+        ],
+      },
+      {
+        grants: [{ type: 'feature', feature: { id: 'rogue-stroke-of-luck', usesPerRest: 'short', usesCount: 1 } }],
+      },
     ],
   },
 
@@ -1603,7 +1711,7 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
           },
         ],
       },
-      EMPTY_LEVEL,
+      { grants: [{ type: 'feature', feature: { id: 'sorcerer-sorcerous-restoration' } }] },
       EMPTY_LEVEL,
       { grants: [{ type: 'feature', feature: { id: 'sorcerer-sorcery-incarnate' } }] },
       {
@@ -1646,19 +1754,21 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
         ],
       },
       EMPTY_LEVEL,
-      { grants: [{ type: 'feature', feature: { id: 'sorcerer-arcane-apotheosis' } }] },
+      EMPTY_LEVEL,
       {
+        // L19: Epic Boon — an Epic Boon feat or another feat the character qualifies for (SRD 5.2.1).
+        // Index 19 (the level) keeps this key clear of the ASI either-or pairs and of decisions
+        // saved under the 2014-style L19 ASI that this slot replaced.
         grants: [
-          { type: 'asi', key: createChoiceKey('asi', 'class', 'sorcerer', 4), points: 2, from: null },
           {
             type: 'feat-choice',
-            key: createChoiceKey('feat-choice', 'class', 'sorcerer', 4),
+            key: createChoiceKey('feat-choice', 'class', 'sorcerer', 19),
             from: null,
-            category: 'general',
+            category: 'epicBoon',
           },
         ],
       },
-      { grants: [{ type: 'feature', feature: { id: 'sorcerer-sorcerous-restoration' } }] },
+      { grants: [{ type: 'feature', feature: { id: 'sorcerer-arcane-apotheosis' } }] },
     ],
   },
 
@@ -1755,13 +1865,15 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
       { grants: [{ type: 'feature', feature: { id: 'warlock-mystic-arcanum-9' } }] },
       EMPTY_LEVEL,
       {
+        // L19: Epic Boon — an Epic Boon feat or another feat the character qualifies for (SRD 5.2.1).
+        // Index 19 (the level) keeps this key clear of the ASI either-or pairs and of decisions
+        // saved under the 2014-style L19 ASI that this slot replaced.
         grants: [
-          { type: 'asi', key: createChoiceKey('asi', 'class', 'warlock', 4), points: 2, from: null },
           {
             type: 'feat-choice',
-            key: createChoiceKey('feat-choice', 'class', 'warlock', 4),
+            key: createChoiceKey('feat-choice', 'class', 'warlock', 19),
             from: null,
-            category: 'general',
+            category: 'epicBoon',
           },
         ],
       },
@@ -1859,13 +1971,15 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
       EMPTY_LEVEL,
       { grants: [{ type: 'feature', feature: { id: 'wizard-spell-mastery' } }] },
       {
+        // L19: Epic Boon — an Epic Boon feat or another feat the character qualifies for (SRD 5.2.1).
+        // Index 19 (the level) keeps this key clear of the ASI either-or pairs and of decisions
+        // saved under the 2014-style L19 ASI that this slot replaced.
         grants: [
-          { type: 'asi', key: createChoiceKey('asi', 'class', 'wizard', 4), points: 2, from: null },
           {
             type: 'feat-choice',
-            key: createChoiceKey('feat-choice', 'class', 'wizard', 4),
+            key: createChoiceKey('feat-choice', 'class', 'wizard', 19),
             from: null,
-            category: 'general',
+            category: 'epicBoon',
           },
         ],
       },
