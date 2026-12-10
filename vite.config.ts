@@ -1,6 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import { devtools } from '@tanstack/devtools-vite';
 import react from '@vitejs/plugin-react';
+import { readFileSync } from 'fs';
 import path from 'path';
 import { defaultExclude, defineConfig } from 'vitest/config';
 
@@ -12,6 +13,12 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  define: {
+    // package.json version, shown in the hidden character .json debug view (#321).
+    __APP_VERSION__: JSON.stringify(
+      (JSON.parse(readFileSync(path.resolve(__dirname, 'package.json'), 'utf8')) as { version: string }).version
+    ),
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
