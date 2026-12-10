@@ -288,7 +288,7 @@ describe('collectBundles', () => {
     expect(subclassBundles).toHaveLength(1);
     const subclassBundle = subclassBundles[0];
     expect(subclassBundle.source.origin === 'subclass' && subclassBundle.source.id).toBe('champion');
-    expect(subclassBundle.grants).toHaveLength(1);
+    expect(subclassBundle.grants).toHaveLength(2);
     const grant = subclassBundle.grants[0];
     expect(grant.type).toBe('feature');
     if (grant.type === 'feature') {

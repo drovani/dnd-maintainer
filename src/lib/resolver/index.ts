@@ -37,7 +37,7 @@ export interface ResolverInput {
   readonly bundles: readonly GrantBundle[];
   readonly choices: Readonly<Record<ChoiceKey, ChoiceDecision>>;
   readonly hpRolls?: readonly (number | null)[];
-  readonly levels?: readonly { readonly hpRoll: number | null }[];
+  readonly levels?: readonly { readonly hpRoll: number | null; readonly classId?: ClassId }[];
   readonly equippedItemIds?: readonly string[];
   readonly persistedItems?: readonly PersistedItem[];
   readonly useDBInventory?: boolean;
@@ -82,7 +82,13 @@ export function resolveCharacter(input: ResolverInput): ResolvedCharacter {
   const skills = resolveSkills(abilities, bundles, proficiencyBonus, choices);
   const proficiencies = resolveProficiencies(bundles, choices);
   const features = resolveFeatures(bundles, abilities, proficiencyBonus);
-  const hitPoints = resolveHp(bundles, hpRolls, conModifier, level);
+  const hitPoints = resolveHp(
+    bundles,
+    hpRolls,
+    conModifier,
+    level,
+    input.levels?.map((l) => l.classId)
+  );
   const speed = resolveSpeed(bundles);
   const spellcasting = resolveSpellcasting(bundles, abilities, proficiencyBonus, level);
 

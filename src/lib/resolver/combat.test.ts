@@ -544,3 +544,62 @@ describe('resolveAc with dance formula', () => {
     expect(resolveAc(armoredBundles, 2, { totalBase: null, shieldBonus: 0 }, 5).effective).toBe(17);
   });
 });
+
+describe('resolveAc — Unarmored Defense armor and Shield rules (2024 PHB)', () => {
+  const withFormula = (formula: 'barbarian' | 'monk'): GrantBundle[] => [
+    { source: { origin: 'species', id: 'human' }, grants: [{ type: 'armor-class', calculation: { mode: 'armored' } }] },
+    {
+      source: { origin: 'class', id: formula, level: 1 },
+      grants: [{ type: 'armor-class', calculation: { mode: 'unarmored', formula } }],
+    },
+  ];
+
+  it('barbarian Unarmored Defense is ignored while wearing body armor', () => {
+    // Chain shirt 13 + DEX 1 = 14; unarmored 10 + 1 + CON 4 = 15 must not apply.
+    const result = resolveAc(withFormula('barbarian'), 1, { totalBase: 14, shieldBonus: 0 }, 0, 4, 0);
+    expect(result.calculations.map((c) => c.mode)).toEqual(['armored']);
+    expect(result.effective).toBe(14);
+  });
+
+  it('barbarian Unarmored Defense still applies with a Shield and no armor', () => {
+    const result = resolveAc(withFormula('barbarian'), 1, { totalBase: null, shieldBonus: 2 }, 0, 4, 0);
+    expect(result.effective).toBe(10 + 1 + 4 + 2);
+  });
+
+  it('monk Unarmored Defense is ignored while wearing body armor', () => {
+    const result = resolveAc(withFormula('monk'), 3, { totalBase: 14, shieldBonus: 0 }, 0, 0, 3);
+    expect(result.effective).toBe(14);
+  });
+
+  it('monk Unarmored Defense is ignored while holding a Shield', () => {
+    // No armor: armored fallback 10 + DEX 3 = 13, plus Shield 2 = 15 (not 10 + 3 + 3 + 2).
+    const result = resolveAc(withFormula('monk'), 3, { totalBase: null, shieldBonus: 2 }, 0, 0, 3);
+    expect(result.calculations.map((c) => c.mode)).toEqual(['armored']);
+    expect(result.effective).toBe(15);
+  });
+
+  it('monk Unarmored Defense applies with no armor and no Shield', () => {
+    const result = resolveAc(withFormula('monk'), 3, null, 0, 0, 3);
+    expect(result.effective).toBe(16);
+  });
+});
+
+describe('resolveHp — multiclass uses each level’s class Hit Die', () => {
+  const bundles: GrantBundle[] = [
+    { source: { origin: 'class', id: 'fighter', level: 1 }, grants: [{ type: 'hit-die', die: 10 }] },
+    { source: { origin: 'class', id: 'wizard', level: 1 }, grants: [{ type: 'hit-die', die: 6 }] },
+  ];
+
+  it('averages each level with the die of the class taken at that level', () => {
+    // Fighter 1 (10) + Wizard 1 average (4) + Wizard 2 average (4), CON +1 each level.
+    expect(resolveHp(bundles, [null, null, null], 1, 3, ['fighter', 'wizard', 'wizard']).max).toBe(10 + 4 + 4 + 3);
+  });
+
+  it('uses the first level’s class die for the level 1 maximum', () => {
+    expect(resolveHp(bundles, [null, null], 0, 2, ['wizard', 'fighter']).max).toBe(6 + 6);
+  });
+
+  it('falls back to the first hit die when level classes are unknown', () => {
+    expect(resolveHp(bundles, [null, null], 0, 2).max).toBe(10 + 6);
+  });
+});

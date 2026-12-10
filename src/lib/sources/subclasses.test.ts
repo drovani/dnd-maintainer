@@ -45,40 +45,28 @@ describe('getSubclassSource — Champion', () => {
     expect(source?.features).toHaveLength(5);
   });
 
-  it('champion level 3 feature grants champion-improved-critical', () => {
-    const source = getSubclassSource('champion');
-    const level3Feature = source?.features.find((f) => f.classLevel === 3);
-    expect(level3Feature).toBeDefined();
-    expect(level3Feature?.grants).toHaveLength(1);
-    const grant = level3Feature?.grants[0];
-    expect(grant?.type).toBe('feature');
-    if (grant?.type === 'feature') {
-      expect(grant.feature.id).toBe('champion-improved-critical');
-    }
+  it('champion level 3 grants Improved Critical and Remarkable Athlete (SRD 5.2.1)', () => {
+    const level3Feature = getSubclassSource('champion')?.features.find((f) => f.classLevel === 3);
+    expect(level3Feature?.grants).toEqual([
+      { type: 'feature', feature: { id: 'champion-improved-critical' } },
+      { type: 'feature', feature: { id: 'champion-remarkable-athlete' } },
+    ]);
   });
 
-  it('champion level 7 feature grants remarkable athlete with ability-check-bonus', () => {
-    const source = getSubclassSource('champion');
-    const level7Feature = source?.features.find((f) => f.classLevel === 7);
-    expect(level7Feature).toBeDefined();
-    expect(level7Feature?.grants).toHaveLength(2);
-    expect(level7Feature?.grants[0]).toMatchObject({ type: 'feature', feature: { id: 'champion-remarkable-athlete' } });
-    expect(level7Feature?.grants[1]).toMatchObject({
-      type: 'ability-check-bonus',
-      abilities: ['str', 'dex', 'con'],
-      value: 'half-proficiency',
-      onlyWhenNotProficient: true,
-      featureId: 'champion-remarkable-athlete',
-    });
+  it('champion Remarkable Athlete no longer grants the 2014 half-proficiency check bonus', () => {
+    const grants = getSubclassSource('champion')?.features.flatMap((f) => f.grants) ?? [];
+    expect(grants.some((g) => g.type === 'ability-check-bonus')).toBe(false);
   });
 
-  it('champion level 10 grants a fighting-style-choice', () => {
-    const source = getSubclassSource('champion');
-    const level10Feature = source?.features.find((f) => f.classLevel === 10);
-    expect(level10Feature).toBeDefined();
-    expect(level10Feature?.grants).toHaveLength(1);
-    const grant = level10Feature?.grants[0];
-    expect(grant?.type).toBe('fighting-style-choice');
+  it('champion level 7 grants Additional Fighting Style with a fighting-style-choice (SRD 5.2.1)', () => {
+    const level7Feature = getSubclassSource('champion')?.features.find((f) => f.classLevel === 7);
+    expect(level7Feature?.grants.map((g) => g.type)).toEqual(['feature', 'fighting-style-choice']);
+    expect(level7Feature?.grants[0]).toMatchObject({ feature: { id: 'champion-additional-fighting-style' } });
+  });
+
+  it('champion level 10 grants Heroic Warrior', () => {
+    const level10Feature = getSubclassSource('champion')?.features.find((f) => f.classLevel === 10);
+    expect(level10Feature?.grants).toEqual([{ type: 'feature', feature: { id: 'champion-heroic-warrior' } }]);
   });
 
   it('champion feature classLevels are 3, 7, 10, 15, 18', () => {
