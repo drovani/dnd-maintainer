@@ -1741,63 +1741,95 @@
     },
     "beastmaster-primal-companion": {
       "name": "Primal Companion",
-      "description": "You magically summon a primal beast — a Beast of the Land, Sea, or Sky — by expending one spell slot. The beast obeys your commands and uses your Proficiency Bonus in place of its own. Its stat block scales with your Ranger level. On each of your turns, you can command the beast to take an action as a Bonus Action. If the beast is slain, you can resummon it by expending a spell slot."
+      "description": "You magically summon a primal beast, which draws strength from your bond with nature. Choose its stat block: Beast of the Land, Beast of the Sea, or Beast of the Sky. The beast is an ally to you and your allies, and it acts during your turn. It can move and use its Reaction on its own, but the only action it takes is the Dodge action unless you take a Bonus Action to command it to take an action in its stat block or some other action. If the beast has died within the last hour, you can take a Magic action to touch it and expend a spell slot to revive it. Whenever you finish a Long Rest, you can summon a different primal beast."
     },
     "beastmaster-exceptional-training": {
       "name": "Exceptional Training",
-      "description": "Your primal companion's capabilities improve. When you use Hunter's Mark on a creature, your companion can also mark the same creature without expending a use of Hunter's Mark. In addition, when you command your companion to take an action, it can also take any combat action as a Bonus Action on the same turn."
+      "description": "When you take a Bonus Action to command your Primal Companion beast to take an action, you can also command it to take the Dash, Disengage, Dodge, or Help action as a Bonus Action. In addition, whenever it hits with an attack roll and deals damage, it can deal your choice of Force damage or its normal damage type."
+    },
+    "beastmaster-bestial-fury": {
+      "name": "Bestial Fury",
+      "description": "When you command your Primal Companion's beast to take the Beast's Strike action, the beast can use it twice. In addition, the first time each turn it hits a creature under the effect of your Hunter's Mark spell, the beast deals extra Force damage equal to the bonus damage of that spell."
+    },
+    "beastmaster-share-spells": {
+      "name": "Share Spells",
+      "description": "When you cast a spell targeting yourself, you can also affect your Primal Companion beast with the spell if the beast is within 30 feet of you."
     },
     "feywanderer-dreadful-strikes": {
       "name": "Dreadful Strikes",
-      "description": "You can augment your weapon strikes with mind-scarring magic drawn from the murky Feywild. When you hit a creature with a weapon, you can deal an extra 1d4 Psychic damage to the target, which can take this extra damage only once per turn."
+      "description": "You can augment your weapon strikes with mind-scarring magic drawn from the murky Feywild. When you hit a creature with a weapon, you can deal an extra 1d4 Psychic damage to the target, which can take this extra damage only once per turn. The extra damage increases to 1d6 when you reach Ranger level 11."
     },
     "feywanderer-otherworldly-glamour": {
       "name": "Otherworldly Glamour",
-      "description": "Whenever you make a Charisma check, you can add your Wisdom modifier to the roll. (Skill proficiency choice — Deception, Performance, or Persuasion — is tracked separately.)"
+      "description": "Whenever you make a Charisma check, you gain a bonus to the check equal to your Wisdom modifier (minimum of +1). You also gain proficiency in one of these skills of your choice: Deception, Performance, or Persuasion."
     },
     "feywanderer-beguiling-twist": {
       "name": "Beguiling Twist",
-      "description": "The magic of the Feywild guards your mind. You and each creature within 30 feet of you have Advantage on saving throws against being Charmed or Frightened. In addition, whenever a creature within 30 feet of you that you can see succeeds on a saving throw against being Charmed or Frightened, you can use your Reaction to force a different creature you can see within 30 feet to make a WIS saving throw (DC = 8 + your Proficiency Bonus + your WIS modifier). If that creature fails the save, it has the Charmed or Frightened condition (your choice) for 1 minute. The condition ends if the target takes any damage."
+      "description": "The magic of the Feywild guards your mind. You have Advantage on saving throws against being Charmed or Frightened. In addition, whenever a creature within 30 feet of you that you can see succeeds on a saving throw against being Charmed or Frightened, you can use your Reaction to force a different creature you can see within 30 feet to make a Wisdom saving throw against your spell save DC. If that creature fails the save, it has the Charmed or Frightened condition (your choice) for 1 minute. The condition ends if the target takes any damage."
+    },
+    "feywanderer-fey-reinforcements": {
+      "name": "Fey Reinforcements",
+      "description": "You can cast Summon Fey without a Material component. You can also cast it once without a spell slot, and you regain the ability to cast it in this way when you finish a Long Rest. Whenever you start casting the spell, you can modify it so that it doesn't require Concentration. If you do so, the spell's duration becomes 1 minute for that casting."
+    },
+    "feywanderer-misty-wanderer": {
+      "name": "Misty Wanderer",
+      "description": "You can cast Misty Step without expending a spell slot. You can do so a number of times equal to your Wisdom modifier (minimum of once), and you regain all expended uses when you finish a Long Rest. In addition, whenever you cast Misty Step, you can bring along one willing creature you can see within 5 feet of yourself. That creature teleports to an unoccupied space of your choice within 5 feet of your destination space."
     },
     "gloomstalker-dread-ambusher": {
       "name": "Dread Ambusher",
-      "description": "On the first turn of each combat, you gain two benefits: your walking speed increases by 10 feet, and if you make an attack with a weapon as part of the Attack action, you can make one additional attack as part of that action. That extra attack deals 1d8 extra damage of the weapon's type on a hit. You also add your Wisdom modifier to your initiative rolls."
+      "description": "You have mastered the art of creating fearsome ambushes, granting you the following benefits. Ambusher's Leap: at the start of your first turn of each combat, your Speed increases by 10 feet until the end of that turn. Dreadful Strike: when you attack a creature and hit it with a weapon, you can deal an extra 2d6 Psychic damage; you can use this benefit only once per turn, a number of times equal to your Wisdom modifier (minimum of once), and you regain all expended uses when you finish a Long Rest. Initiative Bonus: when you roll Initiative, you can add your Wisdom modifier to the roll."
     },
     "gloomstalker-umbral-sight": {
       "name": "Umbral Sight",
-      "description": "You gain Darkvision to a range of 60 feet. If you already have Darkvision, its range increases by 30 feet. You are also naturally adept at hiding from creatures that rely on Darkvision — you are invisible to creatures with Darkvision when they try to detect you using that sense."
+      "description": "You gain Darkvision with a range of 60 feet. If you already have Darkvision when you gain this feature, its range increases by 60 feet. You are also adept at evading creatures that rely on Darkvision. While entirely in Darkness, you have the Invisible condition to any creature that relies on Darkvision to see you in that Darkness."
     },
     "gloomstalker-iron-mind": {
       "name": "Iron Mind",
-      "description": "You gain proficiency in Wisdom saving throws."
+      "description": "You have honed your ability to resist mind-altering powers. You gain proficiency in Wisdom saving throws. If you already have this proficiency, you instead gain proficiency in Intelligence or Charisma saving throws (your choice)."
+    },
+    "gloomstalker-stalkers-flurry": {
+      "name": "Stalker's Flurry",
+      "description": "The Psychic damage of your Dreadful Strike becomes 2d8. In addition, when you use the Dreadful Strike effect of your Dread Ambusher feature, you can cause one of the following additional effects. Sudden Strike: you can make another attack with the same weapon against a different creature that is within 5 feet of the original target and that is within the weapon's range. Mass Fear: the target and each creature within 10 feet of it must make a Wisdom saving throw against your spell save DC; on a failed save, a creature has the Frightened condition until the start of your next turn."
+    },
+    "gloomstalker-shadowy-dodge": {
+      "name": "Shadowy Dodge",
+      "description": "When a creature makes an attack roll against you, you can take a Reaction to impose Disadvantage on that roll. Whether the attack hits or misses, you can then teleport up to 30 feet to an unoccupied space you can see."
     },
     "hunter-hunters-lore": {
       "name": "Hunter's Lore",
-      "description": "When you use Hunter's Mark on a creature, you immediately learn whether the creature has any damage Immunities or Resistances and what they are."
+      "description": "You can call on the forces of nature to reveal certain strengths and weaknesses of your prey. While a creature is marked by your Hunter's Mark, you know whether that creature has any Immunities, Resistances, or Vulnerabilities, and if the creature has any, you know what they are."
     },
     "hunter-hunters-prey": {
       "name": "Hunter's Prey",
-      "description": "You gain one of the following features of your choice: Colossus Slayer or Horde Breaker."
+      "description": "You gain one of the following feature options of your choice: Colossus Slayer or Horde Breaker. Whenever you finish a Short or Long Rest, you can replace the chosen option with the other one."
     },
     "hunter-hunters-prey-colossus-slayer": {
       "name": "Colossus Slayer",
-      "description": "Once per turn, your weapon attack deals an extra 1d8 damage if the target has fewer Hit Points than its Hit Point maximum."
+      "description": "Your tenacity can wear down even the most resilient foes. When you hit a creature with a weapon, the weapon deals an extra 1d8 damage to the target if it's missing any of its Hit Points. You can deal this extra damage only once per turn. Whenever you finish a Short or Long Rest, you can replace this with the other Hunter's Prey option."
     },
     "hunter-hunters-prey-horde-breaker": {
       "name": "Horde Breaker",
-      "description": "Once on each of your turns when you make an attack with a weapon as part of the Attack action, you can make another attack with the same weapon against a different creature within 5 feet of the original target and within your weapon's range."
+      "description": "Once on each of your turns when you make an attack with a weapon, you can make another attack with the same weapon against a different creature that is within 5 feet of the original target, that is within the weapon's range, and that you haven't attacked this turn. Whenever you finish a Short or Long Rest, you can replace this with the other Hunter's Prey option."
     },
     "hunter-defensive-tactics": {
       "name": "Defensive Tactics",
-      "description": "You gain one of the following features of your choice: Escape the Horde or Multiattack Defense."
+      "description": "You gain one of the following feature options of your choice: Escape the Horde or Multiattack Defense. Whenever you finish a Short or Long Rest, you can replace the chosen option with the other one."
     },
     "hunter-defensive-tactics-escape-the-horde": {
       "name": "Escape the Horde",
-      "description": "Opportunity Attacks against you are made with Disadvantage."
+      "description": "Opportunity Attacks have Disadvantage against you. Whenever you finish a Short or Long Rest, you can replace this with the other Defensive Tactics option."
     },
     "hunter-defensive-tactics-multiattack-defense": {
       "name": "Multiattack Defense",
-      "description": "When a creature hits you with an attack roll, that creature has Disadvantage on all other attack rolls against you this turn."
+      "description": "When a creature hits you with an attack roll, that creature has Disadvantage on all other attack rolls against you this turn. Whenever you finish a Short or Long Rest, you can replace this with the other Defensive Tactics option."
+    },
+    "hunter-superior-hunters-prey": {
+      "name": "Superior Hunter's Prey",
+      "description": "Once per turn when you deal damage to a creature marked by your Hunter's Mark, you can also deal that spell's extra damage to a different creature that you can see within 30 feet of the first creature."
+    },
+    "hunter-superior-hunters-defense": {
+      "name": "Superior Hunter's Defense",
+      "description": "When you take damage, you can take a Reaction to give yourself Resistance to that damage and any other damage of the same type until the end of the current turn."
     },
     "ranger-favored-enemy": {
       "name": "Favored Enemy",
@@ -2766,6 +2798,18 @@
     "hand-of-ultimate-mercy": {
       "name": "Hand of Ultimate Mercy",
       "description": "Return a creature that died within the past 24 hours to life (5 Focus Points). Once per Long Rest."
+    },
+    "fey-reinforcements": {
+      "name": "Fey Reinforcements",
+      "description": "Cast Summon Fey once without a spell slot. Regain on a Long Rest."
+    },
+    "misty-wanderer": {
+      "name": "Misty Wanderer",
+      "description": "Cast Misty Step without a spell slot. Uses equal your Wisdom modifier (minimum 1); regain all on a Long Rest."
+    },
+    "dreadful-strike": {
+      "name": "Dreadful Strike",
+      "description": "Deal extra Psychic damage (2d6, or 2d8 from Ranger level 11) on a weapon hit, once per turn. Uses equal your Wisdom modifier (minimum 1); regain all on a Long Rest."
     },
     "wholeness-of-body": {
       "name": "Wholeness of Body",
