@@ -1683,29 +1683,12 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          // Draconic Resilience: +1 HP per Sorcerer level (structural grant)
+          // Draconic Resilience (SRD 5.2.1): HP max +3 at Sorcerer 3, +1 per later Sorcerer level (= +1 per level),
+          // and base AC 10 + DEX + CHA while not wearing armor.
           { type: 'hp-bonus', perLevel: 1 },
-          // Draconic Resilience: AC 13 + DEX mod when not wearing armor (natural armor; structural grant)
-          { type: 'armor-class', calculation: { mode: 'natural', baseAc: 13 } },
-          // Dragon Ancestor: gain proficiency in Draconic language
-          { type: 'proficiency', category: 'language', id: 'draconic' },
-          // Dragon Ancestor: 1-of-10 ancestry choice (Black/Blue/Brass/Bronze/Copper/Gold/Green/Red/Silver/White)
-          {
-            type: 'feature-choice',
-            key: createChoiceKey('feature-choice', 'subclass', 'draconicsorcery', 0),
-            options: [
-              { optionId: 'black', featureId: 'draconicsorcery-dragon-ancestor-black', grants: [] },
-              { optionId: 'blue', featureId: 'draconicsorcery-dragon-ancestor-blue', grants: [] },
-              { optionId: 'brass', featureId: 'draconicsorcery-dragon-ancestor-brass', grants: [] },
-              { optionId: 'bronze', featureId: 'draconicsorcery-dragon-ancestor-bronze', grants: [] },
-              { optionId: 'copper', featureId: 'draconicsorcery-dragon-ancestor-copper', grants: [] },
-              { optionId: 'gold', featureId: 'draconicsorcery-dragon-ancestor-gold', grants: [] },
-              { optionId: 'green', featureId: 'draconicsorcery-dragon-ancestor-green', grants: [] },
-              { optionId: 'red', featureId: 'draconicsorcery-dragon-ancestor-red', grants: [] },
-              { optionId: 'silver', featureId: 'draconicsorcery-dragon-ancestor-silver', grants: [] },
-              { optionId: 'white', featureId: 'draconicsorcery-dragon-ancestor-white', grants: [] },
-            ],
-          },
+          { type: 'armor-class', calculation: { mode: 'unarmored', formula: 'draconic' } },
+          // The 2024 subclass has no Dragon Ancestor choice or Draconic language; the damage type is chosen
+          // with Elemental Affinity at level 6.
           // Expanded spells (always prepared)
           { type: 'spell', spellId: 'alter-self', alwaysPrepared: true },
           { type: 'spell', spellId: 'chromatic-orb', alwaysPrepared: true },
@@ -1723,8 +1706,41 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 6,
         grants: [
-          // Elemental Affinity: add CHA mod to one damage roll of ancestor's element; spend 1 SP for 1hr resistance
+          // Elemental Affinity (SRD 5.2.1): choose Acid, Cold, Fire, Lightning or Poison. You have Resistance to it,
+          // and add your CHA modifier to one damage roll of a spell that deals that type. The key's index 1 keeps
+          // decisions saved for the removed level 3 Dragon Ancestor choice (index 0) from being read as this one.
           { type: 'feature', feature: { id: 'draconicsorcery-elemental-affinity' } },
+          {
+            type: 'feature-choice',
+            key: createChoiceKey('feature-choice', 'subclass', 'draconicsorcery', 1),
+            options: [
+              {
+                optionId: 'acid',
+                featureId: 'draconicsorcery-elemental-affinity-acid',
+                grants: [{ type: 'resistance', damageType: 'acid' }],
+              },
+              {
+                optionId: 'cold',
+                featureId: 'draconicsorcery-elemental-affinity-cold',
+                grants: [{ type: 'resistance', damageType: 'cold' }],
+              },
+              {
+                optionId: 'fire',
+                featureId: 'draconicsorcery-elemental-affinity-fire',
+                grants: [{ type: 'resistance', damageType: 'fire' }],
+              },
+              {
+                optionId: 'lightning',
+                featureId: 'draconicsorcery-elemental-affinity-lightning',
+                grants: [{ type: 'resistance', damageType: 'lightning' }],
+              },
+              {
+                optionId: 'poison',
+                featureId: 'draconicsorcery-elemental-affinity-poison',
+                grants: [{ type: 'resistance', damageType: 'poison' }],
+              },
+            ],
+          },
         ],
       },
       {
@@ -1744,14 +1760,15 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 14,
         grants: [
-          // Dragon Wings: sprout dragon wings as a Bonus Action, gaining a Fly speed equal to your Speed
+          // Dragon Wings: Bonus Action, 60 ft Fly Speed for 1 hour; 1/Long Rest or restore with 3 Sorcery Points
           { type: 'feature', feature: { id: 'draconicsorcery-dragon-wings' } },
         ],
       },
       {
         classLevel: 18,
         grants: [
-          // Dragon Companion: your draconic power manifests as a permanent Dragon form you can assume as a Bonus Action (no cost)
+          // Dragon Companion: cast Summon Dragon without a Material component, once per Long Rest without a slot;
+          // can drop Concentration (duration becomes 1 minute)
           { type: 'feature', feature: { id: 'draconicsorcery-dragon-companion' } },
         ],
       },

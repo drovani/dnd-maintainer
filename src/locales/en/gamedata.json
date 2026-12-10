@@ -709,47 +709,27 @@
     },
     "draconicsorcery-elemental-affinity": {
       "name": "Elemental Affinity",
-      "description": "When you cast a spell that deals damage of the type associated with your Dragon Ancestor, you can add your Charisma modifier to one damage roll of that spell. In addition, you can spend 1 Sorcery Point to gain Resistance to that damage type for 1 hour."
+      "description": "Your draconic magic has an affinity with a damage type associated with dragons. Choose one of those types: Acid, Cold, Fire, Lightning, or Poison. You have Resistance to that damage type, and when you cast a spell that deals damage of that type, you can add your Charisma modifier to one damage roll of that spell."
     },
-    "draconicsorcery-dragon-ancestor-black": {
-      "name": "Dragon Ancestor: Black",
-      "description": "Your draconic ancestor is a Black dragon. Your damage type is Acid."
+    "draconicsorcery-elemental-affinity-acid": {
+      "name": "Elemental Affinity: Acid",
+      "description": "You have Resistance to Acid damage. When you cast a spell that deals Acid damage, you can add your Charisma modifier to one damage roll of that spell."
     },
-    "draconicsorcery-dragon-ancestor-blue": {
-      "name": "Dragon Ancestor: Blue",
-      "description": "Your draconic ancestor is a Blue dragon. Your damage type is Lightning."
+    "draconicsorcery-elemental-affinity-cold": {
+      "name": "Elemental Affinity: Cold",
+      "description": "You have Resistance to Cold damage. When you cast a spell that deals Cold damage, you can add your Charisma modifier to one damage roll of that spell."
     },
-    "draconicsorcery-dragon-ancestor-brass": {
-      "name": "Dragon Ancestor: Brass",
-      "description": "Your draconic ancestor is a Brass dragon. Your damage type is Fire."
+    "draconicsorcery-elemental-affinity-fire": {
+      "name": "Elemental Affinity: Fire",
+      "description": "You have Resistance to Fire damage. When you cast a spell that deals Fire damage, you can add your Charisma modifier to one damage roll of that spell."
     },
-    "draconicsorcery-dragon-ancestor-bronze": {
-      "name": "Dragon Ancestor: Bronze",
-      "description": "Your draconic ancestor is a Bronze dragon. Your damage type is Lightning."
+    "draconicsorcery-elemental-affinity-lightning": {
+      "name": "Elemental Affinity: Lightning",
+      "description": "You have Resistance to Lightning damage. When you cast a spell that deals Lightning damage, you can add your Charisma modifier to one damage roll of that spell."
     },
-    "draconicsorcery-dragon-ancestor-copper": {
-      "name": "Dragon Ancestor: Copper",
-      "description": "Your draconic ancestor is a Copper dragon. Your damage type is Acid."
-    },
-    "draconicsorcery-dragon-ancestor-gold": {
-      "name": "Dragon Ancestor: Gold",
-      "description": "Your draconic ancestor is a Gold dragon. Your damage type is Fire."
-    },
-    "draconicsorcery-dragon-ancestor-green": {
-      "name": "Dragon Ancestor: Green",
-      "description": "Your draconic ancestor is a Green dragon. Your damage type is Poison."
-    },
-    "draconicsorcery-dragon-ancestor-red": {
-      "name": "Dragon Ancestor: Red",
-      "description": "Your draconic ancestor is a Red dragon. Your damage type is Fire."
-    },
-    "draconicsorcery-dragon-ancestor-silver": {
-      "name": "Dragon Ancestor: Silver",
-      "description": "Your draconic ancestor is a Silver dragon. Your damage type is Cold."
-    },
-    "draconicsorcery-dragon-ancestor-white": {
-      "name": "Dragon Ancestor: White",
-      "description": "Your draconic ancestor is a White dragon. Your damage type is Cold."
+    "draconicsorcery-elemental-affinity-poison": {
+      "name": "Elemental Affinity: Poison",
+      "description": "You have Resistance to Poison damage. When you cast a spell that deals Poison damage, you can add your Charisma modifier to one damage roll of that spell."
     },
     "wildmagicsorcery-wild-magic-surge": {
       "name": "Wild Magic Surge",
@@ -777,11 +757,11 @@
     },
     "draconicsorcery-dragon-wings": {
       "name": "Dragon Wings",
-      "description": "As a Bonus Action, you sprout dragon wings from your back, gaining a Fly Speed equal to your Speed, unless you are wearing armor not made to accommodate your wings."
+      "description": "As a Bonus Action, you can cause draconic wings to appear on your back. The wings last for 1 hour or until you dismiss them (no action required). For the duration, you have a Fly Speed of 60 feet. Once you use this feature, you can't use it again until you finish a Long Rest unless you spend 3 Sorcery Points (no action required) to restore your use of it."
     },
     "draconicsorcery-dragon-companion": {
       "name": "Dragon Companion",
-      "description": "You can channel the draconic power within you into a concentrated magical form; as a Bonus Action, you can expend a spell slot to summon a CR-appropriate dragon of your ancestor's type that obeys your commands."
+      "description": "You can cast Summon Dragon without a Material component. You can also cast it once without a spell slot, and you regain the ability to cast it in this way when you finish a Long Rest. Whenever you start casting the spell, you can modify it so that it doesn't require Concentration. If you do so, the spell's duration becomes 1 minute for that casting."
     },
     "wildmagicsorcery-controlled-chaos": {
       "name": "Controlled Chaos",
