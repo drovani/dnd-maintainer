@@ -949,7 +949,7 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 7,
         grants: [
-          // Aura of Devotion: you and allies within 10 ft can't be Charmed; expands to 30 ft at L18
+          // Aura of Devotion: you and allies in your Aura of Protection (10 ft, 30 ft at L18) are immune to Charmed
           { type: 'feature', feature: { id: 'oathofdevotion-aura-of-devotion', inAuraOfProtection: true } },
         ],
       },
@@ -1018,7 +1018,8 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 7,
         grants: [
-          // Aura of Alacrity: Speed +10 ft; allies entering or starting a turn in your Aura of Protection get +10 ft
+          // Aura of Alacrity: Speed +10 ft; allies entering or starting a turn in your Aura of Protection get +10 ft.
+          // Descriptive only: there is no additive speed grant yet, so resolved walking speed doesn't include the +10.
           { type: 'feature', feature: { id: 'oathofglory-aura-of-alacrity', inAuraOfProtection: true } },
         ],
       },
@@ -1087,7 +1088,7 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 7,
         grants: [
-          // Aura of Warding (2024 PHB): you and allies within 10 ft have Resistance to Necrotic,
+          // Aura of Warding (2024 PHB): you and allies in your Aura of Protection have Resistance to Necrotic,
           // Psychic, and Radiant damage (while you are not Incapacitated). The 2024 rule is typed
           // (not the 2014 "damage from spells"), so it maps to plain typed resistance grants — the
           // paladin is always inside their own aura. Allies are covered while in the Aura of Protection,

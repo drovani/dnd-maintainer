@@ -353,6 +353,20 @@ describe('buildFieldValues — features split (2024 sections)', () => {
     expect(checks.inspiration).toBe(true);
   });
 
+  it('adds the Aura of Protection size to aura features', () => {
+    const resolved = makeResolved({
+      features: [
+        {
+          feature: { id: 'paladin-aura-of-protection', inAuraOfProtection: true },
+          source: { origin: 'class', id: 'paladin', level: 6 },
+          auraRadiusFt: 30,
+        },
+      ] as ResolvedCharacter['features'],
+    });
+    const { text } = bfv(resolved, makeCharacter());
+    expect(text.classFeatures).toContain('Aura of Protection (30 ft)');
+  });
+
   it('folds background-granted features into class features rather than dropping them', () => {
     // Backgrounds grant features directly (e.g. Acolyte → feat-magic-initiate-cleric, origin
     // 'background'). These belong to no dedicated 2024 field and are NOT in featSources, so they
