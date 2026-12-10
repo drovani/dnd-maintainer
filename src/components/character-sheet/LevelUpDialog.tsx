@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { RollingNumber } from '@/components/ui/rolling-number';
 import type { ClassId, FightingStyleId } from '@/lib/dnd-helpers';
 import { getGrantsForLevel } from '@/lib/sources/level-grants';
+import { getFeatSource } from '@/lib/sources';
 import { countPickableSpells } from '@/lib/sources/spells';
 import { collectChoiceGrantsFromGrants } from '@/lib/use-all-choice-grants';
 import { parseChoiceKey } from '@/types/choices';
@@ -222,6 +223,32 @@ export function LevelUpDialog({
     return { asiOrFeatPairs: pairs, standaloneChoices: standalone };
   }, [levelChoices]);
 
+  // Sub-choices of any feat picked in this dialog (e.g. Skill Expert's ability, skill and
+  // expertise picks). They are derived from the current feat decision, so switching feats
+  // swaps the list; stale sub-decisions are dropped on confirm.
+  const featSubChoices = useMemo(() => {
+    const out: PendingChoice[] = [];
+    for (const choice of levelChoices) {
+      if (choice.type !== 'feat-choice') continue;
+      const decision = decisions.get(choice.choiceKey);
+      if (decision?.type !== 'feat-choice') continue;
+      const feat = getFeatSource(decision.featId);
+      if (!feat) continue;
+      out.push(
+        ...collectChoiceGrantsFromGrants(
+          feat.grants,
+          { origin: 'feat', id: decision.featId },
+          {
+            resolvedWeaponProficiencies: resolvedWeaponProficiencies,
+            alreadyClaimedMasteries: new Set(),
+            allChosenStyles: [...alreadyChosenStyles],
+          }
+        )
+      );
+    }
+    return out;
+  }, [levelChoices, decisions, resolvedWeaponProficiencies, alreadyChosenStyles]);
+
   // Gate: all choices made?
   const allChoicesMade = useMemo(() => {
     // Check ASI/feat pairs: exactly one of the pair must be satisfied
@@ -230,12 +257,12 @@ export function LevelUpDialog({
       const featSatisfied = isChoiceSatisfied(featChoice, decisions);
       if (!asiSatisfied && !featSatisfied) return false;
     }
-    // Check all standalone choices
-    for (const choice of standaloneChoices) {
+    // Check all standalone choices and the chosen feat's own sub-choices
+    for (const choice of [...standaloneChoices, ...featSubChoices]) {
       if (!isChoiceSatisfied(choice, decisions, allDecisions)) return false;
     }
     return true;
-  }, [asiOrFeatPairs, standaloneChoices, decisions, allDecisions]);
+  }, [asiOrFeatPairs, standaloneChoices, featSubChoices, decisions, allDecisions]);
 
   const canConfirm = hpSelection !== null && allChoicesMade;
 
@@ -281,7 +308,10 @@ export function LevelUpDialog({
 
   const handleConfirm = () => {
     if (hpSelection === null) return;
-    onConfirm(hpSelection, decisions);
+    // Only commit decisions for choices still on screen; this drops sub-choices left over
+    // from a feat the user picked and then swapped for another.
+    const liveKeys = new Set([...levelChoices, ...featSubChoices].map((c) => c.choiceKey));
+    onConfirm(hpSelection, new Map([...decisions].filter(([key]) => liveKeys.has(key))));
     resetState();
     onOpenChange(false);
   };
@@ -317,6 +347,88 @@ export function LevelUpDialog({
     }
     return [...keys];
   }, [standaloneChoices, mergedDecisions]);
+
+  // Skills picked earlier in this dialog (e.g. Skill Expert's proficiency) count as
+  // proficient for expertise pickers, so both halves of a feat can be chosen together.
+  const skillsWithDialogPicks = useMemo(() => {
+    const base = resolvedSkills ?? ({} as ResolvedCharacter['skills']);
+    const picked = [...decisions.values()].flatMap((d) => (d.type === 'skill-choice' ? d.skills : []));
+    if (picked.length === 0) return base;
+    const next = { ...base };
+    for (const skillId of picked) {
+      const current = next[skillId];
+      if (current && !current.proficient) next[skillId] = { ...current, proficient: true };
+    }
+    return next;
+  }, [resolvedSkills, decisions]);
+
+  const renderChoice = (choice: PendingChoice) => {
+    const currentDecision = decisions.get(choice.choiceKey);
+
+    if (choice.type === 'subclass') {
+      return (
+        <SubclassPicker
+          key={choice.choiceKey}
+          choice={choice}
+          currentDecision={currentDecision}
+          onDecide={(key, subclassId) => handleDecide(key, { type: 'subclass', subclassId })}
+          onClear={handleClear}
+          autoCommit
+        />
+      );
+    }
+
+    if (choice.type === 'fighting-style-choice') {
+      return (
+        <FightingStylePicker
+          key={choice.choiceKey}
+          choice={choice}
+          currentDecision={currentDecision}
+          onDecide={handleDecide}
+          onClear={handleClear}
+        />
+      );
+    }
+
+    if (choice.type === 'damage-choice') {
+      return (
+        <DamageTypePicker
+          key={choice.choiceKey}
+          choice={choice}
+          currentDecision={currentDecision}
+          onDecide={handleDecide}
+          onClear={handleClear}
+        />
+      );
+    }
+
+    if (choice.type === 'expertise-choice') {
+      return (
+        <ExpertiseChoicePicker
+          key={choice.choiceKey}
+          choice={choice}
+          currentDecision={currentDecision}
+          allDecisions={mergedDecisions}
+          allExpertiseChoiceKeys={expertiseKeys}
+          resolvedSkills={skillsWithDialogPicks}
+          onDecide={handleDecide}
+          onClear={handleClear}
+        />
+      );
+    }
+
+    // Everything else (skill/tool/language/saving-throw/ability/bundle/lineage/feat/feature/weapon-mastery/spell)
+    return (
+      <ChoicePicker
+        key={choice.choiceKey}
+        choice={choice}
+        currentDecision={currentDecision}
+        onDecide={handleDecide}
+        onClear={handleClear}
+        allDecisions={mergedDecisions}
+      />
+    );
+  };
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -426,74 +538,11 @@ export function LevelUpDialog({
           )
         )}
 
+        {/* Sub-choices of a feat picked above */}
+        {featSubChoices.map(renderChoice)}
+
         {/* All other choice types */}
-        {standaloneChoices.map((choice) => {
-          const currentDecision = decisions.get(choice.choiceKey);
-
-          if (choice.type === 'subclass') {
-            return (
-              <SubclassPicker
-                key={choice.choiceKey}
-                choice={choice}
-                currentDecision={currentDecision}
-                onDecide={(key, subclassId) => handleDecide(key, { type: 'subclass', subclassId })}
-                onClear={handleClear}
-                autoCommit
-              />
-            );
-          }
-
-          if (choice.type === 'fighting-style-choice') {
-            return (
-              <FightingStylePicker
-                key={choice.choiceKey}
-                choice={choice}
-                currentDecision={currentDecision}
-                onDecide={handleDecide}
-                onClear={handleClear}
-              />
-            );
-          }
-
-          if (choice.type === 'damage-choice') {
-            return (
-              <DamageTypePicker
-                key={choice.choiceKey}
-                choice={choice}
-                currentDecision={currentDecision}
-                onDecide={handleDecide}
-                onClear={handleClear}
-              />
-            );
-          }
-
-          if (choice.type === 'expertise-choice') {
-            return (
-              <ExpertiseChoicePicker
-                key={choice.choiceKey}
-                choice={choice}
-                currentDecision={currentDecision}
-                allDecisions={mergedDecisions}
-                allExpertiseChoiceKeys={expertiseKeys}
-                resolvedSkills={resolvedSkills ?? ({} as ResolvedCharacter['skills'])}
-                onDecide={handleDecide}
-                onClear={handleClear}
-              />
-            );
-          }
-
-          // Everything else (skill/tool/language/saving-throw/ability/bundle/lineage/feat/feature/weapon-mastery/spell)
-          return (
-            <ChoicePicker
-              key={choice.choiceKey}
-              choice={choice}
-              currentDecision={currentDecision}
-              onDecide={handleDecide}
-              onClear={handleClear}
-              allDecisions={mergedDecisions}
-            />
-          );
-        })}
+        {standaloneChoices.map(renderChoice)}
 
         <DialogFooter className="gap-2 sm:gap-0">
           <Button variant="ghost" onClick={() => handleOpenChange(false)}>

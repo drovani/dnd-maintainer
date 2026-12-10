@@ -1,0 +1,110 @@
+// Integration test against real source data: picking a feat at an ASI level surfaces the
+// feat's own sub-choices in the dialog and gates Confirm on them.
+import { LevelUpDialog } from '@/components/character-sheet/LevelUpDialog';
+import type { ChoiceDecision, ChoiceKey } from '@/types/choices';
+import type { ResolvedCharacter } from '@/types/resolved';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+
+const ability = (total: number) => ({ base: total, bonuses: [], total, modifier: 0 });
+const skill = (proficient: boolean) => ({ proficient, expertise: false, bonus: 0 });
+
+const ABILITIES = {
+  str: ability(12),
+  dex: ability(14),
+  con: ability(13),
+  int: ability(12),
+  wis: ability(8),
+  cha: ability(16),
+} as unknown as ResolvedCharacter['abilities'];
+
+const SKILLS = {
+  performance: skill(true),
+  persuasion: skill(true),
+  stealth: skill(false),
+  athletics: skill(false),
+} as unknown as ResolvedCharacter['skills'];
+
+function checkbox(idFragment: string): Element {
+  const el = Array.from(document.querySelectorAll('[role="checkbox"]')).find((b) =>
+    (b.getAttribute('aria-labelledby') ?? b.id).includes(idFragment)
+  );
+  if (!el) throw new Error(`checkbox ${idFragment} not found`);
+  return el;
+}
+
+function renderBardLevel4(onConfirm = vi.fn()) {
+  render(
+    <LevelUpDialog
+      open
+      onOpenChange={vi.fn()}
+      onConfirm={onConfirm}
+      hitDie={8}
+      className="Bard"
+      targetLevel={4}
+      classId="bard"
+      currentSubclassId={null}
+      currentAbilities={ABILITIES}
+      alreadyChosenStyles={[]}
+      resolvedWeaponProficiencies={[]}
+      resolvedSkills={SKILLS}
+      allDecisions={{} as Readonly<Record<ChoiceKey, ChoiceDecision>>}
+    />
+  );
+  // Fill the non-feat choices for this level (one cantrip, one 2nd-level spell)
+  fireEvent.click(checkbox('spell-choice:class:bard:1-'));
+  fireEvent.click(checkbox('spell-choice:class:bard:6-'));
+  fireEvent.click(screen.getByText('characterSheet.levelUp.chooseFeat'));
+  return onConfirm;
+}
+
+const confirmButton = () => screen.getByText('characterSheet.levelManagement.confirmLevelUp');
+
+describe('LevelUpDialog feat sub-choices', () => {
+  it('shows Skill Expert sub-choices and blocks Confirm until they are made', () => {
+    const onConfirm = renderBardLevel4();
+    fireEvent.click(document.getElementById('choice-feat-feat-choice:class:bard:0-skill-expert')!);
+
+    expect(confirmButton()).toBeDisabled();
+
+    fireEvent.click(checkbox('choice-ability-ability-choice:feat:skill-expert:0-cha'));
+    fireEvent.click(checkbox('choice-skill-skill-choice:feat:skill-expert:0-stealth'));
+    expect(confirmButton()).toBeDisabled();
+
+    // The skill picked a moment ago is eligible for expertise in the same dialog
+    fireEvent.click(checkbox('expertise-expertise-choice:feat:skill-expert:0-skill-stealth'));
+    expect(confirmButton()).not.toBeDisabled();
+
+    fireEvent.click(confirmButton());
+    const decisions = onConfirm.mock.calls[0][1] as ReadonlyMap<ChoiceKey, ChoiceDecision>;
+    expect(decisions.get('feat-choice:class:bard:0' as ChoiceKey)).toEqual({
+      type: 'feat-choice',
+      featId: 'skill-expert',
+    });
+    expect(decisions.get('ability-choice:feat:skill-expert:0' as ChoiceKey)).toEqual({
+      type: 'ability-choice',
+      abilities: ['cha'],
+    });
+    expect(decisions.has('skill-choice:feat:skill-expert:0' as ChoiceKey)).toBe(true);
+    expect(decisions.has('expertise-choice:feat:skill-expert:0' as ChoiceKey)).toBe(true);
+  });
+
+  it("drops a previous feat's sub-choices when the feat is changed", () => {
+    const onConfirm = renderBardLevel4();
+    fireEvent.click(document.getElementById('choice-feat-feat-choice:class:bard:0-skill-expert')!);
+    fireEvent.click(checkbox('choice-ability-ability-choice:feat:skill-expert:0-cha'));
+
+    fireEvent.click(document.getElementById('choice-feat-feat-choice:class:bard:0-actor')!);
+    fireEvent.click(checkbox('choice-ability-ability-choice:feat:actor:0-cha'));
+    expect(confirmButton()).not.toBeDisabled();
+
+    fireEvent.click(confirmButton());
+    const decisions = onConfirm.mock.calls[0][1] as ReadonlyMap<ChoiceKey, ChoiceDecision>;
+    expect(decisions.has('ability-choice:feat:skill-expert:0' as ChoiceKey)).toBe(false);
+    expect(decisions.has('ability-choice:feat:actor:0' as ChoiceKey)).toBe(true);
+  });
+});

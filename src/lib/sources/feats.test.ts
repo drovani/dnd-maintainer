@@ -203,7 +203,7 @@ describe('FEAT_SOURCES', () => {
       }
     });
 
-    it.each(['magic-initiate', 'elemental-adept', 'resilient'] as const)(
+    it.each(['magic-initiate', 'elemental-adept'] as const)(
       '%s: each option has grants: [] and featureId matching feat-<feat>-<optionId>',
       (featId) => {
         const feat = FEAT_SOURCES.find((f) => f.id === featId);
@@ -223,5 +223,38 @@ describe('FEAT_SOURCES', () => {
         }
       }
     );
+
+    it('resilient: each option grants +1 to that ability and its saving throw proficiency', () => {
+      const feat = FEAT_SOURCES.find((f) => f.id === 'resilient');
+      const choiceGrant = feat?.grants.find((g) => g.type === 'feature-choice');
+      expect(choiceGrant?.type).toBe('feature-choice');
+      if (choiceGrant?.type !== 'feature-choice') return;
+      const abilityFor = {
+        strength: 'str',
+        dexterity: 'dex',
+        constitution: 'con',
+        intelligence: 'int',
+        wisdom: 'wis',
+        charisma: 'cha',
+      } as const;
+      for (const option of choiceGrant.options) {
+        const ability = abilityFor[option.optionId as keyof typeof abilityFor];
+        expect(option.featureId).toBe(`feat-resilient-${option.optionId}`);
+        expect(option.grants).toEqual([
+          { type: 'ability-bonus', ability, bonus: 1 },
+          { type: 'proficiency', category: 'saving-throw', id: ability },
+        ]);
+      }
+    });
+
+    it('every general feat grants a +1 ability score choice (Resilient via its option)', () => {
+      const general = FEAT_SOURCES.filter(
+        (f) => f.category === 'general' && f.id !== 'weapon-master' && f.id !== 'resilient'
+      );
+      for (const feat of general) {
+        const abilityChoice = feat.grants.find((g) => g.type === 'ability-choice');
+        expect(abilityChoice, `${feat.id} should grant an ability-choice`).toMatchObject({ count: 1, bonus: 1 });
+      }
+    });
   });
 });
