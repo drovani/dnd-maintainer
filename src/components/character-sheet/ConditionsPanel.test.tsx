@@ -68,6 +68,11 @@ function buildMinimalCharacter(overrides: Partial<Character> = {}): Character {
   };
 }
 
+/** The condition toggles (they carry aria-pressed), not the exhaustion stepper buttons. */
+function conditionButtons(): HTMLElement[] {
+  return screen.getAllByRole('button').filter((b) => b.hasAttribute('aria-pressed'));
+}
+
 describe('ConditionsPanel', () => {
   it('renders the section heading', () => {
     render(<ConditionsPanel character={buildMinimalCharacter()} onUpdate={vi.fn()} />);
@@ -77,7 +82,7 @@ describe('ConditionsPanel', () => {
 
   it('renders a button per catalog condition except the separately-modeled exhaustion', () => {
     render(<ConditionsPanel character={buildMinimalCharacter()} onUpdate={vi.fn()} />);
-    const buttons = screen.getAllByRole('button');
+    const buttons = conditionButtons();
     // Exhaustion is excluded (it has its own graded exhaustion_level control).
     expect(buttons).toHaveLength(CONDITION_IDS.filter((id) => id !== 'exhaustion').length);
     expect(screen.queryByText('exhaustion.name')).not.toBeInTheDocument();
@@ -85,7 +90,7 @@ describe('ConditionsPanel', () => {
 
   it('all conditions have aria-pressed=false when conditions is empty', () => {
     render(<ConditionsPanel character={buildMinimalCharacter({ conditions: [] })} onUpdate={vi.fn()} />);
-    const buttons = screen.getAllByRole('button');
+    const buttons = conditionButtons();
     for (const btn of buttons) {
       expect(btn).toHaveAttribute('aria-pressed', 'false');
     }
@@ -138,9 +143,81 @@ describe('ConditionsPanel', () => {
     // conditions is typed as required but the guard `?? []` handles runtime undefined
     const character = buildMinimalCharacter({ conditions: undefined as unknown as [] });
     render(<ConditionsPanel character={character} onUpdate={vi.fn()} />);
-    const buttons = screen.getAllByRole('button');
+    const buttons = conditionButtons();
     for (const btn of buttons) {
       expect(btn).toHaveAttribute('aria-pressed', 'false');
     }
+  });
+});
+
+describe('ConditionsPanel — exhaustion and Heroic Inspiration (#223)', () => {
+  it('shows level 0 with no penalty, and only the increase button enabled', () => {
+    render(<ConditionsPanel character={buildMinimalCharacter({ exhaustion_level: 0 })} onUpdate={vi.fn()} />);
+    expect(screen.getByTestId('exhaustion-level')).toHaveTextContent('0');
+    expect(screen.getByRole('button', { name: 'status.decrement' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'status.increment' })).toBeEnabled();
+    expect(screen.queryByText('status.exhaustionPenalty')).toBeNull();
+  });
+
+  it('increments and decrements exhaustion_level through onUpdate', async () => {
+    const onUpdate = vi.fn();
+    render(<ConditionsPanel character={buildMinimalCharacter({ exhaustion_level: 2 })} onUpdate={onUpdate} />);
+    await userEvent.click(screen.getByRole('button', { name: 'status.increment' }));
+    expect(onUpdate).toHaveBeenLastCalledWith({ exhaustion_level: 3 });
+    // Builds on the local value (3), not the stale prop (2).
+    await userEvent.click(screen.getByRole('button', { name: 'status.decrement' }));
+    expect(onUpdate).toHaveBeenLastCalledWith({ exhaustion_level: 2 });
+    expect(screen.getByText(/status\.exhaustionPenalty/)).toBeInTheDocument();
+  });
+
+  it('fast clicks build on each other before the saved value comes back', async () => {
+    const onUpdate = vi.fn();
+    render(<ConditionsPanel character={buildMinimalCharacter({ exhaustion_level: 2 })} onUpdate={onUpdate} />);
+    const plus = screen.getByRole('button', { name: 'status.increment' });
+    await userEvent.click(plus);
+    await userEvent.click(plus);
+    expect(onUpdate.mock.calls.map((c) => c[0])).toEqual([{ exhaustion_level: 3 }, { exhaustion_level: 4 }]);
+    expect(screen.getByTestId('exhaustion-level')).toHaveTextContent('4');
+  });
+
+  it('follows the saved value when it changes (e.g. after a long rest)', () => {
+    const { rerender } = render(
+      <ConditionsPanel character={buildMinimalCharacter({ exhaustion_level: 3 })} onUpdate={vi.fn()} />
+    );
+    rerender(<ConditionsPanel character={buildMinimalCharacter({ exhaustion_level: 2 })} onUpdate={vi.fn()} />);
+    expect(screen.getByTestId('exhaustion-level')).toHaveTextContent('2');
+  });
+
+  it('shows the d20 and speed penalties, and Dead at level 6', () => {
+    const { rerender } = render(
+      <ConditionsPanel character={buildMinimalCharacter({ exhaustion_level: 2 })} onUpdate={vi.fn()} />
+    );
+    expect(screen.getByText(/status\.exhaustionPenalty/)).toHaveTextContent('status.exhaustionSpeedPenalty');
+    rerender(<ConditionsPanel character={buildMinimalCharacter({ exhaustion_level: 6 })} onUpdate={vi.fn()} />);
+    expect(screen.getByText('status.dead')).toBeInTheDocument();
+  });
+
+  it('drops a legacy boolean exhaustion entry when another condition is toggled', async () => {
+    const onUpdate = vi.fn();
+    render(
+      <ConditionsPanel
+        character={buildMinimalCharacter({ conditions: ['exhaustion', 'prone'] as Character['conditions'] })}
+        onUpdate={onUpdate}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'prone.name' }));
+    expect(onUpdate).toHaveBeenLastCalledWith({ conditions: [] });
+  });
+
+  it('cannot go above 6', () => {
+    render(<ConditionsPanel character={buildMinimalCharacter({ exhaustion_level: 6 })} onUpdate={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'status.increment' })).toBeDisabled();
+  });
+
+  it('toggles heroic_inspiration', async () => {
+    const onUpdate = vi.fn();
+    render(<ConditionsPanel character={buildMinimalCharacter({ heroic_inspiration: false })} onUpdate={onUpdate} />);
+    await userEvent.click(screen.getByRole('switch', { name: 'status.heroicInspiration' }));
+    expect(onUpdate).toHaveBeenLastCalledWith({ heroic_inspiration: true });
   });
 });
