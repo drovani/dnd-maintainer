@@ -137,7 +137,12 @@ function CharacterSheetInner({
 
   const handleLongRest = () => {
     if (!resolved) return;
-    handleUpdate(buildRestUpdate('long', character, resolved));
+    // 2024 rules: a Long Rest also removes one Exhaustion level.
+    const exhaustion = character.exhaustion_level ?? 0;
+    handleUpdate({
+      ...buildRestUpdate('long', character, resolved),
+      ...(exhaustion > 0 ? { exhaustion_level: (exhaustion - 1) as typeof exhaustion } : {}),
+    });
   };
 
   const handleArchive = () => {

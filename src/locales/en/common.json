@@ -627,6 +627,7 @@
       "heroicInspiration": "Heroic Inspiration",
       "exhaustionLevel": "Exhaustion",
       "exhaustionPenalty": "-{{penalty}} to d20 rolls",
+      "exhaustionSpeedPenalty": "-{{penalty}} ft. Speed",
       "speedZero": "Speed: 0 ft",
       "dead": "Dead",
       "decrement": "Decrease exhaustion",
