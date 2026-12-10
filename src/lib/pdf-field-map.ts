@@ -70,6 +70,11 @@ export interface PdfFieldValues {
   readonly text: Readonly<Record<string, string>>;
   /** Checkbox fields keyed by semantic name; true = checked. */
   readonly checks: Readonly<Record<string, boolean>>;
+  /**
+   * Semantic text keys whose content is estimated not to fit the sheet's box, so part of it
+   * will be clipped when printed (currently only `classFeatures`). Empty when everything fits.
+   */
+  readonly overflowing: readonly string[];
 }
 
 // --- semantic-key builders (shared by the value layer and the name-binding layer) ---
@@ -151,9 +156,13 @@ function estimateWrappedLines(text: string, charsPerLine: number): number {
  * Split feature lines across the two Class Features columns: fill the first column
  * until the next whole feature would overflow it, then put that feature and all the
  * rest in the second column. Features are never split mid-text. With only two columns
- * available, overflow beyond the second column clips (no third column exists).
+ * available, text beyond the second column clips (no third column exists); `overflows`
+ * reports that so the caller can warn instead of losing it silently.
  */
-function splitClassFeatureColumns(lines: readonly string[]): readonly [string, string] {
+export function splitClassFeatureColumns(lines: readonly string[]): {
+  readonly columns: readonly [string, string];
+  readonly overflows: boolean;
+} {
   let usedLines = 0;
   let splitIndex = lines.length; // default: everything fits in column one
   for (let i = 0; i < lines.length; i++) {
@@ -164,7 +173,13 @@ function splitClassFeatureColumns(lines: readonly string[]): readonly [string, s
     }
     usedLines += needed;
   }
-  return [lines.slice(0, splitIndex).join('\n'), lines.slice(splitIndex).join('\n')];
+  const secondColumnLines = lines
+    .slice(splitIndex)
+    .reduce((sum, line) => sum + estimateWrappedLines(line, CLASS_FEATURES_CHARS_PER_LINE), 0);
+  return {
+    columns: [lines.slice(0, splitIndex).join('\n'), lines.slice(splitIndex).join('\n')],
+    overflows: usedLines > CLASS_FEATURES_LINES_PER_COLUMN || secondColumnLines > CLASS_FEATURES_LINES_PER_COLUMN,
+  };
 }
 
 /** What granted a feat, plus the feat's own in-feat choices (e.g. Skilled's chosen skills). */
@@ -374,9 +389,11 @@ export function buildFieldValues(
   }
   // Flow the features across the sheet's two Class Features columns so a long list
   // (e.g. a Barbarian's descriptive Rage + Unarmored Defense) doesn't clip in column one.
-  const [classFeaturesCol1, classFeaturesCol2] = splitClassFeatureColumns(classFeatureLines);
+  const classFeatureSplit = splitClassFeatureColumns(classFeatureLines);
+  const [classFeaturesCol1, classFeaturesCol2] = classFeatureSplit.columns;
   text.classFeatures = classFeaturesCol1;
   text.classFeatures2 = classFeaturesCol2;
+  const overflowing: string[] = classFeatureSplit.overflows ? ['classFeatures'] : [];
   text.speciesTraits = resolved.features
     .filter((f) => f.source.origin === 'species')
     .map((f) => featureLine(f, t))
@@ -400,8 +417,13 @@ export function buildFieldValues(
   text.weaponProficienciesText = resolved.weaponProficiencies
     .map((p) => t(`weapons.${p.value}` as `weapons.${string}`, { defaultValue: p.value }))
     .join(', ');
+  // Tools with Expertise are marked so the sheet shows the doubled bonus applies.
+  const toolExpertise = new Set<string>(resolved.toolExpertise);
   text.toolProficienciesText = resolved.toolProficiencies
-    .map((p) => t(`tools.${p.value}` as `tools.${string}`, { defaultValue: p.value }))
+    .map((p) => {
+      const name = t(`tools.${p.value}` as `tools.${string}`, { defaultValue: p.value });
+      return toolExpertise.has(p.value) ? t('sheetLabels.toolWithExpertise', { name }) : name;
+    })
     .join(', ');
   text.languages = resolved.languages
     .map((l) => t(`languages.${l.value}` as `languages.${string}`, { defaultValue: l.value }))
@@ -509,7 +531,7 @@ export function buildFieldValues(
   // Heroic Inspiration → the 2024 sheet's inspiration checkbox.
   checks.inspiration = character.heroic_inspiration;
 
-  return { text, checks };
+  return { text, checks, overflowing };
 }
 
 // --- binding layer: semantic key → 2024 WotC field name (TEMPLATE-DEPENDENT) ---

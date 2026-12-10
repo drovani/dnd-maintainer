@@ -176,6 +176,23 @@ describe('fillCharacterPdf', () => {
     expect(missingFields).toContain('Text13');
     expect(missingFields).not.toContain('Text1');
   });
+  it('reports class features as overflowing when the template lacks the second column', async () => {
+    // 25 one-line features: 17 go in Text54, the rest in Text55, which this template lacks.
+    const features = Array.from({ length: 25 }, (_, i) => ({
+      feature: { id: `test-feature-${i}` },
+      source: { origin: 'class', id: 'fighter', level: 1 },
+    })) as unknown as ResolvedCharacter['features'];
+    const resolved = { ...minimalResolved(), features };
+    const withCol2 = await tinyTemplate({ text: ['Text54', 'Text55'], checks: [] });
+    const withoutCol2 = await tinyTemplate({ text: ['Text54'], checks: [] });
+
+    const full = await fillCharacterPdf(withCol2, resolved, minimalCharacter(), tg, NO_FEATS);
+    expect(full.overflowingFields).toEqual([]);
+
+    const partial = await fillCharacterPdf(withoutCol2, resolved, minimalCharacter(), tg, NO_FEATS);
+    expect(partial.missingFields).toContain('Text55');
+    expect(partial.overflowingFields).toEqual(['classFeatures']);
+  });
 });
 
 describe('exportCharacterPdf', () => {
@@ -192,7 +209,13 @@ describe('exportCharacterPdf', () => {
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
-    const { missingFields } = await exportCharacterPdf(minimalResolved(), minimalCharacter(), tg, NO_FEATS);
+    const { missingFields, overflowingFields } = await exportCharacterPdf(
+      minimalResolved(),
+      minimalCharacter(),
+      tg,
+      NO_FEATS
+    );
+    expect(overflowingFields).toEqual([]);
 
     expect(createUrl).toHaveBeenCalledOnce();
     expect(click).toHaveBeenCalledOnce();
