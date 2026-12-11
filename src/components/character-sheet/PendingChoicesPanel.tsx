@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { liveDecisions } from '@/lib/sources/live-decisions';
 import { AsiAllocator } from '@/components/character-sheet/AsiAllocator';
 import { ExpertiseChoicePicker } from '@/components/character-sheet/ExpertiseChoicePicker';
 import { FightingStylePicker } from '@/components/character-sheet/FightingStylePicker';
@@ -19,13 +20,16 @@ function PendingChoiceRow({
   currentDecision,
   onDecide,
   onClear,
+  decisions,
 }: {
   choice: PendingChoice;
   currentDecision: ChoiceDecision | undefined;
   onDecide: (key: ChoiceKey, decision: ChoiceDecision) => void;
   onClear: (key: ChoiceKey) => void;
+  /** Live decisions (see liveDecisions), computed once by the panel. */
+  decisions: Readonly<Record<ChoiceKey, ChoiceDecision>>;
 }) {
-  const { resolved, build, bundles } = useCharacterContext();
+  const { resolved, bundles } = useCharacterContext();
   const { t: tc } = useTranslation('common');
 
   if (choice.type === 'subclass') {
@@ -79,7 +83,7 @@ function PendingChoiceRow({
       <ExpertiseChoicePicker
         choice={choice}
         currentDecision={currentDecision}
-        allDecisions={build?.choices ?? {}}
+        allDecisions={decisions}
         allExpertiseChoiceKeys={allExpertiseChoiceKeys}
         resolvedSkills={resolved?.skills ?? ({} as ResolvedCharacter['skills'])}
         onDecide={onDecide}
@@ -94,7 +98,7 @@ function PendingChoiceRow({
       currentDecision={currentDecision}
       onDecide={onDecide}
       onClear={onClear}
-      allDecisions={build?.choices}
+      allDecisions={decisions}
     />
   );
 }
@@ -138,7 +142,7 @@ function UnfillableChoicesNote({ choices }: { readonly choices: readonly Pending
 
 export function PendingChoicesPanel() {
   const { t } = useTranslation('common');
-  const { resolved, build, makeChoice, clearChoice } = useCharacterContext();
+  const { resolved, build, bundles, makeChoice, clearChoice } = useCharacterContext();
 
   // Drive the picker list from grants so resolved pickers stay mounted
   const allChoiceGrants = useAllChoiceGrants();
@@ -146,13 +150,14 @@ export function PendingChoicesPanel() {
   const pendingChoices = useMemo(() => resolved?.pendingChoices ?? [], [resolved]);
   const choices = build?.choices ?? {};
 
+  const decisions = useMemo(() => liveDecisions(build?.choices ?? {}, bundles), [build, bundles]);
   const actionable = useMemo(
-    () => pendingChoices.filter((c) => !isUnfillableChoice(c, build?.choices)),
-    [pendingChoices, build]
+    () => pendingChoices.filter((c) => !isUnfillableChoice(c, decisions)),
+    [pendingChoices, decisions]
   );
   const unfillable = useMemo(
-    () => pendingChoices.filter((c) => isUnfillableChoice(c, build?.choices)),
-    [pendingChoices, build]
+    () => pendingChoices.filter((c) => isUnfillableChoice(c, decisions)),
+    [pendingChoices, decisions]
   );
 
   // Show only choices that have been pending while this sheet is open. Once a choice
@@ -213,6 +218,7 @@ export function PendingChoicesPanel() {
                 key={`${choice.choiceKey}::${decisionHash}`}
                 choice={choice}
                 currentDecision={currentDecision}
+                decisions={decisions}
                 onDecide={handleDecide}
                 onClear={handleClear}
               />

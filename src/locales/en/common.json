@@ -154,6 +154,7 @@
       "skillChoice": "Choose {{count}} skill(s)",
       "languageChoice": "Choose {{count}} language(s)",
       "savingThrowChoice": "Choose {{count}} saving throw(s)",
+      "abilityChoice": "Choose {{count}} ability score(s) to increase by {{bonus}}",
       "toolChoice": "Choose {{count}} tool",
       "toolChoice_other": "Choose {{count}} tools",
       "expertiseChoice": "Choose {{count}} expertise",
@@ -237,6 +238,9 @@
       "disabledSourceBook": "This option is from a source book not enabled for this campaign.",
       "alreadyGranted": "Already granted by another source",
       "alreadyKnown": "Already known",
+      "alreadyProficient": "Already proficient",
+      "abilityAtMax": "Already 20",
+      "takenByOtherCopy": "Taken by another copy of this feat",
       "duplicatePick": "Also chosen under another pick. Uncheck it and choose a different spell."
     },
     "abilities": {
@@ -539,7 +543,10 @@
       "abilities": "Complete the character builder to see ability scores.",
       "skills": "Complete the character builder to see skills.",
       "savingThrows": "Complete the character builder to see saving throws.",
-      "combat": "Complete the character builder to see combat stats."
+      "combat": "Complete the character builder to see combat stats.",
+      "personality": "No personality details yet. Use the edit button to add traits, ideals, bonds, and flaws.",
+      "backstory": "No backstory yet. Use the edit button to add one.",
+      "appearance": "No appearance description yet. Use the edit button to add one."
     },
     "buildError": {
       "abilities": "Unable to compute ability scores: {{message}}",

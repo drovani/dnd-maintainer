@@ -446,6 +446,11 @@ describe('collectFeatSources', () => {
         source: { origin: 'species', id: 'human' },
         grants: [{ type: 'feat-choice', key: featChoiceKey, from: null, category: 'origin' }],
       },
+      // collectBundles expands the chosen Skilled feat, which carries its own skill-choice.
+      {
+        source: { origin: 'feat', id: 'skilled' },
+        grants: [{ type: 'proficiency-choice', category: 'skill', key: skilledChoiceKey, count: 3, from: null }],
+      },
     ] as unknown as Parameters<typeof collectFeatSources>[0];
     const choices = {
       [featChoiceKey]: { type: 'feat-choice', featId: 'skilled' },
@@ -458,6 +463,16 @@ describe('collectFeatSources', () => {
     // Skilled came from the species feat-choice, and its own skill-choice was gathered.
     expect(map.get('skilled')?.source).toEqual({ origin: 'species', id: 'human' });
     expect(map.get('skilled')?.decisions).toContainEqual({ type: 'skill-choice', skills: ['nature', 'athletics'] });
+  });
+
+  it('leaves out picks for a choice the character no longer has', () => {
+    const bundles = [
+      { source: { origin: 'background', id: 'soldier' }, grants: [{ type: 'feat', featId: 'skilled' }] },
+    ] as unknown as Parameters<typeof collectFeatSources>[0];
+    const choices = {
+      'skill-choice:feat:skilled:0': { type: 'skill-choice', skills: ['nature'] },
+    } as unknown as Parameters<typeof collectFeatSources>[1];
+    expect(collectFeatSources(bundles, choices).get('skilled')?.decisions).toEqual([]);
   });
 });
 

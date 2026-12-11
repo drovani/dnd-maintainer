@@ -449,12 +449,18 @@ export function resolveCharacter(input: ResolverInput): ResolvedCharacter {
     }
   }
 
+  // Initiative = Dex modifier + any initiative bonuses (e.g. Alert adds Proficiency Bonus)
+  const initiativeBonus = collectGrantsByType(bundles, 'initiative-bonus').reduce(
+    (sum, { grant }) => sum + (grant.value === 'proficiency-bonus' ? proficiencyBonus : grant.value),
+    0
+  );
+
   return {
     abilities,
     hitDie,
     hitPoints,
     speed,
-    initiative: dexModifier,
+    initiative: dexModifier + initiativeBonus,
     proficiencyBonus,
     armorClass,
     savingThrows,

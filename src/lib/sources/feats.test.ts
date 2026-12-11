@@ -166,19 +166,41 @@ describe('FEAT_SOURCES', () => {
       expect(feat?.repeatable).toBe(true);
     });
 
-    it('resilient is marked repeatable: true', () => {
+    it('resilient is not repeatable (2024 PHB)', () => {
       const feat = FEAT_SOURCES.find((f) => f.id === 'resilient');
+      expect(feat?.repeatable).toBeFalsy();
+    });
+
+    it('skilled is marked repeatable: true', () => {
+      const feat = FEAT_SOURCES.find((f) => f.id === 'skilled');
       expect(feat?.repeatable).toBe(true);
     });
 
-    it('magic-initiate has 6 feature-choice options (bard/cleric/druid/sorcerer/warlock/wizard)', () => {
+    it('magic-initiate offers the 2024 lists (cleric/druid/wizard)', () => {
       const feat = FEAT_SOURCES.find((f) => f.id === 'magic-initiate');
       const choiceGrant = feat?.grants.find((g) => g.type === 'feature-choice');
       expect(choiceGrant).toBeDefined();
       if (choiceGrant?.type === 'feature-choice') {
         const optionIds = choiceGrant.options.map((o) => o.optionId);
-        expect(optionIds).toEqual(['bard', 'cleric', 'druid', 'sorcerer', 'warlock', 'wizard']);
+        expect(optionIds).toEqual(['cleric', 'druid', 'wizard']);
       }
+    });
+
+    it('magic-initiate: each list grants two cantrips and one level 1 spell from that list, with its own keys', () => {
+      const feat = FEAT_SOURCES.find((f) => f.id === 'magic-initiate');
+      const choiceGrant = feat?.grants.find((g) => g.type === 'feature-choice');
+      if (choiceGrant?.type !== 'feature-choice') throw new Error('expected a feature-choice');
+      const keys = new Set<string>();
+      for (const option of choiceGrant.options) {
+        expect(option.featureId).toBe(`feat-magic-initiate-${option.optionId}`);
+        const spellChoices = option.grants.filter((g) => g.type === 'spell-choice');
+        expect(spellChoices.map((g) => g.type === 'spell-choice' && [g.spellList, g.spellLevel, g.count])).toEqual([
+          [option.optionId, 0, 2],
+          [option.optionId, 1, 1],
+        ]);
+        for (const g of spellChoices) if (g.type === 'spell-choice') keys.add(g.key);
+      }
+      expect(keys.size).toBe(6);
     });
 
     it('elemental-adept has 5 feature-choice options (acid/cold/fire/lightning/thunder)', () => {
@@ -203,7 +225,7 @@ describe('FEAT_SOURCES', () => {
       }
     });
 
-    it.each(['magic-initiate', 'elemental-adept', 'resilient'] as const)(
+    it.each(['elemental-adept'] as const)(
       '%s: each option has grants: [] and featureId matching feat-<feat>-<optionId>',
       (featId) => {
         const feat = FEAT_SOURCES.find((f) => f.id === featId);
@@ -223,5 +245,38 @@ describe('FEAT_SOURCES', () => {
         }
       }
     );
+
+    it('resilient: each option grants +1 to that ability and its saving throw proficiency', () => {
+      const feat = FEAT_SOURCES.find((f) => f.id === 'resilient');
+      const choiceGrant = feat?.grants.find((g) => g.type === 'feature-choice');
+      expect(choiceGrant?.type).toBe('feature-choice');
+      if (choiceGrant?.type !== 'feature-choice') return;
+      const abilityFor = {
+        strength: 'str',
+        dexterity: 'dex',
+        constitution: 'con',
+        intelligence: 'int',
+        wisdom: 'wis',
+        charisma: 'cha',
+      } as const;
+      for (const option of choiceGrant.options) {
+        const ability = abilityFor[option.optionId as keyof typeof abilityFor];
+        expect(option.featureId).toBe(`feat-resilient-${option.optionId}`);
+        expect(option.grants).toEqual([
+          { type: 'ability-bonus', ability, bonus: 1 },
+          { type: 'proficiency', category: 'saving-throw', id: ability },
+        ]);
+      }
+    });
+
+    it('every general feat grants a +1 ability score choice (Resilient via its option)', () => {
+      const general = FEAT_SOURCES.filter(
+        (f) => f.category === 'general' && f.id !== 'weapon-master' && f.id !== 'resilient'
+      );
+      for (const feat of general) {
+        const abilityChoice = feat.grants.find((g) => g.type === 'ability-choice');
+        expect(abilityChoice, `${feat.id} should grant an ability-choice`).toMatchObject({ count: 1, bonus: 1 });
+      }
+    });
   });
 });

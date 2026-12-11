@@ -5,6 +5,7 @@ import type { Character } from '@/types/database';
 import type { GrantBundle } from '@/types/sources';
 import { createChoiceKey, type ChoiceKey } from '@/types/choices';
 import type { ResolvedCharacter } from '@/types/resolved';
+import { magicInitiateSpellChoices } from '@/lib/sources/magic-initiate';
 
 // ---------------------------------------------------------------------------
 // react-i18next mock
@@ -191,6 +192,11 @@ function makeAcolyteLanguageChoiceBundle(): GrantBundle {
   };
 }
 
+function magicInitiateBundle(): GrantBundle {
+  const magicInitiate = FEAT_SOURCES.find((f) => f.id === 'magic-initiate')!;
+  return { source: { origin: 'feat', id: 'magic-initiate' }, grants: magicInitiate.grants };
+}
+
 function makeDefaultResolved(): Partial<ResolvedCharacter> {
   return {
     abilities: {
@@ -347,25 +353,9 @@ describe('OriginStep', () => {
   // Part 2: feat-origin feature-choice picker
   // ---------------------------------------------------------------------------
 
-  it('renders a ChoicePicker with radios when a feat-origin feature-choice is pending', () => {
-    // Simulate magic-initiate in build.feats and no decision yet → pending choice arrives via resolved.
-    // The OriginStep renders regardless of background state — we omit background here to show
-    // the picker section is driven by resolved.pendingChoices, not by background presence.
-    mockResolved = {
-      ...makeDefaultResolved(),
-      pendingChoices: [
-        {
-          type: 'feature-choice' as const,
-          choiceKey: 'feature-choice:feat:magic-initiate:0' as ChoiceKey,
-          source: { origin: 'feat', id: 'magic-initiate' } as const,
-          options: [
-            { optionId: 'cleric', featureId: 'feat-magic-initiate-cleric' },
-            { optionId: 'druid', featureId: 'feat-magic-initiate-druid' },
-            { optionId: 'wizard', featureId: 'feat-magic-initiate-wizard' },
-          ],
-        },
-      ],
-    };
+  it('renders a ChoicePicker with radios for an origin feat feature-choice', () => {
+    // Magic Initiate (e.g. from a Human's Versatile pick): its spell-list choice is offered
+    mockBundles = [magicInitiateBundle()];
 
     render(<OriginStep />);
 
@@ -377,21 +367,7 @@ describe('OriginStep', () => {
 
   it('fires makeChoice with the correct choiceKey and decision when a feature radio is changed', () => {
     const magicInitiateChoiceKey = createChoiceKey('feature-choice', 'feat', 'magic-initiate', 0);
-    mockResolved = {
-      ...makeDefaultResolved(),
-      pendingChoices: [
-        {
-          type: 'feature-choice' as const,
-          choiceKey: magicInitiateChoiceKey,
-          source: { origin: 'feat', id: 'magic-initiate' } as const,
-          options: [
-            { optionId: 'cleric', featureId: 'feat-magic-initiate-cleric' },
-            { optionId: 'druid', featureId: 'feat-magic-initiate-druid' },
-            { optionId: 'wizard', featureId: 'feat-magic-initiate-wizard' },
-          ],
-        },
-      ],
-    };
+    mockBundles = [magicInitiateBundle()];
 
     render(<OriginStep />);
 
@@ -406,6 +382,44 @@ describe('OriginStep', () => {
       type: 'feature-choice',
       optionId: 'cleric',
     });
+  });
+
+  it('keeps the spell-list picker after a list is chosen, so it can be changed', () => {
+    const key = createChoiceKey('feature-choice', 'feat', 'magic-initiate', 0);
+    mockBundles = [magicInitiateBundle()];
+    mockBuildChoices = { [key]: { type: 'feature-choice', optionId: 'druid' } };
+
+    render(<OriginStep />);
+
+    expect((document.getElementById(`choice-feature-${key}-druid`) as HTMLInputElement).checked).toBe(true);
+    expect(document.getElementById(`choice-feature-${key}-wizard`)).not.toBeDisabled();
+  });
+
+  it('blocks the Magic Initiate list the background already grants', () => {
+    const key = createChoiceKey('feature-choice', 'feat', 'magic-initiate', 0);
+    mockCharacter = buildSeedCharacter({ background: 'acolyte' });
+    mockBundles = [
+      {
+        source: { origin: 'background', id: 'acolyte' as const },
+        grants: [{ type: 'feature' as const, feature: { id: 'feat-magic-initiate-cleric' } }],
+      },
+      magicInitiateBundle(),
+    ] as readonly GrantBundle[];
+
+    render(<OriginStep />);
+
+    expect(document.getElementById(`choice-feature-${key}-cleric`)).toBeDisabled();
+    expect(document.getElementById(`choice-feature-${key}-druid`)).not.toBeDisabled();
+  });
+
+  it("does not show a level-up feat's option picker (the level-up dialog owns it)", () => {
+    const elementalAdept = FEAT_SOURCES.find((f) => f.id === 'elemental-adept')!;
+    mockBundles = [{ source: { origin: 'feat', id: 'elemental-adept' }, grants: elementalAdept.grants }];
+
+    render(<OriginStep />);
+
+    const radios = screen.queryAllByRole('radio') as HTMLInputElement[];
+    expect(radios.filter((r) => r.name?.startsWith('choice-feature-'))).toHaveLength(0);
   });
 
   it('does not render a feat-origin feature-choice picker when no such pending choice exists', () => {
@@ -447,6 +461,30 @@ describe('OriginStep', () => {
     // t('features.feat-magic-initiate-cleric.name', { defaultValue: 'feat-magic-initiate-cleric' })
     // Mock: defaultValue wins → 'feat-magic-initiate-cleric'
     expect(screen.getByText('feat-magic-initiate-cleric')).toBeTruthy();
+  });
+
+  it("renders the background's Magic Initiate spell picks and records a pick", () => {
+    mockCharacter = buildSeedCharacter({ background: 'acolyte' });
+    mockBundles = [
+      {
+        source: { origin: 'background', id: 'acolyte' as const },
+        grants: [
+          { type: 'feature' as const, feature: { id: 'feat-magic-initiate-cleric' } },
+          ...magicInitiateSpellChoices('background', 'acolyte', 'cleric', 0),
+        ],
+      },
+    ] as readonly GrantBundle[];
+
+    render(<OriginStep />);
+
+    const cantripKey = createChoiceKey('spell-choice', 'background', 'acolyte', 0);
+    const levelOneKey = createChoiceKey('spell-choice', 'background', 'acolyte', 1);
+    expect(document.getElementById(`choice-spell-${levelOneKey}-bless`)).toBeTruthy();
+    // Cleric cantrips only: a Wizard cantrip is not offered
+    expect(document.getElementById(`choice-spell-${cantripKey}-fire-bolt`)).toBeNull();
+
+    fireEvent.click(document.getElementById(`choice-spell-${cantripKey}-guidance`)!);
+    expect(mockMakeChoice).toHaveBeenCalledWith(cantripKey, { type: 'spell-choice', spellIds: ['guidance'] });
   });
 
   it('does not show Origin Feat section when background has neither feat nor direct feature grant', () => {

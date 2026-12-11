@@ -829,3 +829,118 @@ describe('ChoicePicker saving-throw-choice', () => {
     expect(onClear).toHaveBeenCalledWith(SAVE_CHOICE.choiceKey);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Guards against wasted picks: repeated feat options, abilities at 20, known skills
+// ---------------------------------------------------------------------------
+
+const FEAT_SOURCE = { origin: 'feat' as const, id: 'magic-initiate' as const };
+
+describe('ChoicePicker repeated-feat feature-choice', () => {
+  const secondCopy: PendingChoice & { type: 'feature-choice' } = {
+    type: 'feature-choice',
+    choiceKey: 'feature-choice:feat:magic-initiate@fighter-0:0' as ChoiceKey,
+    source: FEAT_SOURCE,
+    options: [
+      { optionId: 'cleric', featureId: 'feat-magic-initiate-cleric' },
+      { optionId: 'druid', featureId: 'feat-magic-initiate-druid' },
+    ],
+  };
+
+  it('blocks the option the first copy already took', () => {
+    const allDecisions = {
+      ['feature-choice:feat:magic-initiate:0' as ChoiceKey]: { type: 'feature-choice', optionId: 'cleric' },
+    } as Record<ChoiceKey, ChoiceDecision>;
+    render(
+      <ChoicePicker
+        choice={secondCopy}
+        currentDecision={undefined}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        allDecisions={allDecisions}
+      />
+    );
+    expect(document.getElementById(`choice-feature-${secondCopy.choiceKey}-cleric`)).toBeDisabled();
+    expect(document.getElementById(`choice-feature-${secondCopy.choiceKey}-druid`)).not.toBeDisabled();
+    expect(screen.getByText('takenByOtherCopy')).toBeTruthy();
+  });
+});
+
+describe('ChoicePicker ability-choice at the cap', () => {
+  const choice: PendingChoice & { type: 'ability-choice' } = {
+    type: 'ability-choice',
+    choiceKey: 'ability-choice:feat:athlete:0' as ChoiceKey,
+    source: { origin: 'feat', id: 'athlete' },
+    count: 1,
+    bonus: 1,
+    from: ['str', 'dex'],
+  };
+
+  it('dims an ability already at 20', () => {
+    render(
+      <ChoicePicker
+        choice={choice}
+        currentDecision={undefined}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        abilityTotals={{ str: 20, dex: 14 }}
+      />
+    );
+    expect(document.getElementById(`choice-ability-${choice.choiceKey}-str`)).toBeDisabled();
+    expect(document.getElementById(`choice-ability-${choice.choiceKey}-dex`)).not.toBeDisabled();
+    expect(screen.getByText('abilityAtMax')).toBeTruthy();
+  });
+
+  it('keeps the only offered ability selectable even at 20, so the pick can be completed', () => {
+    const durable = { ...choice, choiceKey: 'ability-choice:feat:durable:0' as ChoiceKey, from: ['con' as const] };
+    render(
+      <ChoicePicker
+        choice={durable}
+        currentDecision={undefined}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        abilityTotals={{ con: 20 }}
+      />
+    );
+    expect(document.getElementById(`choice-ability-${durable.choiceKey}-con`)).not.toBeDisabled();
+    expect(screen.getByText('abilityAtMax')).toBeTruthy();
+  });
+});
+
+describe('ChoicePicker skill-choice with known skills', () => {
+  const choice: PendingChoice & { type: 'skill-choice' } = {
+    type: 'skill-choice',
+    choiceKey: 'skill-choice:feat:observant:0' as ChoiceKey,
+    source: { origin: 'feat', id: 'observant' },
+    category: 'skill',
+    count: 1,
+    from: ['insight', 'investigation', 'perception'],
+  };
+
+  it('dims skills the character is already proficient in', () => {
+    render(
+      <ChoicePicker
+        choice={choice}
+        currentDecision={undefined}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        proficientSkills={new Set(['perception'] as const)}
+      />
+    );
+    expect(document.getElementById(`choice-skill-${choice.choiceKey}-perception`)).toBeDisabled();
+    expect(document.getElementById(`choice-skill-${choice.choiceKey}-insight`)).not.toBeDisabled();
+  });
+
+  it('leaves them selectable when nothing else is left to pick', () => {
+    render(
+      <ChoicePicker
+        choice={choice}
+        currentDecision={undefined}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        proficientSkills={new Set(['insight', 'investigation', 'perception'] as const)}
+      />
+    );
+    expect(document.getElementById(`choice-skill-${choice.choiceKey}-perception`)).not.toBeDisabled();
+  });
+});

@@ -275,8 +275,17 @@ describe('Human Fighter L1 integration', () => {
     expect(result.hitDie[0].count).toBe(1);
   });
 
-  it('initiative equals DEX modifier (1) — DEX 13, no 2024 human bonus', () => {
+  it('initiative = DEX modifier (1) + Proficiency Bonus (2) from the Alert feat', () => {
     const result = resolveCharacter(input);
+    expect(result.initiative).toBe(3);
+  });
+
+  it('initiative is just the DEX modifier without an initiative bonus', () => {
+    const bundles = input.bundles.map((b) => ({
+      ...b,
+      grants: b.grants.filter((g) => g.type !== 'initiative-bonus'),
+    }));
+    const result = resolveCharacter({ ...input, bundles });
     expect(result.initiative).toBe(1);
   });
 
