@@ -543,7 +543,10 @@
       "abilities": "Complete the character builder to see ability scores.",
       "skills": "Complete the character builder to see skills.",
       "savingThrows": "Complete the character builder to see saving throws.",
-      "combat": "Complete the character builder to see combat stats."
+      "combat": "Complete the character builder to see combat stats.",
+      "personality": "No personality details yet. Use the edit button to add traits, ideals, bonds, and flaws.",
+      "backstory": "No backstory yet. Use the edit button to add one.",
+      "appearance": "No appearance description yet. Use the edit button to add one."
     },
     "buildError": {
       "abilities": "Unable to compute ability scores: {{message}}",

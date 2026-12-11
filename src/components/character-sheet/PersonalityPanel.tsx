@@ -4,10 +4,14 @@ import { useTranslation } from 'react-i18next';
 
 export function PersonalityPanel({ character, onEdit }: { character: Character; onEdit: () => void }) {
   const { t: tc } = useTranslation('common');
+  const hasPersonality = character.personality_traits || character.ideals || character.bonds || character.flaws;
 
   return (
     <div className="sheet-panel">
       <SectionHeader title={tc('characterSheet.sections.personality')} onEdit={onEdit} />
+      {!hasPersonality && (
+        <p className="text-xs text-muted-foreground italic">{tc('characterSheet.emptyState.personality')}</p>
+      )}
       <div className="space-y-3 text-xs">
         {character.personality_traits && (
           <div>

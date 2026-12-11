@@ -224,7 +224,6 @@ function CharacterSheetInner({
   const skills = resolved?.skills;
   const savingThrows = resolved?.savingThrows;
 
-  const hasPersonality = character.personality_traits || character.ideals || character.bonds || character.flaws;
   const hasSpells =
     resolved?.spellcasting &&
     (resolved.spellcasting.cantrips.length > 0 ||
@@ -336,7 +335,7 @@ function CharacterSheetInner({
           <div className="sheet-area-right">
             {itemsData.length > 0 && <EquipmentPanel itemsData={itemsData} />}
             {hasSpells && <SpellcastingPanel spellcasting={resolved.spellcasting!} />}
-            {hasPersonality && <PersonalityPanel character={character} onEdit={() => setEditSection('personality')} />}
+            <PersonalityPanel character={character} onEdit={() => setEditSection('personality')} />
           </div>
         </div>
 
