@@ -184,6 +184,12 @@ export interface ArmorClassGrant {
   readonly calculation: AcCalculation;
 }
 
+/** Adds to Initiative on top of the Dexterity modifier (e.g. the Alert feat adds Proficiency Bonus). */
+export interface InitiativeBonusGrant {
+  readonly type: 'initiative-bonus';
+  readonly value: 'proficiency-bonus' | number;
+}
+
 export interface AcBonusGrant {
   readonly type: 'ac-bonus';
   readonly bonus: number;
@@ -365,6 +371,8 @@ export interface SpellChoiceGrant {
   readonly count: number;
   readonly spellList: ClassId;
   readonly spellLevel: SpellDef['level'];
+  /** The picked spells are always prepared (e.g. Magic Initiate's level 1 spell). Defaults to false. */
+  readonly alwaysPrepared?: boolean;
 }
 
 export type Grant =
@@ -381,6 +389,7 @@ export type Grant =
   | ResistanceGrant
   | ArmorClassGrant
   | AcBonusGrant
+  | InitiativeBonusGrant
   | SpellcastingGrant
   | SpellGrant
   | AsiGrant

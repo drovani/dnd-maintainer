@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "start": "npx supabase start && npx supabase gen types typescript --local > src/types/supabase.ts && vite",
+    "start": "npx supabase start && npm run supabase:types && vite",
     "stop": "npx supabase stop --yes",
     "dev": "vite",
     "typecheck": "tsc -b --noEmit",
@@ -16,7 +16,7 @@
     "test:coverage": "vitest run --coverage",
     "coverage:matrix": "COVERAGE_WRITE=1 vitest run src/lib/sources/coverage-matrix.test.ts",
     "uat:checklist": "TSX_TSCONFIG_PATH=tsconfig.app.json tsx scripts/gen-uat-checklist.ts",
-    "supabase:types": "npx supabase gen types typescript --local > src/types/supabase.ts",
+    "supabase:types": "npx supabase gen types typescript > src/types/supabase.ts.tmp && mv src/types/supabase.ts.tmp src/types/supabase.ts",
     "supabase:reset": "npx supabase stop --no-backup && npx supabase start && npm run supabase:types",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

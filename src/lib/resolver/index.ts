@@ -21,7 +21,6 @@ import { resolveSpellcasting } from '@/lib/resolver/spellcasting';
 import { resolveEquipment, resolveAttacks, resolveEquippedArmorAc } from '@/lib/resolver/equipment';
 import { resolveResourcePools } from '@/lib/resolver/resource-pools';
 import { getItemDef, WEAPON_CATALOG } from '@/lib/sources/items';
-import { getFeatSource } from '@/lib/sources';
 import { getSpellsForList } from '@/lib/sources/spells';
 
 export interface PersistedItem {
@@ -320,12 +319,17 @@ export function resolveCharacter(input: ResolverInput): ResolvedCharacter {
     weaponMasteriesMap.entries()
   ).map(([weaponId, masteryId]) => ({ weaponId, masteryId }));
 
+  // Choices whose pick collectBundles expanded. A pick it could not honour (an option that no
+  // longer exists, a feature the character already has, a non-repeatable feat taken twice) has
+  // no bundle, so the choice stays pending and the user is asked to pick again.
+  const honouredChoices = new Set<ChoiceKey>();
+  for (const bundle of bundles) {
+    if (bundle.fromChoice) honouredChoices.add(bundle.fromChoice);
+  }
+
   // Unresolved feature-choice grants
   for (const { grant, source } of collectGrantsByType(bundles, 'feature-choice')) {
-    const decision = choices[grant.key];
-    const validOption =
-      decision?.type === 'feature-choice' ? grant.options.find((o) => o.optionId === decision.optionId) : undefined;
-    if (!validOption) {
+    if (!honouredChoices.has(grant.key)) {
       pendingChoices.push({
         type: 'feature-choice',
         choiceKey: grant.key,
@@ -351,9 +355,7 @@ export function resolveCharacter(input: ResolverInput): ResolvedCharacter {
 
   // Unresolved feat-choice grants (or decided with an unresolvable featId — invalid/corrupted decision)
   for (const { grant, source } of collectGrantsByType(bundles, 'feat-choice')) {
-    const decision = choices[grant.key];
-    const resolvedFeat = decision?.type === 'feat-choice' ? getFeatSource(decision.featId) : undefined;
-    if (!decision || decision.type !== 'feat-choice' || !resolvedFeat) {
+    if (!honouredChoices.has(grant.key)) {
       // Either-or suppression: if the companion ASI is satisfied, skip feat-choice pending
       const parsed = parseChoiceKey(grant.key);
       const companionAsiKey = createChoiceKey('asi', parsed.origin, parsed.id, parsed.index);
@@ -449,12 +451,18 @@ export function resolveCharacter(input: ResolverInput): ResolvedCharacter {
     }
   }
 
+  // Initiative = Dex modifier + any initiative bonuses (e.g. Alert adds Proficiency Bonus)
+  const initiativeBonus = collectGrantsByType(bundles, 'initiative-bonus').reduce(
+    (sum, { grant }) => sum + (grant.value === 'proficiency-bonus' ? proficiencyBonus : grant.value),
+    0
+  );
+
   return {
     abilities,
     hitDie,
     hitPoints,
     speed,
-    initiative: dexModifier,
+    initiative: dexModifier + initiativeBonus,
     proficiencyBonus,
     armorClass,
     savingThrows,
