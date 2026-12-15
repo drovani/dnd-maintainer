@@ -41,7 +41,7 @@ Phase 1 is this document's build scope. Phases 0 and 2–4 are a proposed orderi
 - **Tests cannot see the database's rules.** Unit tests mock the Supabase client (`src/test/mocks/`), and the BDD suite uses an in-memory stand-in (`features/steps/support/stateful-supabase.ts`). Neither models login, permissions or row-level security, and CI never starts a real database.
 - **Specs for login already exist and are out of date.** Eleven `@draft` feature files (66 scenarios) under `features/auth`, `features/admin` and `features/collaboration` record decisions made in May 2026 (PR #172). Section 5 lists where they differ from this plan.
 - **A character can already be cloned.** `useCharacterMutations().clone` in `src/hooks/useCharacters.ts` copies a character, its build levels and its items into the same campaign. It does not record where the copy came from.
-- **Smaller things the plan has to fix.** `site_url` in `config.toml` points at port 3000 while the dev server runs on 5173. The local mail catcher's default port, 54324, falls in the range Windows reserves under WSL2, the same problem that moved Studio to 54310. The UI calls the product "D&D Keeper" and the page title says "D&D Campaign Manager"; the name is now DnD Maintainer.
+- **Smaller things the plan has to fix.** `site_url` in `config.toml` points at port 3000 while the dev server runs on 5173. The UI calls the product "D&D Keeper" and the page title says "D&D Campaign Manager"; the name is now DnD Maintainer.
 
 ## 3. Decisions
 
@@ -162,7 +162,7 @@ The aim: someone who clones the repository and runs `npm run start` uses the app
 
 The exemption from the second factor is a column on the staff row that no function and no policy can set. Only the seed sets it, and a database test asserts that nothing else can.
 
-To work on the sign-in screens, set the flag to `false`. The seed also creates a customer-service account and two plain customer accounts, so every role can be tried, and their emails arrive in the local mail catcher (Mailpit, moved to port 54311). Signing out locally shows the ordinary sign-in screen, with a button that returns to the local account.
+To work on the sign-in screens, set the flag to `false`. The seed also creates a customer-service account and two plain customer accounts, so every role can be tried, and their emails arrive in the local mail catcher (Mailpit, on port 43324). Signing out locally shows the ordinary sign-in screen, with a button that returns to the local account.
 
 Local mode assumes the machine is yours alone. Someone hosting a copy for a group turns the flag off and creates real accounts.
 
@@ -275,7 +275,7 @@ Each package lists what it depends on, the open questions it rests on (section 1
 
   | Section           | Setting                            | From → to                           |
   | ----------------- | ---------------------------------- | ----------------------------------- |
-  | `[local_smtp]`    | `enabled`, `port`                  | `false` → `true`; `54324` → `54311` |
+  | `[local_smtp]`    | `enabled`                          | `false` → `true`                    |
   | `[auth]`          | `enabled`                          | `false` → `true`                    |
   | `[auth]`          | `site_url`                         | port 3000 → `http://localhost:5173` |
   | `[auth]`          | `additional_redirect_urls`         | → `["http://127.0.0.1:5173"]`       |
@@ -289,7 +289,7 @@ Each package lists what it depends on, the open questions it rests on (section 1
   In `package.json`: add `"test:db": "npx supabase test db"`.
 
 - **Tests:** `npx supabase config validate` passes.
-- **Done when:** `npm run start` brings up the stack with the auth service and Mailpit at `http://127.0.0.1:54311`, and the app still works exactly as before. Nothing in the app signs in yet, and `anon` still has access, so this package changes no behaviour.
+- **Done when:** `npm run start` brings up the stack with the auth service and Mailpit at `http://127.0.0.1:43324`, and the app still works exactly as before. Nothing in the app signs in yet, and `anon` still has access, so this package changes no behaviour.
 
 #### P0.2 Run the seven experiments
 
@@ -685,7 +685,7 @@ The double records which staff action was requested and returns whatever the ste
 
 ### 8.5 Browser tests
 
-Run against the local stack with `VITE_LOCAL_AUTO_SIGN_IN=false`. `e2e/support/mailbox.ts` reads Mailpit's API at `http://127.0.0.1:54311` (`/api/v1/search?query=to:<address>`, then `/api/v1/message/<id>`) and returns the link in the newest message. Each test uses its own random address, so tests do not share state. Second-factor codes are computed in the test from the secret shown at enrolment.
+Run against the local stack with `VITE_LOCAL_AUTO_SIGN_IN=false`. `e2e/support/mailbox.ts` reads Mailpit's API at `http://127.0.0.1:43324` (`/api/v1/search?query=to:<address>`, then `/api/v1/message/<id>`) and returns the link in the newest message. Each test uses its own random address, so tests do not share state. Second-factor codes are computed in the test from the secret shown at enrolment.
 
 The eight flows:
 
