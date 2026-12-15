@@ -540,7 +540,8 @@ describe('Resolver either-or ASI ↔ feat-choice suppression', () => {
   it('suppresses ASI pending when companion feat-choice decision is satisfied', () => {
     const result = resolveCharacter({
       ...baseInput,
-      bundles: bundlesWithBoth,
+      // collectBundles expands the picked feat into a bundle that records the choice it came from
+      bundles: [...bundlesWithBoth, { source: { origin: 'feat', id: 'alert' }, grants: [], fromChoice: featKey }],
       choices: { [featKey]: { type: 'feat-choice', featId: 'alert' } as const },
     });
     const asiPending = result.pendingChoices.find((c) => c.type === 'asi');

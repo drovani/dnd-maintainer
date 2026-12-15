@@ -333,7 +333,7 @@ describe('ChoicePicker feat-choice', () => {
     expect(screen.getByText('alreadyGranted')).toBeInTheDocument();
   });
 
-  it('does NOT disable the feat that is the current selection even if in unavailableFeats', () => {
+  it('shows a saved pick that is unavailable as unselected and blocked, so it reads as still to choose', () => {
     const unavailable = new Set(['lucky'] as unknown as import('@/lib/dnd-helpers').FeatId[]);
     const currentDecision: ChoiceDecision = {
       type: 'feat-choice',
@@ -349,8 +349,8 @@ describe('ChoicePicker feat-choice', () => {
       />
     );
     const radios = screen.getAllByRole('radio') as HTMLInputElement[];
-    expect(radios[1].checked).toBe(true);
-    expect(radios[1].disabled).toBe(false);
+    expect(radios[1].checked).toBe(false);
+    expect(radios[1].disabled).toBe(true);
   });
 });
 
@@ -847,22 +847,34 @@ describe('ChoicePicker repeated-feat feature-choice', () => {
     ],
   };
 
-  it('blocks the option the first copy already took', () => {
-    const allDecisions = {
-      ['feature-choice:feat:magic-initiate:0' as ChoiceKey]: { type: 'feature-choice', optionId: 'cleric' },
-    } as Record<ChoiceKey, ChoiceDecision>;
+  it('blocks the options in takenOptionIds', () => {
     render(
       <ChoicePicker
         choice={secondCopy}
         currentDecision={undefined}
         onDecide={vi.fn()}
         onClear={vi.fn()}
-        allDecisions={allDecisions}
+        takenOptionIds={new Set(['cleric'])}
       />
     );
     expect(document.getElementById(`choice-feature-${secondCopy.choiceKey}-cleric`)).toBeDisabled();
     expect(document.getElementById(`choice-feature-${secondCopy.choiceKey}-druid`)).not.toBeDisabled();
-    expect(screen.getByText('takenByOtherCopy')).toBeTruthy();
+    expect(screen.getByText('alreadyGranted')).toBeTruthy();
+  });
+
+  it('shows a saved pick that is taken as unselected, so the user picks an available option', () => {
+    render(
+      <ChoicePicker
+        choice={secondCopy}
+        currentDecision={{ type: 'feature-choice', optionId: 'cleric' }}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        takenOptionIds={new Set(['cleric'])}
+      />
+    );
+    const cleric = document.getElementById(`choice-feature-${secondCopy.choiceKey}-cleric`) as HTMLInputElement;
+    expect(cleric.checked).toBe(false);
+    expect(cleric).toBeDisabled();
   });
 
   it('lets a second copy repeat an option when the choice allows it (Magic Initiate ability)', () => {

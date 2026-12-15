@@ -21,8 +21,9 @@ import { FEAT_SOURCES } from '@/lib/sources';
 import type { FeatSource } from '@/lib/sources';
 import { getSpellsForList } from '@/lib/sources/spells';
 import type { SpellId } from '@/types/spells';
-import { parseChoiceKey, type ChoiceDecision, type ChoiceKey } from '@/types/choices';
-import { baseFeatId } from '@/lib/sources/feat-instances';
+import type { ChoiceDecision, ChoiceKey } from '@/types/choices';
+import type { UnmetFeatPrerequisites } from '@/lib/sources/feat-prerequisites';
+import type { FeatPrerequisite } from '@/types/sources';
 import type { BundleSlot, ItemDef, SlotFilter } from '@/types/items';
 import type { PendingChoice } from '@/types/resolved';
 import { getGrantIcon } from '@/lib/class-icons';
@@ -47,10 +48,16 @@ interface ChoicePickerProps {
   readonly allowedFeats?: readonly FeatSource[];
   /**
    * Feat ids the character already has from another source and that cannot be
-   * taken again (non-repeatable). For feat-choice prompts these are shown but
+   * taken again (non-repeatable), not counting this choice's own pick (see
+   * unavailableFeatsOutsideChoice). For feat-choice prompts these are shown but
    * disabled, so e.g. a Human can't pick a feat their background already granted.
    */
   readonly unavailableFeats?: ReadonlySet<FeatId>;
+  /**
+   * Feats the character doesn't qualify for, with the missing requirements (see
+   * getUnmetFeatPrerequisites). Shown but disabled, with what each one requires.
+   */
+  readonly unmetPrerequisites?: UnmetFeatPrerequisites;
   /**
    * Every decision the character has made so far. Used by spell-choice prompts to
    * block spells already picked under another spell-choice (no duplicates).
@@ -64,8 +71,10 @@ interface ChoicePickerProps {
   /** Current ability score totals. Ability-choice prompts dim abilities already at 20. */
   readonly abilityTotals?: Readonly<Partial<Record<AbilityKey, number>>>;
   /**
-   * Feature-choice options already taken another way (e.g. the Magic Initiate list a background
-   * grants). Shown but blocked, like options taken by another copy of a repeated feat.
+   * Feature-choice options whose feature the character already has from elsewhere (the Magic
+   * Initiate list a background grants, or one another copy of the feat took). Shown but blocked;
+   * if the saved pick is one of them it shows unselected, so the user picks an available option.
+   * Compute with featureIdsOutsideChoice + takenFeatureOptionIds.
    */
   readonly takenOptionIds?: ReadonlySet<string>;
 }
@@ -88,33 +97,6 @@ function isLanguageId(id: string): id is LanguageId {
   return (ALL_LANGUAGE_IDS as readonly string[]).includes(id);
 }
 
-/**
- * Options of a feat feature-choice already chosen by another copy of the same feat
- * (e.g. the first Magic Initiate took the Cleric list). Empty for non-feat choices.
- */
-function optionsTakenByOtherCopies(
-  choiceKey: ChoiceKey,
-  allDecisions: Readonly<Record<ChoiceKey, ChoiceDecision>> | undefined
-): ReadonlySet<string> {
-  const taken = new Set<string>();
-  const self = parseChoiceKey(choiceKey);
-  if (self.origin !== 'feat' || !allDecisions) return taken;
-  const featId = baseFeatId(self.id);
-  for (const [key, decision] of Object.entries(allDecisions)) {
-    if (key === choiceKey || decision?.type !== 'feature-choice') continue;
-    const other = parseChoiceKey(key);
-    if (
-      other.category === 'feature-choice' &&
-      other.origin === 'feat' &&
-      other.index === self.index &&
-      baseFeatId(other.id) === featId
-    ) {
-      taken.add(decision.optionId);
-    }
-  }
-  return taken;
-}
-
 export function ChoicePicker({
   choice,
   currentDecision,
@@ -122,6 +104,7 @@ export function ChoicePicker({
   onClear,
   allowedFeats,
   unavailableFeats,
+  unmetPrerequisites,
   allDecisions,
   proficientSkills,
   abilityTotals,
@@ -436,6 +419,23 @@ export function ChoicePicker({
   }
 
   if (choice.type === 'feat-choice') {
+    const requirementText = (prerequisite: FeatPrerequisite): string => {
+      switch (prerequisite.type) {
+        case 'level-minimum':
+          return tc('characterBuilder.hints.requiresLevel', { level: prerequisite.level });
+        case 'ability-minimum':
+          return tc('characterBuilder.hints.requiresAbility', {
+            abilities: prerequisite.anyOf.map((ability) => t(`abilities.${ability}`)),
+            minimum: prerequisite.minimum,
+          });
+        case 'armor-training':
+          return prerequisite.armor === 'shields'
+            ? tc('characterBuilder.hints.requiresShieldTraining')
+            : tc('characterBuilder.hints.requiresArmorTraining', { armor: t(`armor.${prerequisite.armor}`) });
+        case 'spellcasting':
+          return tc('characterBuilder.hints.requiresSpellcasting');
+      }
+    };
     const { from, category } = choice;
     const currentFeatId = currentDecision?.type === 'feat-choice' ? currentDecision.featId : undefined;
     // Base feat source list: use allowedFeats when provided, else full FEAT_SOURCES.
@@ -461,9 +461,13 @@ export function ChoicePicker({
             const label = t(nameKey, { defaultValue: featId });
             const description = t(descKey, { defaultValue: '' });
             const isDisabledBook = featId === currentFeatId && !basePool.includes(featId);
-            // Already granted elsewhere and non-repeatable → show but block re-selection
-            // (never blocks the current pick, so a valid selection stays changeable).
-            const isAlreadyGranted = (unavailableFeats?.has(featId) ?? false) && featId !== currentFeatId;
+            // Already on the character from elsewhere and non-repeatable → show but block it. A
+            // saved pick that is blocked shows unselected so it reads as a choice still to make.
+            const isAlreadyGranted = unavailableFeats?.has(featId) ?? false;
+            // A feat already taken is still applied if its requirements stop being met, so the
+            // current pick stays selected and isn't blocked.
+            const unmet = featId === currentFeatId ? [] : (unmetPrerequisites?.get(featId) ?? []);
+            const isBlocked = isAlreadyGranted || unmet.length > 0;
             return (
               <div
                 key={featId}
@@ -473,14 +477,14 @@ export function ChoicePicker({
                   type="radio"
                   id={radioId}
                   name={`choice-feat-${choice.choiceKey}`}
-                  checked={currentFeatId === featId}
-                  disabled={isAlreadyGranted}
+                  checked={currentFeatId === featId && !isAlreadyGranted}
+                  disabled={isBlocked}
                   onChange={() => onDecide(choice.choiceKey, { type: 'feat-choice', featId })}
                   className="mt-1 size-4 text-primary disabled:opacity-50"
                 />
                 <Label
                   htmlFor={radioId}
-                  className={`flex-1 ${isAlreadyGranted ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
+                  className={`flex-1 ${isBlocked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
                 >
                   <span className="font-medium">{label}</span>
                   {isDisabledBook && (
@@ -493,6 +497,12 @@ export function ChoicePicker({
                       {tc('characterBuilder.hints.alreadyGranted')}
                     </Badge>
                   )}
+                  {!isAlreadyGranted &&
+                    unmet.map((prerequisite) => (
+                      <Badge key={prerequisite.type} variant="secondary" className="text-xs ml-2">
+                        {requirementText(prerequisite)}
+                      </Badge>
+                    ))}
                   {description ? (
                     <span className="block text-xs text-muted-foreground mt-0.5">{description}</span>
                   ) : null}
@@ -507,9 +517,6 @@ export function ChoicePicker({
 
   if (choice.type === 'feature-choice') {
     const currentOptionId = currentDecision?.type === 'feature-choice' ? currentDecision.optionId : undefined;
-    const takenByOtherCopy: ReadonlySet<string> = choice.sameOptionOnRepeat
-      ? new Set<string>()
-      : optionsTakenByOtherCopies(choice.choiceKey, allDecisions);
 
     return (
       <div className="space-y-2">
@@ -524,10 +531,10 @@ export function ChoicePicker({
             const descKey = `features.${option.featureId}.description` as `features.${string}.description`;
             const label = t(labelKey, { defaultValue: option.featureId });
             const description = t(descKey, { defaultValue: '' });
-            // A repeated feat must take a different option each time (e.g. Magic Initiate list)
-            const isTaken =
-              (takenByOtherCopy.has(option.optionId) || (takenOptionIds?.has(option.optionId) ?? false)) &&
-              currentOptionId !== option.optionId;
+            // An option the character already has adds nothing (e.g. a second Magic Initiate on
+            // the same list). A saved pick that is taken shows unselected so it reads as pending.
+            // Choices that copies may repeat (Magic Initiate's spellcasting ability) are never taken.
+            const isTaken = !choice.sameOptionOnRepeat && (takenOptionIds?.has(option.optionId) ?? false);
             return (
               <div
                 key={option.optionId}
@@ -537,7 +544,7 @@ export function ChoicePicker({
                   type="radio"
                   id={radioId}
                   name={`choice-feature-${choice.choiceKey}`}
-                  checked={currentOptionId === option.optionId}
+                  checked={currentOptionId === option.optionId && !isTaken}
                   disabled={isTaken}
                   onChange={() => onDecide(choice.choiceKey, { type: 'feature-choice', optionId: option.optionId })}
                   className="mt-1 size-4 text-primary"
@@ -546,7 +553,7 @@ export function ChoicePicker({
                   <span className="font-medium">{label}</span>
                   {isTaken && (
                     <Badge variant="secondary" className="text-xs ml-2">
-                      {tc('characterBuilder.hints.takenByOtherCopy')}
+                      {tc('characterBuilder.hints.alreadyGranted')}
                     </Badge>
                   )}
                   {description ? (

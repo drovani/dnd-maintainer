@@ -40,7 +40,7 @@ Create `.env.local` in the project root:
 
 ```bash
 cat > .env.local <<'EOF'
-VITE_SUPABASE_URL=http://127.0.0.1:54321
+VITE_SUPABASE_URL=http://127.0.0.1:43321
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
 EOF
 ```
@@ -67,7 +67,7 @@ After the first setup, `npm run start` does steps 3 and 6 in one go (and regener
 
 ## Supabase Studio
 
-Access the local Supabase Studio at **http://127.0.0.1:54310** to browse tables, run SQL, and manage data directly. (It uses 54310 instead of the default 54323 because Windows reserves that port range on WSL2.)
+Access the local Supabase Studio at **http://127.0.0.1:43310** to browse tables, run SQL, and manage data directly. (All local Supabase ports use 433xx instead of the default 543xx, because Windows can reserve blocks of ports from 49152 up, which stops Docker from exposing them under WSL2.)
 
 ## Project Structure
 

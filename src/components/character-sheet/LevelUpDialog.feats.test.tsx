@@ -38,7 +38,11 @@ function checkbox(idFragment: string): Element {
   return el;
 }
 
-function renderBardLevel4(onConfirm = vi.fn(), existingFeats?: ReadonlySet<FeatId>) {
+function renderBardLevel4(
+  onConfirm = vi.fn(),
+  existingFeats?: ReadonlySet<FeatId>,
+  ownedFeatureIds?: ReadonlySet<string>
+) {
   render(
     <LevelUpDialog
       open
@@ -55,6 +59,7 @@ function renderBardLevel4(onConfirm = vi.fn(), existingFeats?: ReadonlySet<FeatI
       resolvedSkills={SKILLS}
       allDecisions={{} as Readonly<Record<ChoiceKey, ChoiceDecision>>}
       existingFeats={existingFeats}
+      ownedFeatureIds={ownedFeatureIds}
     />
   );
   // Fill the non-feat choices for this level (one cantrip, one 2nd-level spell)
@@ -128,10 +133,84 @@ describe('LevelUpDialog feat sub-choices', () => {
     expect(decisions.has('feature-choice:feat:elemental-adept:0' as ChoiceKey)).toBe(false);
   });
 
+  it('drops expertise in a skill that is no longer picked, so Confirm waits for a new expertise pick', () => {
+    const onConfirm = renderBardLevel4();
+    fireEvent.click(document.getElementById('choice-feat-feat-choice:class:bard:0-skill-expert')!);
+    fireEvent.click(checkbox('choice-ability-ability-choice:feat:skill-expert:0-cha'));
+    fireEvent.click(checkbox('choice-skill-skill-choice:feat:skill-expert:0-stealth'));
+    fireEvent.click(checkbox('expertise-expertise-choice:feat:skill-expert:0-skill-stealth'));
+    expect(confirmButton()).not.toBeDisabled();
+
+    // Swap the proficiency to Athletics: expertise in Stealth no longer applies
+    fireEvent.click(checkbox('choice-skill-skill-choice:feat:skill-expert:0-stealth'));
+    fireEvent.click(checkbox('choice-skill-skill-choice:feat:skill-expert:0-athletics'));
+    expect(confirmButton()).toBeDisabled();
+
+    fireEvent.click(checkbox('expertise-expertise-choice:feat:skill-expert:0-skill-athletics'));
+    expect(confirmButton()).not.toBeDisabled();
+
+    fireEvent.click(confirmButton());
+    const decisions = onConfirm.mock.calls[0][1] as ReadonlyMap<ChoiceKey, ChoiceDecision>;
+    expect(decisions.get('expertise-choice:feat:skill-expert:0' as ChoiceKey)).toEqual({
+      type: 'expertise-choice',
+      skills: ['athletics'],
+      tools: [],
+    });
+  });
+
+  it("blocks a feat's option the character already has", () => {
+    renderBardLevel4(vi.fn(), new Set<FeatId>(['elemental-adept']), new Set(['feat-elemental-adept-cold']));
+    fireEvent.click(document.getElementById('choice-feat-feat-choice:class:bard:0-elemental-adept')!);
+    expect(document.getElementById('choice-feature-feature-choice:feat:elemental-adept@bard-0:0-cold')).toBeDisabled();
+    expect(
+      document.getElementById('choice-feature-feature-choice:feat:elemental-adept@bard-0:0-fire')
+    ).not.toBeDisabled();
+  });
+
   it('a non-repeatable feat the character already has cannot be picked again', () => {
     renderBardLevel4(vi.fn(), new Set<FeatId>(['durable', 'elemental-adept']));
     expect(document.getElementById('choice-feat-feat-choice:class:bard:0-durable')).toBeDisabled();
     expect(document.getElementById('choice-feat-feat-choice:class:bard:0-elemental-adept')).not.toBeDisabled();
     expect(document.getElementById('choice-feat-feat-choice:class:bard:0-actor')).not.toBeDisabled();
+  });
+
+  it('Weapon Master asks for +1 Str/Dex and a weapon not already mastered', () => {
+    const onConfirm = vi.fn();
+    const mastered = 'weapon-mastery-choice:class:fighter:0' as ChoiceKey;
+    const own = 'weapon-mastery-choice:class:fighter:1' as ChoiceKey;
+    const fromFeat = 'weapon-mastery-choice:feat:weapon-master:0' as ChoiceKey;
+    render(
+      <LevelUpDialog
+        open
+        onOpenChange={vi.fn()}
+        onConfirm={onConfirm}
+        hitDie={10}
+        className="Fighter"
+        targetLevel={4}
+        classId="fighter"
+        currentSubclassId={null}
+        currentAbilities={ABILITIES}
+        alreadyChosenStyles={[]}
+        resolvedWeaponProficiencies={[{ value: 'simple' }, { value: 'martial' }]}
+        resolvedSkills={SKILLS}
+        allDecisions={{ [mastered]: { type: 'weapon-mastery-choice' as const, weaponIds: ['longsword'] } }}
+      />
+    );
+    fireEvent.click(screen.getByText('characterSheet.levelUp.chooseFeat'));
+    fireEvent.click(document.getElementById('choice-feat-feat-choice:class:fighter:0-weapon-master')!);
+    fireEvent.click(checkbox('choice-ability-ability-choice:feat:weapon-master:0-str'));
+
+    // Longsword was mastered at level 1
+    expect(checkbox(`choice-mastery-${own}-longsword`)).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(checkbox(`choice-mastery-${own}-greatsword`));
+    expect(confirmButton()).toBeDisabled();
+    // Greatsword was just picked for the Fighter's own level 4 mastery
+    expect(checkbox(`choice-mastery-${fromFeat}-greatsword`)).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(checkbox(`choice-mastery-${fromFeat}-mace`));
+
+    fireEvent.click(confirmButton());
+    const decisions = onConfirm.mock.calls[0][1] as ReadonlyMap<ChoiceKey, ChoiceDecision>;
+    expect(decisions.get(own)).toEqual({ type: 'weapon-mastery-choice', weaponIds: ['greatsword'] });
+    expect(decisions.get(fromFeat)).toEqual({ type: 'weapon-mastery-choice', weaponIds: ['mace'] });
   });
 });

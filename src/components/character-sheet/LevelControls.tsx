@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { liveDecisions } from '@/lib/sources/live-decisions';
+import { featPrerequisiteContext, getUnmetFeatPrerequisites } from '@/lib/sources/feat-prerequisites';
+import { featureIdsOutsideChoice } from '@/lib/sources/choice-availability';
 import { Button } from '@/components/ui/button';
 import { LevelUpDialog } from '@/components/character-sheet/LevelUpDialog';
 import { useCharacterContext } from '@/hooks/useCharacterContext';
@@ -74,6 +76,16 @@ export function LevelControls({ classId }: LevelControlsProps) {
     return feats;
   }, [bundles]);
 
+  // Features already on the character, so a feat's feature-choice can't repeat one (e.g. a
+  // Magic Initiate list the background already grants)
+  const ownedFeatureIds = useMemo(() => featureIdsOutsideChoice(bundles), [bundles]);
+
+  // Feats the character won't qualify for at the new level
+  const unmetPrerequisites = useMemo(
+    () => (resolved ? getUnmetFeatPrerequisites(featPrerequisiteContext(resolved, bundles, targetLevel)) : undefined),
+    [resolved, bundles, targetLevel]
+  );
+
   const handleConfirmLevelUp = (hpRoll: number, decisions: ReadonlyMap<ChoiceKey, ChoiceDecision>) => {
     levelUp(classId, hpRoll, decisions);
   };
@@ -119,6 +131,8 @@ export function LevelControls({ classId }: LevelControlsProps) {
         resolvedSkills={resolved?.skills ?? null}
         allDecisions={allDecisions}
         existingFeats={existingFeats}
+        ownedFeatureIds={ownedFeatureIds}
+        unmetPrerequisites={unmetPrerequisites}
       />
     </>
   );

@@ -36,7 +36,7 @@ npm install
 
 # 2. Configure environment
 cat > .env.local <<'EOF'
-VITE_SUPABASE_URL=http://127.0.0.1:54321
+VITE_SUPABASE_URL=http://127.0.0.1:43321
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
 EOF
 
@@ -64,11 +64,11 @@ This drops and recreates the local database, re-runs the migrations, and loads `
 | ------------------------- | ---------------------------------------- |
 | Start everything          | `npm run start`                          |
 | Stop Supabase             | `npm run stop`                           |
-| Browse the DB (Studio)    | <http://127.0.0.1:54310>                 |
-| Connect with `psql`       | `psql -h 127.0.0.1 -p 54322 -U postgres` |
+| Browse the DB (Studio)    | <http://127.0.0.1:43310>                 |
+| Connect with `psql`       | `psql -h 127.0.0.1 -p 43322 -U postgres` |
 | Reset the DB from scratch | `npm run supabase:reset` (no seed data)  |
 
-Studio runs on port 54310 rather than Supabase's default 54323, because Windows reserves that port range under WSL2.
+All local Supabase ports use 433xx instead of the default 543xx, because Windows can reserve blocks of ports from 49152 up, which stops Docker from exposing them under WSL2.
 
 ## Scripts
 
@@ -186,7 +186,7 @@ On the **Export Data** page in the sidebar, pick one or more campaigns and downl
 To restore it into your local instance:
 
 ```bash
-psql -h 127.0.0.1 -p 54322 -U postgres -d postgres -f seed-<timestamp>.sql
+psql -h 127.0.0.1 -p 43322 -U postgres -d postgres -f seed-<timestamp>.sql
 ```
 
 The local database password is `postgres`.

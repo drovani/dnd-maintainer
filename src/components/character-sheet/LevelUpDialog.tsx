@@ -13,6 +13,9 @@ import { getGrantsForLevel } from '@/lib/sources/level-grants';
 import { getFeatSource } from '@/lib/sources';
 import { countPickableSpells } from '@/lib/sources/spells';
 import { collectChoiceGrantsFromGrants } from '@/lib/use-all-choice-grants';
+import { getChoiceSourceName } from '@/lib/character-builder/choice-source-name';
+import type { UnmetFeatPrerequisites } from '@/lib/sources/feat-prerequisites';
+import { takenFeatureOptionIds } from '@/lib/sources/choice-availability';
 import { parseChoiceKey } from '@/types/choices';
 import type { ChoiceDecision, ChoiceKey } from '@/types/choices';
 import type { FeatureGrant } from '@/types/grants';
@@ -51,9 +54,17 @@ interface LevelUpDialogProps {
   readonly allDecisions: Readonly<Record<ChoiceKey, ChoiceDecision>>;
   /** Feats the character already has. Non-repeatable ones can't be picked again; repeatable ones get their own choice keys. */
   readonly existingFeats?: ReadonlySet<FeatId>;
+  /**
+   * Feature ids the character already has (e.g. the Magic Initiate list its background grants).
+   * A feat's feature-choice option for one of these is blocked, since it would add nothing.
+   */
+  readonly ownedFeatureIds?: ReadonlySet<string>;
+  /** Feats the character doesn't qualify for at `targetLevel`, with the missing requirements. */
+  readonly unmetPrerequisites?: UnmetFeatPrerequisites;
 }
 
 const NO_FEATS: ReadonlySet<FeatId> = new Set();
+const NO_FEATURES: ReadonlySet<string> = new Set();
 
 /** Returns true when a single PendingChoice is satisfied by the given decision map. */
 function isChoiceSatisfied(
@@ -132,6 +143,8 @@ export function LevelUpDialog({
   resolvedSkills,
   allDecisions,
   existingFeats = NO_FEATS,
+  ownedFeatureIds = NO_FEATURES,
+  unmetPrerequisites,
 }: LevelUpDialogProps) {
   const { t } = useTranslation('common');
   const { t: tg } = useTranslation('gamedata');
@@ -231,7 +244,7 @@ export function LevelUpDialog({
 
   // Sub-choices of any feat picked in this dialog (e.g. Skill Expert's ability, skill and
   // expertise picks). They are derived from the current feat decision, so switching feats
-  // swaps the list; stale sub-decisions are dropped on confirm.
+  // swaps the list; stale sub-decisions are ignored (see liveDialogDecisions).
   const featSubChoices = useMemo(() => {
     const out: PendingChoice[] = [];
     const context = {
@@ -274,20 +287,87 @@ export function LevelUpDialog({
     return out;
   }, [existingFeats]);
 
+  // Decisions for choices still on screen. Switching feats or options leaves the old picks in
+  // `decisions`; they must not count anywhere (proficiency, dedupe, the gate, or what is saved).
+  const keyLiveDecisions = useMemo(() => {
+    const liveKeys = new Set([...levelChoices, ...featSubChoices].map((c) => c.choiceKey));
+    return new Map([...decisions].filter(([key]) => liveKeys.has(key)));
+  }, [decisions, levelChoices, featSubChoices]);
+
+  // Skills picked earlier in this dialog (e.g. Skill Expert's proficiency) count as
+  // proficient for expertise pickers, so both halves of a feat can be chosen together.
+  const skillsWithDialogPicks = useMemo(() => {
+    const base = resolvedSkills ?? ({} as ResolvedCharacter['skills']);
+    const picked = [...keyLiveDecisions.values()].flatMap((d) => (d.type === 'skill-choice' ? d.skills : []));
+    if (picked.length === 0) return base;
+    const next = { ...base };
+    for (const skillId of picked) {
+      const current = next[skillId];
+      if (current && !current.proficient) next[skillId] = { ...current, proficient: true };
+    }
+    return next;
+  }, [resolvedSkills, keyLiveDecisions]);
+
+  // Live decisions with expertise picks trimmed to skills that are still eligible: changing the
+  // skill a feat grants drops expertise in the old skill, so the picker asks for a new one
+  // instead of holding a pick the character can't use.
+  const liveDialogDecisions = useMemo(() => {
+    const expertiseChoices = new Map(
+      [...levelChoices, ...featSubChoices]
+        .filter((c): c is Extract<PendingChoice, { type: 'expertise-choice' }> => c.type === 'expertise-choice')
+        .map((c) => [c.choiceKey, c])
+    );
+    const out = new Map<ChoiceKey, ChoiceDecision>();
+    for (const [key, decision] of keyLiveDecisions) {
+      const choice = expertiseChoices.get(key);
+      if (decision.type !== 'expertise-choice' || !choice) {
+        out.set(key, decision);
+        continue;
+      }
+      const skills = decision.skills.filter((id) =>
+        choice.from ? choice.from.includes(id) : (skillsWithDialogPicks[id]?.proficient ?? false)
+      );
+      if (skills.length + decision.tools.length > 0) out.set(key, { ...decision, skills });
+    }
+    return out;
+  }, [keyLiveDecisions, levelChoices, featSubChoices, skillsWithDialogPicks]);
+
+  // Options of a feat's feature-choice the character would already have: from its existing
+  // features, or from another feature-choice picked in this dialog.
+  const takenOptionsFor = useCallback(
+    (choice: Extract<PendingChoice, { type: 'feature-choice' }>): ReadonlySet<string> => {
+      const owned = new Set(ownedFeatureIds);
+      for (const other of [...standaloneChoices, ...featSubChoices]) {
+        if (other.type !== 'feature-choice' || other.choiceKey === choice.choiceKey) continue;
+        const decision = liveDialogDecisions.get(other.choiceKey);
+        const option =
+          decision?.type === 'feature-choice' ? other.options.find((o) => o.optionId === decision.optionId) : undefined;
+        if (option) owned.add(option.featureId);
+      }
+      return takenFeatureOptionIds(choice.options, owned);
+    },
+    [ownedFeatureIds, standaloneChoices, featSubChoices, liveDialogDecisions]
+  );
+
   // Gate: all choices made?
   const allChoicesMade = useMemo(() => {
     // Check ASI/feat pairs: exactly one of the pair must be satisfied
     for (const { asiChoice, featChoice } of asiOrFeatPairs) {
-      const asiSatisfied = isChoiceSatisfied(asiChoice, decisions);
-      const featSatisfied = isChoiceSatisfied(featChoice, decisions);
+      const asiSatisfied = isChoiceSatisfied(asiChoice, liveDialogDecisions);
+      const featSatisfied = isChoiceSatisfied(featChoice, liveDialogDecisions);
       if (!asiSatisfied && !featSatisfied) return false;
     }
     // Check all standalone choices and the chosen feat's own sub-choices
     for (const choice of [...standaloneChoices, ...featSubChoices]) {
-      if (!isChoiceSatisfied(choice, decisions, allDecisions)) return false;
+      if (!isChoiceSatisfied(choice, liveDialogDecisions, allDecisions)) return false;
+      // A feature-choice pick the character already has (shown blocked) doesn't count
+      if (choice.type === 'feature-choice') {
+        const decision = liveDialogDecisions.get(choice.choiceKey);
+        if (decision?.type === 'feature-choice' && takenOptionsFor(choice).has(decision.optionId)) return false;
+      }
     }
     return true;
-  }, [asiOrFeatPairs, standaloneChoices, featSubChoices, decisions, allDecisions]);
+  }, [asiOrFeatPairs, standaloneChoices, featSubChoices, liveDialogDecisions, allDecisions, takenOptionsFor]);
 
   const canConfirm = hpSelection !== null && allChoicesMade;
 
@@ -333,10 +413,9 @@ export function LevelUpDialog({
 
   const handleConfirm = () => {
     if (hpSelection === null) return;
-    // Only commit decisions for choices still on screen; this drops sub-choices left over
-    // from a feat the user picked and then swapped for another.
-    const liveKeys = new Set([...levelChoices, ...featSubChoices].map((c) => c.choiceKey));
-    onConfirm(hpSelection, new Map([...decisions].filter(([key]) => liveKeys.has(key))));
+    // Only commit live decisions; this drops sub-choices left over from a feat the user picked
+    // and then swapped for another, and expertise in a skill that is no longer proficient.
+    onConfirm(hpSelection, liveDialogDecisions);
     resetState();
     onOpenChange(false);
   };
@@ -356,8 +435,8 @@ export function LevelUpDialog({
 
   // Merged decisions: allDecisions (from prior levels) + local dialog decisions
   const mergedDecisions = useMemo(
-    () => ({ ...allDecisions, ...Object.fromEntries(decisions) }),
-    [allDecisions, decisions]
+    () => ({ ...allDecisions, ...Object.fromEntries(liveDialogDecisions) }),
+    [allDecisions, liveDialogDecisions]
   );
 
   // Expertise keys for ExpertiseChoicePicker
@@ -373,20 +452,6 @@ export function LevelUpDialog({
     return [...keys];
   }, [standaloneChoices, mergedDecisions]);
 
-  // Skills picked earlier in this dialog (e.g. Skill Expert's proficiency) count as
-  // proficient for expertise pickers, so both halves of a feat can be chosen together.
-  const skillsWithDialogPicks = useMemo(() => {
-    const base = resolvedSkills ?? ({} as ResolvedCharacter['skills']);
-    const picked = [...decisions.values()].flatMap((d) => (d.type === 'skill-choice' ? d.skills : []));
-    if (picked.length === 0) return base;
-    const next = { ...base };
-    for (const skillId of picked) {
-      const current = next[skillId];
-      if (current && !current.proficient) next[skillId] = { ...current, proficient: true };
-    }
-    return next;
-  }, [resolvedSkills, decisions]);
-
   // Skills the character is already proficient in, so new skill picks aren't wasted on them
   const proficientSkills = useMemo(() => {
     const out = new Set<SkillId>();
@@ -399,7 +464,7 @@ export function LevelUpDialog({
   // Also counts skills picked by other choices in this dialog, so two picks can't take the same skill
   const proficientSkillsFor = (choiceKey: ChoiceKey): ReadonlySet<SkillId> => {
     const out = new Set(proficientSkills);
-    for (const [key, decision] of decisions) {
+    for (const [key, decision] of liveDialogDecisions) {
       if (key !== choiceKey && decision.type === 'skill-choice') decision.skills.forEach((id) => out.add(id));
     }
     return out;
@@ -411,8 +476,15 @@ export function LevelUpDialog({
     return out;
   }, [currentAbilities]);
 
+  // Weapons mastered at earlier levels or under another pick in this dialog (a Fighter's level 4
+  // mastery and the Weapon Master feat's), so the same weapon can't be picked twice
+  const masteriesOutside = (choiceKey: ChoiceKey): readonly string[] =>
+    (Object.entries(mergedDecisions) as [ChoiceKey, ChoiceDecision][]).flatMap(([key, decision]) =>
+      key !== choiceKey && decision.type === 'weapon-mastery-choice' ? decision.weaponIds : []
+    );
+
   const renderChoice = (choice: PendingChoice) => {
-    const currentDecision = decisions.get(choice.choiceKey);
+    const currentDecision = liveDialogDecisions.get(choice.choiceKey);
 
     if (choice.type === 'subclass') {
       return (
@@ -470,13 +542,20 @@ export function LevelUpDialog({
     return (
       <ChoicePicker
         key={choice.choiceKey}
-        choice={choice}
+        choice={
+          choice.type === 'weapon-mastery-choice'
+            ? { ...choice, alreadyChosen: masteriesOutside(choice.choiceKey) }
+            : choice
+        }
         currentDecision={currentDecision}
         onDecide={handleDecide}
         onClear={handleClear}
         allDecisions={mergedDecisions}
         proficientSkills={proficientSkillsFor(choice.choiceKey)}
         abilityTotals={abilityTotals}
+        unavailableFeats={choice.type === 'feat-choice' ? unavailableFeats : undefined}
+        unmetPrerequisites={unmetPrerequisites}
+        takenOptionIds={choice.type === 'feature-choice' ? takenOptionsFor(choice) : undefined}
       />
     );
   };
@@ -577,11 +656,12 @@ export function LevelUpDialog({
               asiChoice={asiChoice}
               featChoice={featChoice}
               abilities={currentAbilities}
-              asiDecision={decisions.get(asiChoice.choiceKey)}
-              featDecision={decisions.get(featChoice.choiceKey)}
+              asiDecision={liveDialogDecisions.get(asiChoice.choiceKey)}
+              featDecision={liveDialogDecisions.get(featChoice.choiceKey)}
               onDecide={handleDecide}
               onClear={handleClear}
               unavailableFeats={unavailableFeats}
+              unmetPrerequisites={unmetPrerequisites}
             />
           ) : (
             <p key={asiChoice.choiceKey} className="text-sm text-destructive">
@@ -591,6 +671,13 @@ export function LevelUpDialog({
         )}
 
         {/* Sub-choices of a feat picked above */}
+        {featSubChoices.length > 0 && (
+          <p className="text-sm font-semibold">
+            {t('characterBuilder.pendingChoices.fromSource', {
+              source: getChoiceSourceName(featSubChoices[0].choiceKey, tg),
+            })}
+          </p>
+        )}
         {featSubChoices.map(renderChoice)}
 
         {/* All other choice types */}

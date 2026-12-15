@@ -463,7 +463,7 @@ describe('collectBundles', () => {
     expect(warnings).toHaveLength(0);
   });
 
-  it('feature-choice: warns when the decision references an unknown option id', () => {
+  it('feature-choice: an unknown option id grants nothing and leaves the choice pending, with no warning', () => {
     const featureKey = createChoiceKey('feature-choice', 'class', 'cleric', 0);
     const build: CharacterBuild = {
       speciesId: 'human' as SpeciesId,
@@ -482,7 +482,15 @@ describe('collectBundles', () => {
     expect(
       allGrants.find((g) => g.type === 'feature' && g.feature.id === 'cleric-divine-order-protector')
     ).toBeUndefined();
-    expect(warnings.some((w) => w.includes('unknown-option'))).toBe(true);
+    expect(warnings.some((w) => w.includes('unknown-option'))).toBe(false);
+    const result = resolveCharacter({
+      baseAbilities: build.baseAbilities,
+      level: 1,
+      bundles,
+      choices: build.choices,
+      levels: build.levels,
+    });
+    expect(result.pendingChoices.some((c) => c.choiceKey === featureKey)).toBe(true);
   });
 
   it('damage-choice: ignores decisions for damage types outside the grant.from list', () => {
@@ -946,7 +954,7 @@ describe('Human feat-choice (Versatile) pipeline', () => {
 // ---------------------------------------------------------------------------
 
 describe('feat-choice decision with unknown featId', () => {
-  it('collectBundles emits a warning and does not throw when decision.featId is unresolvable', () => {
+  it('an unresolvable featId does not throw, warn, or apply — the feat-choice stays pending', () => {
     const featChoiceKey = createChoiceKey('feat-choice', 'species', 'human', 0);
     const buildWithBadFeat: CharacterBuild = {
       speciesId: 'human' as SpeciesId,
@@ -964,7 +972,15 @@ describe('feat-choice decision with unknown featId', () => {
     expect(() => {
       result = collectBundles(buildWithBadFeat);
     }).not.toThrow();
-    expect(result!.warnings.some((w) => w.includes('nonexistent-feat'))).toBe(true);
+    expect(result!.warnings.some((w) => w.includes('nonexistent-feat'))).toBe(false);
+    const resolved = resolveCharacter({
+      baseAbilities: buildWithBadFeat.baseAbilities,
+      level: 1,
+      bundles: result!.bundles,
+      choices: buildWithBadFeat.choices,
+      levels: buildWithBadFeat.levels,
+    });
+    expect(resolved.pendingChoices.some((c) => c.choiceKey === featChoiceKey)).toBe(true);
   });
 });
 
@@ -1529,7 +1545,38 @@ describe('repeatable feats taken more than once', () => {
     expect(result.pendingChoices.filter((c) => c.type === 'feature-choice')).toEqual([]);
   });
 
-  it('a non-repeatable feat picked twice is only applied once', () => {
+  it('a second Magic Initiate copy may choose the same spellcasting ability as the first', () => {
+    const miKey = (id: string, index: number) => createChoiceKey('feature-choice', 'feat', id, index);
+    const twice: CharacterBuild = {
+      ...humanFighterL1Build,
+      levels: fighterLevels,
+      choices: {
+        [firstPick]: { type: 'feat-choice' as const, featId: 'magic-initiate' as FeatId },
+        [secondPick]: { type: 'feat-choice' as const, featId: 'magic-initiate' as FeatId },
+        [miKey('magic-initiate', 0)]: { type: 'feature-choice' as const, optionId: 'cleric' },
+        [miKey('magic-initiate', 1)]: { type: 'feature-choice' as const, optionId: 'wis' },
+        [miKey('magic-initiate@fighter-1', 0)]: { type: 'feature-choice' as const, optionId: 'druid' },
+        [miKey('magic-initiate@fighter-1', 1)]: { type: 'feature-choice' as const, optionId: 'wis' },
+      },
+    };
+    const { bundles, expandedFeats, warnings } = collectBundles(twice);
+    expect(warnings).toEqual([]);
+    const result = resolveCharacter({
+      baseAbilities: twice.baseAbilities,
+      level: twice.levels.length,
+      bundles,
+      choices: twice.choices,
+      levels: twice.levels,
+      expandedFeats,
+    });
+    const pendingKeys = result.pendingChoices.map((c) => c.choiceKey);
+    expect(pendingKeys).not.toContain(miKey('magic-initiate@fighter-1', 1));
+    expect(pendingKeys).not.toContain(miKey('magic-initiate', 1));
+    expect(result.features.filter((f) => f.feature.id === 'feat-magic-initiate-ability-wis')).toHaveLength(1);
+    expect(result.spellcasting?.featCasting.map((e) => e.ability)).toContain('wis');
+  });
+
+  it('a non-repeatable feat picked twice is applied once and the second pick is left pending', () => {
     const twice: CharacterBuild = {
       ...humanFighterL1Build,
       levels: fighterLevels,
@@ -1541,7 +1588,58 @@ describe('repeatable feats taken more than once', () => {
     const { bundles, warnings } = collectBundles(twice);
     const durableBundles = bundles.filter((b) => b.source.origin === 'feat' && b.source.id === 'durable');
     expect(durableBundles).toHaveLength(1);
-    expect(warnings.some((w) => w.includes(secondPick) && w.includes('durable'))).toBe(true);
+    expect(durableBundles[0].fromChoice).toBe(firstPick);
+    expect(warnings.some((w) => w.includes('durable'))).toBe(false);
+    const resolved = resolveCharacter({
+      baseAbilities: twice.baseAbilities,
+      level: twice.levels.length,
+      bundles,
+      choices: twice.choices,
+      levels: twice.levels,
+    });
+    const pendingFeatKeys = resolved.pendingChoices.filter((c) => c.type === 'feat-choice').map((c) => c.choiceKey);
+    expect(pendingFeatKeys).toContain(secondPick);
+    expect(pendingFeatKeys).not.toContain(firstPick);
+  });
+});
+
+describe('Magic Initiate list already granted by the background', () => {
+  const miKey = createChoiceKey('feature-choice', 'feat', 'magic-initiate', 0);
+  const pickFeat = createChoiceKey('feat-choice', 'species', 'human', 0);
+  const resolve = (build: CharacterBuild) => {
+    const { bundles, warnings, expandedFeats } = collectBundles(build);
+    const resolved = resolveCharacter({
+      baseAbilities: build.baseAbilities,
+      level: build.levels.length,
+      bundles,
+      choices: build.choices,
+      levels: build.levels,
+      expandedFeats,
+    });
+    return { bundles, warnings, resolved };
+  };
+  const acolyteWithFeat = (optionId: string): CharacterBuild => ({
+    ...humanFighterL1Build,
+    backgroundId: 'acolyte' as BackgroundId,
+    choices: {
+      ...humanFighterL1Build.choices,
+      [pickFeat]: { type: 'feat-choice' as const, featId: 'magic-initiate' as FeatId },
+      [miKey]: { type: 'feature-choice' as const, optionId },
+    },
+  });
+
+  it('does not grant the same list twice; the pick stays pending with no warning', () => {
+    const { bundles, warnings, resolved } = resolve(acolyteWithFeat('cleric'));
+    expect(bundles.some((b) => b.fromChoice === miKey)).toBe(false);
+    expect(warnings).toEqual([]);
+    expect(resolved.pendingChoices.some((c) => c.choiceKey === miKey)).toBe(true);
+  });
+
+  it('grants a different list and records which choice it came from', () => {
+    const { bundles, resolved } = resolve(acolyteWithFeat('druid'));
+    const expanded = bundles.find((b) => b.fromChoice === miKey);
+    expect(expanded?.grants[0]).toEqual({ type: 'feature', feature: { id: 'feat-magic-initiate-druid' } });
+    expect(resolved.pendingChoices.some((c) => c.choiceKey === miKey)).toBe(false);
   });
 });
 
