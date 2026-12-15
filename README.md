@@ -97,7 +97,7 @@ All local Supabase ports use 433xx instead of the default 543xx, because Windows
 
 ### Tech stack
 
-React 19 + TypeScript (strict) · Vite 8 · React Router v7 · TanStack Query v5 · Supabase (local Postgres) · Tailwind CSS v4 with shadcn/ui · Zod 4 · react-i18next · pdf-lib · Vitest 4 + Testing Library · Cucumber.js
+React 19 + TypeScript (strict) · Vite 8 · React Router v7 · TanStack Query v5 · Supabase (local Postgres) · Tailwind CSS v4 with shadcn/ui · Zod 4 · react-i18next · pdf-lib · Vitest 5 + Testing Library · Cucumber.js
 
 ### Project structure
 
