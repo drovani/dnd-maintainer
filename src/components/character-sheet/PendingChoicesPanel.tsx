@@ -1,5 +1,10 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { liveDecisions } from '@/lib/sources/live-decisions';
+import {
+  featureIdsOutsideChoice,
+  takenFeatureOptionIds,
+  unavailableFeatsOutsideChoice,
+} from '@/lib/sources/choice-availability';
 import { AsiAllocator } from '@/components/character-sheet/AsiAllocator';
 import { ExpertiseChoicePicker } from '@/components/character-sheet/ExpertiseChoicePicker';
 import { FightingStylePicker } from '@/components/character-sheet/FightingStylePicker';
@@ -7,6 +12,9 @@ import { DamageTypePicker } from '@/components/character-sheet/DamageTypePicker'
 import { SubclassPicker } from '@/components/character-sheet/SubclassPicker';
 import { ChoicePicker } from '@/components/character-builder/ChoicePicker';
 import { useCharacterContext } from '@/hooks/useCharacterContext';
+import { collectBundles } from '@/lib/sources';
+import { featPrerequisiteContext, getUnmetFeatPrerequisites } from '@/lib/sources/feat-prerequisites';
+import { resolveCharacter } from '@/lib/resolver';
 import { collectGrantsByType } from '@/lib/resolver/helpers';
 import { useAllChoiceGrants } from '@/lib/use-all-choice-grants';
 import type { PendingChoice, ResolvedCharacter } from '@/types/resolved';
@@ -29,8 +37,26 @@ function PendingChoiceRow({
   /** Live decisions (see liveDecisions), computed once by the panel. */
   decisions: Readonly<Record<ChoiceKey, ChoiceDecision>>;
 }) {
-  const { resolved, bundles } = useCharacterContext();
+  const { resolved, bundles, build } = useCharacterContext();
   const { t: tc } = useTranslation('common');
+
+  // Judge feats against the character without this pick, so the picked feat's own benefits
+  // (Heavily Armored's heavy armor training) don't unlock others that would replace it.
+  const unmetPrerequisites = useMemo(() => {
+    if (choice.type !== 'feat-choice' || !build) return undefined;
+    const choices = { ...build.choices };
+    delete choices[choice.choiceKey];
+    const without = collectBundles({ ...build, choices });
+    const character = resolveCharacter({
+      baseAbilities: build.baseAbilities,
+      level: build.levels.length,
+      bundles: without.bundles,
+      choices,
+      levels: build.levels,
+      expandedFeats: without.expandedFeats,
+    });
+    return getUnmetFeatPrerequisites(featPrerequisiteContext(character, without.bundles, build.levels.length));
+  }, [choice.type, choice.choiceKey, build]);
 
   if (choice.type === 'subclass') {
     return (
@@ -99,6 +125,15 @@ function PendingChoiceRow({
       onDecide={onDecide}
       onClear={onClear}
       allDecisions={decisions}
+      takenOptionIds={
+        choice.type === 'feature-choice'
+          ? takenFeatureOptionIds(choice.options, featureIdsOutsideChoice(bundles, choice.choiceKey))
+          : undefined
+      }
+      unavailableFeats={
+        choice.type === 'feat-choice' ? unavailableFeatsOutsideChoice(bundles, choice.choiceKey) : undefined
+      }
+      unmetPrerequisites={unmetPrerequisites}
     />
   );
 }

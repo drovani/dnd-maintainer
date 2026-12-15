@@ -124,7 +124,7 @@ export function gateGrantsByMinClassLevel(
       }
       return classLevel >= min;
     });
-    return kept.length === bundle.grants.length ? bundle : { source: bundle.source, grants: kept };
+    return kept.length === bundle.grants.length ? bundle : { ...bundle, grants: kept };
   });
   return { bundles: gated, warnings };
 }
@@ -363,27 +363,20 @@ export function collectBundles(build: CharacterBuild): CollectBundlesResult {
     if (decision?.type === 'feat-choice') {
       const featSource = getFeatSource(decision.featId);
       const alreadyExpanded = expandedFeats.has(decision.featId);
-      // A non-repeatable feat that is already on the character adds nothing the second time.
-      // Say so, since characters saved while the feat was treated as repeatable lose that copy.
-      if (alreadyExpanded && !featSource?.repeatable) {
-        const msg = `feat-choice "${grant.key}" picks "${decision.featId}", which the character already has and can't take twice — this pick has no effect`;
-        warnings.push(msg);
-        logger.warn(msg);
+      // A pick that can't be honoured (an unknown feat, or a non-repeatable feat the character
+      // already has) is not expanded. With no bundle carrying its key, the resolver reports the
+      // feat-choice as pending, so the user is asked to pick again instead of shown a warning.
+      if (!featSource || (alreadyExpanded && !featSource.repeatable)) {
+        logger.debug(`feat-choice "${grant.key}" pick "${decision.featId}" not honoured — left pending`);
         continue;
       }
-      if (featSource) {
-        const tag: SourceTag = { origin: 'feat', id: decision.featId };
-        // Later copies of a repeatable feat get their own sub-choice keys (see feat-instances.ts).
-        const grants = alreadyExpanded
-          ? rekeyFeatGrants(featSource.grants, decision.featId, featInstanceId(decision.featId, grant.key))
-          : featSource.grants;
-        bundles.push({ source: tag, grants });
-        expandedFeats.add(decision.featId);
-      } else {
-        const msg = `No source data found for feat-choice decision "${decision.featId}" — feat grants will be empty`;
-        warnings.push(msg);
-        logger.warn(msg);
-      }
+      const tag: SourceTag = { origin: 'feat', id: decision.featId };
+      // Later copies of a repeatable feat get their own sub-choice keys (see feat-instances.ts).
+      const grants = alreadyExpanded
+        ? rekeyFeatGrants(featSource.grants, decision.featId, featInstanceId(decision.featId, grant.key))
+        : featSource.grants;
+      bundles.push({ source: tag, grants, fromChoice: grant.key });
+      expandedFeats.add(decision.featId);
     }
   }
 
@@ -420,8 +413,17 @@ export function collectBundles(build: CharacterBuild): CollectBundlesResult {
     }
   }
 
+  // Features the character has so far, so an option whose feature is already on the character
+  // (Magic Initiate Cleric from Acolyte, or from an earlier copy of the feat) isn't granted twice.
+  const ownedFeatureIds = new Set<string>();
+  for (const bundle of bundles) {
+    for (const grant of bundle.grants) {
+      if (grant.type === 'feature') ownedFeatureIds.add(grant.feature.id);
+    }
+  }
+
   for (const { grant, source } of allFeatureChoiceGrants) {
-    // ClassStep handles 'class' and 'subclass' origins; OriginStep handles 'feat'.
+    // ClassStep handles 'class' and 'subclass' origins; OriginStep handles every 'feat'.
     // Any other origin (e.g. 'item') would produce an invisible pending choice;
     // surface as a warning so the CharacterBuilder amber banner shows it instead of failing silently.
     if (source.origin !== 'class' && source.origin !== 'feat' && source.origin !== 'subclass') {
@@ -431,19 +433,21 @@ export function collectBundles(build: CharacterBuild): CollectBundlesResult {
     }
 
     const decision = build.choices[grant.key];
-    if (decision?.type === 'feature-choice') {
-      const option = grant.options.find((o) => o.optionId === decision.optionId);
-      if (option) {
-        bundles.push({
-          source,
-          grants: [{ type: 'feature', feature: { id: option.featureId } }, ...option.grants],
-        });
-      } else {
-        const msg = `feature-choice "${grant.key}" decision references unknown option "${decision.optionId}"`;
-        warnings.push(msg);
-        logger.warn(msg);
-      }
+    if (decision?.type !== 'feature-choice') continue;
+    const option = grant.options.find((o) => o.optionId === decision.optionId);
+    // A pick that can't be honoured (an option that no longer exists, or one whose feature the
+    // character already has) is not expanded. The resolver then reports the choice as pending
+    // and the picker shows which options are available.
+    if (!option || ownedFeatureIds.has(option.featureId)) {
+      logger.debug(`feature-choice "${grant.key}" pick "${decision.optionId}" not honoured — left pending`);
+      continue;
     }
+    bundles.push({
+      source,
+      grants: [{ type: 'feature', feature: { id: option.featureId } }, ...option.grants],
+      fromChoice: grant.key,
+    });
+    ownedFeatureIds.add(option.featureId);
   }
 
   // Spell-choice decisions — expand chosen spellIds into individual spell grants so the

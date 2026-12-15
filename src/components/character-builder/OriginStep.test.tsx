@@ -412,14 +412,14 @@ describe('OriginStep', () => {
     expect(document.getElementById(`choice-feature-${key}-druid`)).not.toBeDisabled();
   });
 
-  it("does not show a level-up feat's option picker (the level-up dialog owns it)", () => {
+  it("shows a non-origin feat's option picker too, so no feat's choice is left without a picker", () => {
     const elementalAdept = FEAT_SOURCES.find((f) => f.id === 'elemental-adept')!;
     mockBundles = [{ source: { origin: 'feat', id: 'elemental-adept' }, grants: elementalAdept.grants }];
 
     render(<OriginStep />);
 
     const radios = screen.queryAllByRole('radio') as HTMLInputElement[];
-    expect(radios.filter((r) => r.name?.startsWith('choice-feature-'))).toHaveLength(0);
+    expect(radios.filter((r) => r.name?.startsWith('choice-feature-')).length).toBeGreaterThan(0);
   });
 
   it('does not render a feat-origin feature-choice picker when no such pending choice exists', () => {
@@ -560,6 +560,11 @@ describe('OriginStep', () => {
       {
         source: { origin: 'background', id: 'soldier' as const },
         grants: [{ type: 'feat' as const, featId: 'savage-attacker' as import('@/lib/dnd-helpers').FeatId }],
+      },
+      // collectBundles expands the background's feat into its own bundle
+      {
+        source: { origin: 'feat', id: 'savage-attacker' as import('@/lib/dnd-helpers').FeatId },
+        grants: [{ type: 'feature' as const, feature: { id: 'feat-savage-attacker' } }],
       },
     ] as readonly GrantBundle[];
 

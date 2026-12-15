@@ -2,30 +2,24 @@ import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { useCharacterContext } from '@/hooks/useCharacterContext';
 import { useGameData } from '@/hooks/useGameData';
-import { type FeatId, type SpeciesId } from '@/lib/dnd-helpers';
-import { FEAT_SOURCES, getFeatSource } from '@/lib/sources';
+import { type SpeciesId } from '@/lib/dnd-helpers';
 import { liveDecisions } from '@/lib/sources/live-decisions';
-import { baseFeatId } from '@/lib/sources/feat-instances';
-import { parseChoiceKey } from '@/types/choices';
+import {
+  featureIdsOutsideChoice,
+  takenFeatureOptionIds,
+  unavailableFeatsOutsideChoice,
+} from '@/lib/sources/choice-availability';
 import { mapNonEmpty } from '@/lib/non-empty';
 import { collectGrantsByType } from '@/lib/resolver/helpers';
 import { getChoiceSourceName } from '@/lib/character-builder/choice-source-name';
 import { deriveOriginFeatInfo } from '@/lib/character-builder/origin-feat-info';
 import type { PendingChoice } from '@/types/resolved';
-import type { SourceTag } from '@/types/sources';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { ChoicePicker } from './ChoicePicker';
 import { LineagePicker } from './LineagePicker';
 import { SPECIES_SOURCES } from '@/lib/sources/species';
-
-const MAGIC_INITIATE_FEATURE_PREFIX = 'feat-magic-initiate-';
-
-/** True for grants that come from an origin feat (Magic Initiate, Skilled…), not a level-up feat. */
-function isOriginFeatSource(source: SourceTag): boolean {
-  return source.origin === 'feat' && getFeatSource(source.id)?.category === 'origin';
-}
 
 export function OriginStep() {
   const { t } = useTranslation('gamedata');
@@ -54,12 +48,12 @@ export function OriginStep() {
   // list or background must not block the same spell in another picker.
   const decisions = useMemo(() => liveDecisions(build?.choices ?? {}, bundles), [build, bundles]);
 
-  // Feature-choices of origin feats (e.g. the Magic Initiate spell list). Collected from the
-  // bundles rather than resolved.pendingChoices so the picker stays on screen after a pick and
-  // the list can be changed. Feats taken at level-up are handled by the level-up dialog.
+  // Feature-choices of every feat on the build (the Magic Initiate spell list, Elemental Adept's
+  // damage type…). Collected from the bundles rather than resolved.pendingChoices so the picker
+  // stays on screen after a pick and the option can be changed.
   const featFeatureChoices = useMemo<readonly Extract<PendingChoice, { type: 'feature-choice' }>[]>(() => {
     return collectGrantsByType(bundles, 'feature-choice')
-      .filter(({ source }) => isOriginFeatSource(source))
+      .filter(({ source }) => source.origin === 'feat')
       .map(({ grant, source }) => ({
         type: 'feature-choice' as const,
         choiceKey: grant.key,
@@ -67,18 +61,6 @@ export function OriginStep() {
         options: mapNonEmpty(grant.options, (o) => ({ optionId: o.optionId, featureId: o.featureId })),
       }));
   }, [bundles]);
-
-  // Magic Initiate lists a background already grants (Acolyte → Cleric, …). A repeat of the feat
-  // must use a different list, so these are blocked in the feat's own list picker.
-  const backgroundMagicInitiateLists = useMemo(() => {
-    const lists = new Set<string>();
-    for (const grant of backgroundGrants) {
-      if (grant.type === 'feature' && grant.feature.id.startsWith(MAGIC_INITIATE_FEATURE_PREFIX)) {
-        lists.add(grant.feature.id.slice(MAGIC_INITIATE_FEATURE_PREFIX.length));
-      }
-    }
-    return lists;
-  }, [backgroundGrants]);
 
   // Species-origin feat-choices (e.g. Human Versatile origin feat picker). Collected from the
   // grant bundles rather than resolved.pendingChoices so the picker STAYS rendered after a feat
@@ -96,12 +78,12 @@ export function OriginStep() {
       }));
   }, [bundles]);
 
-  // Spell picks granted by the background or an origin feat (e.g. Magic Initiate's cantrips and
-  // level 1 spell). Collected from the bundles, like the species feat picker above, so a picker
-  // stays on screen after it's filled and the picks can be changed.
+  // Spell picks granted by the background or a feat (e.g. Magic Initiate's cantrips and level 1
+  // spell). Collected from the bundles, like the species feat picker above, so a picker stays on
+  // screen after it's filled and the picks can be changed.
   const originSpellChoices = useMemo<readonly Extract<PendingChoice, { type: 'spell-choice' }>[]>(() => {
     return collectGrantsByType(bundles, 'spell-choice')
-      .filter(({ source }) => source.origin === 'background' || isOriginFeatSource(source))
+      .filter(({ source }) => source.origin === 'background' || source.origin === 'feat')
       .map(({ grant, source }) => ({
         type: 'spell-choice' as const,
         choiceKey: grant.key,
@@ -111,26 +93,6 @@ export function OriginStep() {
         spellLevel: grant.spellLevel,
       }));
   }, [bundles]);
-
-  // Feats the character already has from any source AND that can't be taken again, so the
-  // species origin-feat picker can lock them out (e.g. Soldier grants Savage Attacker, which
-  // a Human must not also pick). Repeatable feats (magic-initiate, etc.) stay selectable.
-  const unavailableFeats = useMemo<ReadonlySet<FeatId>>(() => {
-    const repeatable = new Set(FEAT_SOURCES.filter((f) => f.repeatable).map((f) => f.id));
-    const granted = new Set<FeatId>();
-    for (const bundle of bundles) {
-      for (const grant of bundle.grants) {
-        if (grant.type === 'feat' && !repeatable.has(grant.featId)) granted.add(grant.featId);
-      }
-    }
-    for (const featId of build?.feats ?? []) {
-      if (!repeatable.has(featId)) granted.add(featId);
-    }
-    for (const decision of Object.values(build?.choices ?? {})) {
-      if (decision?.type === 'feat-choice' && !repeatable.has(decision.featId)) granted.add(decision.featId);
-    }
-    return granted;
-  }, [bundles, build]);
 
   const backgroundName = background
     ? t(`backgrounds.${background}` as `backgrounds.${string}`, { defaultValue: background })
@@ -165,7 +127,7 @@ export function OriginStep() {
                 onDecide={(choiceKey, decision) => context.makeChoice(choiceKey, decision)}
                 onClear={(choiceKey) => context.clearChoice(choiceKey)}
                 allowedFeats={gameData.feats}
-                unavailableFeats={unavailableFeats}
+                unavailableFeats={unavailableFeatsOutsideChoice(bundles, choice.choiceKey)}
               />
             </div>
           ))}
@@ -231,11 +193,10 @@ export function OriginStep() {
                 onDecide={(choiceKey, decision) => context.makeChoice(choiceKey, decision)}
                 onClear={(choiceKey) => context.clearChoice(choiceKey)}
                 allDecisions={decisions}
-                takenOptionIds={
-                  baseFeatId(parseChoiceKey(choice.choiceKey).id) === 'magic-initiate'
-                    ? backgroundMagicInitiateLists
-                    : undefined
-                }
+                takenOptionIds={takenFeatureOptionIds(
+                  choice.options,
+                  featureIdsOutsideChoice(bundles, choice.choiceKey)
+                )}
               />
             </div>
           ))}

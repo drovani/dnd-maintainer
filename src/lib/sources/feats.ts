@@ -198,7 +198,10 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'actor',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [
+      { type: 'level-minimum', level: 4 },
+      { type: 'ability-minimum', anyOf: ['cha'], minimum: 13 },
+    ],
     grants: [
       {
         type: 'ability-choice',
@@ -213,7 +216,10 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'athlete',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [
+      { type: 'level-minimum', level: 4 },
+      { type: 'ability-minimum', anyOf: ['str', 'dex'], minimum: 13 },
+    ],
     grants: [
       {
         type: 'ability-choice',
@@ -228,7 +234,10 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'charger',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [
+      { type: 'level-minimum', level: 4 },
+      { type: 'ability-minimum', anyOf: ['str', 'dex'], minimum: 13 },
+    ],
     grants: [
       {
         type: 'ability-choice',
@@ -259,7 +268,10 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'crossbow-expert',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [
+      { type: 'level-minimum', level: 4 },
+      { type: 'ability-minimum', anyOf: ['dex'], minimum: 13 },
+    ],
     grants: [
       {
         type: 'ability-choice',
@@ -289,7 +301,10 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'defensive-duelist',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [
+      { type: 'level-minimum', level: 4 },
+      { type: 'ability-minimum', anyOf: ['dex'], minimum: 13 },
+    ],
     grants: [
       {
         type: 'ability-choice',
@@ -304,7 +319,10 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'dual-wielder',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [
+      { type: 'level-minimum', level: 4 },
+      { type: 'ability-minimum', anyOf: ['str', 'dex'], minimum: 13 },
+    ],
     grants: [
       {
         type: 'ability-choice',
@@ -334,7 +352,7 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'elemental-adept',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [{ type: 'level-minimum', level: 4 }, { type: 'spellcasting' }],
     repeatable: true,
     grants: [
       {
@@ -396,7 +414,10 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'grappler',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [
+      { type: 'level-minimum', level: 4 },
+      { type: 'ability-minimum', anyOf: ['str', 'dex'], minimum: 13 },
+    ],
     grants: [
       {
         type: 'ability-choice',
@@ -411,7 +432,10 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'great-weapon-master',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [
+      { type: 'level-minimum', level: 4 },
+      { type: 'ability-minimum', anyOf: ['str'], minimum: 13 },
+    ],
     grants: [
       {
         type: 'ability-choice',
@@ -426,7 +450,10 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'heavily-armored',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [
+      { type: 'level-minimum', level: 4 },
+      { type: 'armor-training', armor: 'medium' },
+    ],
     grants: [
       {
         type: 'ability-choice',
@@ -442,7 +469,10 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'heavy-armor-master',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [
+      { type: 'level-minimum', level: 4 },
+      { type: 'armor-training', armor: 'heavy' },
+    ],
     grants: [
       {
         type: 'ability-choice',
@@ -457,7 +487,10 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'inspiring-leader',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [
+      { type: 'level-minimum', level: 4 },
+      { type: 'ability-minimum', anyOf: ['wis', 'cha'], minimum: 13 },
+    ],
     grants: [
       {
         type: 'ability-choice',
@@ -472,7 +505,10 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'keen-mind',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [
+      { type: 'level-minimum', level: 4 },
+      { type: 'ability-minimum', anyOf: ['int'], minimum: 13 },
+    ],
     grants: [
       {
         type: 'ability-choice',
@@ -526,7 +562,10 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'medium-armor-master',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [
+      { type: 'level-minimum', level: 4 },
+      { type: 'armor-training', armor: 'medium' },
+    ],
     grants: [
       {
         type: 'ability-choice',
@@ -541,7 +580,10 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'moderately-armored',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [
+      { type: 'level-minimum', level: 4 },
+      { type: 'armor-training', armor: 'light' },
+    ],
     grants: [
       {
         type: 'ability-choice',
@@ -572,7 +614,10 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'observant',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [
+      { type: 'level-minimum', level: 4 },
+      { type: 'ability-minimum', anyOf: ['int', 'wis'], minimum: 13 },
+    ],
     grants: [
       {
         type: 'ability-choice',
@@ -625,7 +670,10 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'polearm-master',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [
+      { type: 'level-minimum', level: 4 },
+      { type: 'ability-minimum', anyOf: ['str', 'dex'], minimum: 13 },
+    ],
     grants: [
       {
         type: 'ability-choice',
@@ -701,7 +749,10 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'ritual-caster',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [
+      { type: 'level-minimum', level: 4 },
+      { type: 'ability-minimum', anyOf: ['int', 'wis', 'cha'], minimum: 13 },
+    ],
     grants: [
       {
         type: 'ability-choice',
@@ -716,7 +767,10 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'sentinel',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [
+      { type: 'level-minimum', level: 4 },
+      { type: 'ability-minimum', anyOf: ['str', 'dex'], minimum: 13 },
+    ],
     grants: [
       {
         type: 'ability-choice',
@@ -746,7 +800,10 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'sharpshooter',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [
+      { type: 'level-minimum', level: 4 },
+      { type: 'ability-minimum', anyOf: ['dex'], minimum: 13 },
+    ],
     grants: [
       {
         type: 'ability-choice',
@@ -761,7 +818,10 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'shield-master',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [
+      { type: 'level-minimum', level: 4 },
+      { type: 'armor-training', armor: 'shields' },
+    ],
     grants: [
       {
         type: 'ability-choice',
@@ -805,7 +865,10 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'skulker',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [
+      { type: 'level-minimum', level: 4 },
+      { type: 'ability-minimum', anyOf: ['dex'], minimum: 13 },
+    ],
     grants: [
       {
         type: 'ability-choice',
@@ -835,7 +898,10 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'speedy',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [
+      { type: 'level-minimum', level: 4 },
+      { type: 'ability-minimum', anyOf: ['dex', 'con'], minimum: 13 },
+    ],
     grants: [
       {
         type: 'ability-choice',
@@ -850,7 +916,7 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'spell-sniper',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [{ type: 'level-minimum', level: 4 }, { type: 'spellcasting' }],
     grants: [
       {
         type: 'ability-choice',
@@ -895,7 +961,7 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
   {
     id: 'war-caster',
     category: 'general',
-    prerequisites: [{ type: 'level-minimum', level: 4 }],
+    prerequisites: [{ type: 'level-minimum', level: 4 }, { type: 'spellcasting' }],
     grants: [
       {
         type: 'ability-choice',
@@ -911,7 +977,21 @@ export const FEAT_SOURCES: readonly FeatSource[] = [
     id: 'weapon-master',
     category: 'general',
     prerequisites: [{ type: 'level-minimum', level: 4 }],
-    grants: [{ type: 'feature', feature: { id: 'feat-weapon-master' } }],
+    grants: [
+      {
+        type: 'ability-choice',
+        key: createChoiceKey('ability-choice', 'feat', 'weapon-master', 0),
+        count: 1,
+        bonus: 1,
+        from: ['str', 'dex'],
+      },
+      {
+        type: 'weapon-mastery-choice',
+        key: createChoiceKey('weapon-mastery-choice', 'feat', 'weapon-master', 0),
+        count: 1,
+      },
+      { type: 'feature', feature: { id: 'feat-weapon-master' } },
+    ],
   },
   {
     id: 'martial-weapon-training',

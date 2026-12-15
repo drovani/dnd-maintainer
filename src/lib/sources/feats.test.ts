@@ -270,9 +270,7 @@ describe('FEAT_SOURCES', () => {
     });
 
     it('every general feat grants a +1 ability score choice (Resilient via its option)', () => {
-      const general = FEAT_SOURCES.filter(
-        (f) => f.category === 'general' && f.id !== 'weapon-master' && f.id !== 'resilient'
-      );
+      const general = FEAT_SOURCES.filter((f) => f.category === 'general' && f.id !== 'resilient');
       for (const feat of general) {
         const abilityChoice = feat.grants.find((g) => g.type === 'ability-choice');
         expect(abilityChoice, `${feat.id} should grant an ability-choice`).toMatchObject({ count: 1, bonus: 1 });
