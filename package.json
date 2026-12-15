@@ -44,9 +44,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cucumber/cucumber": "^13.0.0",
-    "@cucumber/gherkin": "^39.1.0",
-    "@cucumber/messages": "^32.3.1",
+    "@cucumber/cucumber": "^13.3.0",
+    "@cucumber/gherkin": "42.0.1",
+    "@cucumber/messages": "34.2.1",
     "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/devtools-vite": "^0.7.0",
@@ -63,7 +63,7 @@
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-i18next": "^6.1.5",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "esmock": "^2.7.6",
+    "esmock": "^3.0.0",
     "jsdom": "^31.1.0",
     "prettier": "^3.10.2",
     "shadcn": "^4.24.1",
