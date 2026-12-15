@@ -286,7 +286,7 @@ Each package lists what it depends on, the open questions it rests on (section 1
   | `[auth.mfa.totp]` | `enroll_enabled`, `verify_enabled` | `false` → `true`                    |
   | `[edge_runtime]`  | `enabled`                          | `false` → `true`                    |
 
-  In `package.json`: drop the deprecated `--local` flag from the two `gen types` calls, and add `"test:db": "npx supabase test db"`.
+  In `package.json`: add `"test:db": "npx supabase test db"`.
 
 - **Tests:** `npx supabase config validate` passes.
 - **Done when:** `npm run start` brings up the stack with the auth service and Mailpit at `http://127.0.0.1:54311`, and the app still works exactly as before. Nothing in the app signs in yet, and `anon` still has access, so this package changes no behaviour.
