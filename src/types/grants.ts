@@ -287,6 +287,12 @@ export interface FeatureChoiceGrant {
   readonly type: 'feature-choice';
   readonly key: ChoiceKey;
   readonly options: readonly [FeatureChoiceOption, ...FeatureChoiceOption[]];
+  /**
+   * By default another copy of a repeatable feat must pick a different option (Magic Initiate's
+   * spell list, Elemental Adept's damage type). Set true when copies may repeat an option, as
+   * with Magic Initiate's spellcasting ability.
+   */
+  readonly sameOptionOnRepeat?: boolean;
 }
 
 export interface LineageChoiceGrant {

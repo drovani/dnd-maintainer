@@ -423,10 +423,16 @@ export function collectBundles(build: CharacterBuild): CollectBundlesResult {
   }
 
   for (const { grant, source } of allFeatureChoiceGrants) {
-    // ClassStep handles 'class' and 'subclass' origins; OriginStep handles every 'feat'.
+    // ClassStep handles 'class' and 'subclass' origins; OriginStep handles 'feat' and 'background'
+    // (the Magic Initiate spellcasting ability of Acolyte/Guide/Sage).
     // Any other origin (e.g. 'item') would produce an invisible pending choice;
     // surface as a warning so the CharacterBuilder amber banner shows it instead of failing silently.
-    if (source.origin !== 'class' && source.origin !== 'feat' && source.origin !== 'subclass') {
+    if (
+      source.origin !== 'class' &&
+      source.origin !== 'feat' &&
+      source.origin !== 'subclass' &&
+      source.origin !== 'background'
+    ) {
       const msg = `feature-choice "${grant.key}" has non-class origin "${source.origin}" — no builder UI exists for this origin, choice will be invisible`;
       warnings.push(msg);
       logger.warn(msg);
@@ -437,14 +443,16 @@ export function collectBundles(build: CharacterBuild): CollectBundlesResult {
     const option = grant.options.find((o) => o.optionId === decision.optionId);
     // A pick that can't be honoured (an option that no longer exists, or one whose feature the
     // character already has) is not expanded. The resolver then reports the choice as pending
-    // and the picker shows which options are available.
-    if (!option || ownedFeatureIds.has(option.featureId)) {
+    // and the picker shows which options are available. A choice that copies may repeat
+    // (Magic Initiate's spellcasting ability) is honoured again without a second feature entry.
+    const alreadyOwned = option !== undefined && ownedFeatureIds.has(option.featureId);
+    if (!option || (alreadyOwned && !grant.sameOptionOnRepeat)) {
       logger.debug(`feature-choice "${grant.key}" pick "${decision.optionId}" not honoured — left pending`);
       continue;
     }
     bundles.push({
       source,
-      grants: [{ type: 'feature', feature: { id: option.featureId } }, ...option.grants],
+      grants: alreadyOwned ? option.grants : [{ type: 'feature', feature: { id: option.featureId } }, ...option.grants],
       fromChoice: grant.key,
     });
     ownedFeatureIds.add(option.featureId);

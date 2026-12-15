@@ -533,6 +533,7 @@ describe('buildFieldValues — spellcasting', () => {
         slots: [4, 3, 2],
         preparedCount: 0,
         pactMagic: null,
+        featCasting: [],
       },
     });
     const { text } = bfv(resolved, makeCharacter({ class: 'wizard' }));
@@ -542,6 +543,31 @@ describe('buildFieldValues — spellcasting', () => {
     expect(text.spellcastingModifier).toBe('+0'); // int 10 → +0
     // The 2024 sheet has no spellcasting-class field.
     expect(text.spellcastingClass).toBeUndefined();
+  });
+
+  it('falls back to Magic Initiate for a character with no class spellcasting', () => {
+    const resolved = makeResolved({
+      spellcasting: {
+        ability: null,
+        spellSaveDC: null,
+        spellAttackBonus: null,
+        cantrips: ['guidance'],
+        cantripsKnown: 2,
+        knownSpells: [],
+        spellsKnown: [],
+        alwaysPreparedSpells: [],
+        slots: [],
+        preparedCount: 0,
+        pactMagic: null,
+        featCasting: [
+          { origin: 'background', sourceId: 'acolyte', ability: 'wis', spellSaveDC: 11, spellAttackBonus: 3 },
+        ],
+      },
+    });
+    const { text } = bfv(resolved, makeCharacter({ class: 'fighter' }));
+    expect(text.spellcastingAbility).toBe('Wisdom');
+    expect(text.spellSaveDc).toBe('11');
+    expect(text.spellAttackBonus).toBe('+3');
   });
 
   it('omits spell fields entirely for a non-caster', () => {
@@ -567,6 +593,7 @@ describe('buildFieldValues — spellcasting', () => {
         slots: [4, 3, 2, 0, 1], // L1=4, L2=3, L3=2, L4=0, L5=1
         preparedCount: 0,
         pactMagic: null,
+        featCasting: [],
       },
     });
     const { text } = bfv(resolved, makeCharacter({ class: 'wizard' }));
@@ -607,6 +634,7 @@ describe('buildFieldValues — spellcasting', () => {
         slots: [], // warlocks have empty slots
         preparedCount: 0,
         pactMagic: { count: 2, slotLevel: 1 },
+        featCasting: [],
       },
     });
     const { text } = bfv(resolved, makeCharacter({ class: 'warlock' }));
@@ -640,6 +668,7 @@ describe('buildFieldValues — spellcasting', () => {
         slots: [4, 3],
         preparedCount: 0,
         pactMagic: null,
+        featCasting: [],
       },
     });
     const { text } = bfv(resolved, makeCharacter({ class: 'wizard' }));

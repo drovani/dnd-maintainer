@@ -1,5 +1,5 @@
 import type { BackgroundSource } from '@/types/sources';
-import { magicInitiateSpellChoices } from '@/lib/sources/magic-initiate';
+import { magicInitiateAbilityChoice, magicInitiateSpellChoices } from '@/lib/sources/magic-initiate';
 import { createChoiceKey } from '@/types/choices';
 import { ARTISAN_TOOL_IDS, MUSICAL_INSTRUMENT_IDS } from '@/lib/sources/tool-groups';
 
@@ -32,6 +32,7 @@ export const BACKGROUND_SOURCES: readonly BackgroundSource[] = [
       },
       { type: 'feature', feature: { id: 'feat-magic-initiate-cleric' } },
       ...magicInitiateSpellChoices('background', 'acolyte', 'cleric', 0),
+      magicInitiateAbilityChoice('background', 'acolyte', 0),
     ],
   },
   {
@@ -205,6 +206,7 @@ export const BACKGROUND_SOURCES: readonly BackgroundSource[] = [
       },
       { type: 'feature', feature: { id: 'feat-magic-initiate-druid' } },
       ...magicInitiateSpellChoices('background', 'guide', 'druid', 0),
+      magicInitiateAbilityChoice('background', 'guide', 0),
     ],
   },
   {
@@ -300,6 +302,7 @@ export const BACKGROUND_SOURCES: readonly BackgroundSource[] = [
       },
       { type: 'feature', feature: { id: 'feat-magic-initiate-wizard' } },
       ...magicInitiateSpellChoices('background', 'sage', 'wizard', 0),
+      magicInitiateAbilityChoice('background', 'sage', 0),
     ],
   },
   {

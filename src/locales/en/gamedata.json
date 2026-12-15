@@ -435,6 +435,18 @@
       "name": "Magic Initiate (Wizard)",
       "description": "Learn two Wizard cantrips and one level 1 Wizard spell. The level 1 spell is always prepared, and you can cast it once without a spell slot per Long Rest. Choose Intelligence, Wisdom, or Charisma as your spellcasting ability for these spells."
     },
+    "feat-magic-initiate-ability-int": {
+      "name": "Magic Initiate: Intelligence",
+      "description": "Intelligence is your spellcasting ability for the spells you learn from this Magic Initiate feat."
+    },
+    "feat-magic-initiate-ability-wis": {
+      "name": "Magic Initiate: Wisdom",
+      "description": "Wisdom is your spellcasting ability for the spells you learn from this Magic Initiate feat."
+    },
+    "feat-magic-initiate-ability-cha": {
+      "name": "Magic Initiate: Charisma",
+      "description": "Charisma is your spellcasting ability for the spells you learn from this Magic Initiate feat."
+    },
     "feat-elemental-adept-acid": {
       "name": "Elemental Adept (Acid)",
       "description": "Spells you cast ignore resistance to acid damage. When you roll damage for a spell dealing acid damage, treat any 1s as 2s."

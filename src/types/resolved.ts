@@ -138,6 +138,19 @@ export type SpellLevel = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
  *
  * `knownSpells`: each entry carries `spellLevel` so consumers can group by level.
  */
+/**
+ * Spellcasting from a feat or background rather than a class — today only Magic Initiate, whose
+ * spells use the ability chosen with the feat. `sourceId` is the feat id or background that granted
+ * it; copies of a repeated feat share the feat id, so one entry is listed per distinct ability.
+ */
+export interface ResolvedFeatSpellcasting {
+  readonly origin: 'feat' | 'background';
+  readonly sourceId: string;
+  readonly ability: AbilityKey;
+  readonly spellSaveDC: number;
+  readonly spellAttackBonus: number;
+}
+
 export interface ResolvedSpellcasting {
   readonly ability: AbilityKey | null;
   readonly spellSaveDC: number | null;
@@ -150,6 +163,8 @@ export interface ResolvedSpellcasting {
   readonly slots: readonly number[];
   readonly preparedCount: number;
   readonly pactMagic: ResolvedPactMagic | null;
+  /** Feat/background spellcasting (Magic Initiate), each with its own ability, DC and attack bonus. */
+  readonly featCasting: readonly ResolvedFeatSpellcasting[];
 }
 
 export type PendingChoice =
@@ -261,6 +276,8 @@ export type PendingChoice =
         { readonly optionId: string; readonly featureId: string },
         ...{ readonly optionId: string; readonly featureId: string }[],
       ];
+      /** Mirrors `FeatureChoiceGrant.sameOptionOnRepeat`. */
+      readonly sameOptionOnRepeat?: boolean;
     }
   | {
       readonly type: 'spell-choice';

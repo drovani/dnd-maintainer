@@ -231,6 +231,7 @@ function CharacterSheetInner({
       resolved.spellcasting.knownSpells.length > 0 ||
       resolved.spellcasting.preparedCount > 0 ||
       resolved.spellcasting.ability != null ||
+      resolved.spellcasting.featCasting.length > 0 ||
       resolved.spellcasting.spellSaveDC != null);
 
   return (

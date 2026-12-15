@@ -443,12 +443,18 @@ export function buildFieldValues(
   // Spellcasting
   const sc = resolved.spellcasting;
   if (sc) {
-    if (sc.ability) {
-      text.spellcastingAbility = t(`abilities.${sc.ability}`, { defaultValue: sc.ability });
-      text.spellcastingModifier = signed(resolved.abilities[sc.ability].modifier);
+    // The class profile wins; a character whose only spellcasting is Magic Initiate gets that
+    // feat's ability, DC and attack bonus instead.
+    const featProfile = sc.ability == null ? sc.featCasting[0] : undefined;
+    const ability = sc.ability ?? featProfile?.ability ?? null;
+    if (ability) {
+      text.spellcastingAbility = t(`abilities.${ability}`, { defaultValue: ability });
+      text.spellcastingModifier = signed(resolved.abilities[ability].modifier);
     }
-    if (sc.spellSaveDC != null) text.spellSaveDc = String(sc.spellSaveDC);
-    if (sc.spellAttackBonus != null) text.spellAttackBonus = signed(sc.spellAttackBonus);
+    const saveDc = sc.spellSaveDC ?? featProfile?.spellSaveDC ?? null;
+    const attackBonus = sc.spellAttackBonus ?? featProfile?.spellAttackBonus ?? null;
+    if (saveDc != null) text.spellSaveDc = String(saveDc);
+    if (attackBonus != null) text.spellAttackBonus = signed(attackBonus);
 
     // Spell slot totals per level (A — #266). Only written for non-warlock casters.
     // Warlocks use pactMagic below; their slots array is always empty so this loop
