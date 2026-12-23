@@ -1,4 +1,6 @@
 import { isSpellId } from '@/lib/sources/spells';
+import { baseFeatId } from '@/lib/sources/feat-instances';
+import { isBackgroundId, isFeatId } from '@/lib/dnd-helpers';
 import { getSpellDisplayMeta } from '@/lib/spell-display';
 import type { ResolvedCharacter } from '@/types/resolved';
 import { useTranslation } from 'react-i18next';
@@ -55,6 +57,31 @@ export function SpellcastingPanel({ spellcasting }: { spellcasting: Spellcasting
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Feat/background spellcasting (Magic Initiate) uses its own chosen ability */}
+      {spellcasting.featCasting.length > 0 && (
+        <div className="space-y-1 mb-4 text-sm" data-testid="feat-spellcasting">
+          {spellcasting.featCasting.map((entry) => {
+            const featId = baseFeatId(entry.sourceId);
+            const source =
+              entry.origin === 'feat' && isFeatId(featId)
+                ? t(`feats.${featId}.name`)
+                : entry.origin === 'background' && isBackgroundId(entry.sourceId)
+                  ? t(`backgrounds.${entry.sourceId}`)
+                  : tc('characterSheet.fields.featSpellcastingUnknownSource');
+            return (
+              <div key={`${entry.origin}:${entry.sourceId}:${entry.ability}`} className="text-muted-foreground">
+                {tc('characterSheet.fields.featSpellcasting', {
+                  source,
+                  ability: t(`abilities.${entry.ability}`),
+                  dc: entry.spellSaveDC,
+                  attack: `${entry.spellAttackBonus >= 0 ? '+' : ''}${entry.spellAttackBonus}`,
+                })}
+              </div>
+            );
+          })}
         </div>
       )}
 

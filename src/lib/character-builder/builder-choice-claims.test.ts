@@ -21,6 +21,7 @@ describe('isClaimedByBuilderStep', () => {
     ['feature-choice', 'class'],
     ['feature-choice', 'subclass'],
     ['feature-choice', 'feat'],
+    ['feature-choice', 'background'],
     ['spell-choice', 'class'],
     ['spell-choice', 'background'],
     ['spell-choice', 'feat'],

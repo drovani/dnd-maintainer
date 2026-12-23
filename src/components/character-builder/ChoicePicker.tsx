@@ -541,7 +541,8 @@ export function ChoicePicker({
             const description = t(descKey, { defaultValue: '' });
             // An option the character already has adds nothing (e.g. a second Magic Initiate on
             // the same list). A saved pick that is taken shows unselected so it reads as pending.
-            const isTaken = takenOptionIds?.has(option.optionId) ?? false;
+            // Choices that copies may repeat (Magic Initiate's spellcasting ability) are never taken.
+            const isTaken = !choice.sameOptionOnRepeat && (takenOptionIds?.has(option.optionId) ?? false);
             return (
               <div
                 key={option.optionId}

@@ -33,8 +33,8 @@ export function isClaimedByBuilderStep(choice: PendingChoice): boolean {
     case 'fighting-style-choice':
       return true;
     case 'feature-choice':
-      // Feat feature options (Magic Initiate list, Resilient ability, ...) are on the Origin step.
-      return origin === 'class' || origin === 'subclass' || origin === 'feat';
+      // Feat and background options (Magic Initiate list and ability, ...) are on the Origin step.
+      return origin === 'class' || origin === 'subclass' || origin === 'feat' || origin === 'background';
     case 'spell-choice':
       // Class spells are on the Class Features step; background and feat picks (Magic Initiate) on Origin.
       return origin === 'class' || origin === 'background' || origin === 'feat';
