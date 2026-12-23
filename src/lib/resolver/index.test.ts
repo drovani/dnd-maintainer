@@ -275,8 +275,17 @@ describe('Human Fighter L1 integration', () => {
     expect(result.hitDie[0].count).toBe(1);
   });
 
-  it('initiative equals DEX modifier (1) — DEX 13, no 2024 human bonus', () => {
+  it('initiative = DEX modifier (1) + Proficiency Bonus (2) from the Alert feat', () => {
     const result = resolveCharacter(input);
+    expect(result.initiative).toBe(3);
+  });
+
+  it('initiative is just the DEX modifier without an initiative bonus', () => {
+    const bundles = input.bundles.map((b) => ({
+      ...b,
+      grants: b.grants.filter((g) => g.type !== 'initiative-bonus'),
+    }));
+    const result = resolveCharacter({ ...input, bundles });
     expect(result.initiative).toBe(1);
   });
 
@@ -531,7 +540,8 @@ describe('Resolver either-or ASI ↔ feat-choice suppression', () => {
   it('suppresses ASI pending when companion feat-choice decision is satisfied', () => {
     const result = resolveCharacter({
       ...baseInput,
-      bundles: bundlesWithBoth,
+      // collectBundles expands the picked feat into a bundle that records the choice it came from
+      bundles: [...bundlesWithBoth, { source: { origin: 'feat', id: 'alert' }, grants: [], fromChoice: featKey }],
       choices: { [featKey]: { type: 'feat-choice', featId: 'alert' } as const },
     });
     const asiPending = result.pendingChoices.find((c) => c.type === 'asi');
