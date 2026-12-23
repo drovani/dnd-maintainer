@@ -281,23 +281,27 @@
     },
     "champion-improved-critical": {
       "name": "Improved Critical",
-      "description": "Your weapon attacks score a critical hit on a roll of 19 or 20."
+      "description": "Your attack rolls with weapons and Unarmed Strikes can score a Critical Hit on a roll of 19 or 20 on the d20."
     },
     "champion-remarkable-athlete": {
       "name": "Remarkable Athlete",
-      "description": "Add half your proficiency bonus (round up) to any STR, DEX, or CON checks that don't already use your proficiency bonus."
+      "description": "Thanks to your athleticism, you have Advantage on Initiative rolls and Strength (Athletics) checks. In addition, immediately after you score a Critical Hit, you can move up to half your Speed without provoking Opportunity Attacks."
     },
     "champion-additional-fighting-style": {
       "name": "Additional Fighting Style",
-      "description": "Choose a second Fighting Style."
+      "description": "You gain another Fighting Style feat of your choice."
+    },
+    "champion-heroic-warrior": {
+      "name": "Heroic Warrior",
+      "description": "The thrill of battle drives you toward victory. During combat, you can give yourself Heroic Inspiration whenever you start your turn without it."
     },
     "champion-superior-critical": {
       "name": "Superior Critical",
-      "description": "Your weapon attacks score a critical hit on a roll of 18–20."
+      "description": "Your attack rolls with weapons and Unarmed Strikes can now score a Critical Hit on a roll of 18–20 on the d20."
     },
     "champion-survivor": {
       "name": "Survivor",
-      "description": "At the start of each of your turns, regain hit points equal to 5 + CON mod if you have no more than half your hit points left."
+      "description": "You attain the pinnacle of resilience in battle, giving you these benefits. Defy Death: you have Advantage on Death Saving Throws. Moreover, when you roll 18–20 on a Death Saving Throw, you gain the benefit of rolling a 20 on it. Heroic Rally: at the start of each of your turns, you regain Hit Points equal to 5 plus your Constitution modifier if you are Bloodied and have at least 1 Hit Point."
     },
     "battlemaster-combat-superiority": {
       "name": "Combat Superiority",

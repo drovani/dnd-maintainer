@@ -657,24 +657,20 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
   },
   // Fighter
   champion: {
+    // SRD 5.2.1 Champion: Improved Critical and Remarkable Athlete at 3, Additional Fighting
+    // Style at 7, Heroic Warrior at 10, Superior Critical at 15, Survivor at 18.
     features: [
-      { classLevel: 3, grants: [{ type: 'feature', feature: { id: 'champion-improved-critical' } }] },
       {
-        classLevel: 7,
+        classLevel: 3,
         grants: [
+          { type: 'feature', feature: { id: 'champion-improved-critical' } },
           { type: 'feature', feature: { id: 'champion-remarkable-athlete' } },
-          {
-            type: 'ability-check-bonus',
-            abilities: ['str', 'dex', 'con'],
-            value: 'half-proficiency',
-            onlyWhenNotProficient: true,
-            featureId: 'champion-remarkable-athlete',
-          },
         ],
       },
       {
-        classLevel: 10,
+        classLevel: 7,
         grants: [
+          { type: 'feature', feature: { id: 'champion-additional-fighting-style' } },
           {
             type: 'fighting-style-choice',
             key: createChoiceKey('fighting-style-choice', 'class', 'fighter', 1),
@@ -683,6 +679,7 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
           },
         ],
       },
+      { classLevel: 10, grants: [{ type: 'feature', feature: { id: 'champion-heroic-warrior' } }] },
       { classLevel: 15, grants: [{ type: 'feature', feature: { id: 'champion-superior-critical' } }] },
       { classLevel: 18, grants: [{ type: 'feature', feature: { id: 'champion-survivor' } }] },
     ] satisfies readonly SubclassFeature[],

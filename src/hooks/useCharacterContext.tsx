@@ -629,12 +629,38 @@ export function CharacterProvider({
     // Builds saved before choices were stored per level keep every class choice on the class's
     // first row. Move the removed level's decisions onto the removed row so they go with it
     // (undo restores them; leveling up again starts fresh).
-    const movedChoices: Record<string, ChoiceDecision> = { ...(removed.choices ?? {}) };
+    // A decision saved on the removed row whose grant now sits at a lower, still-active level
+    // (source data moved it, e.g. Champion's Additional Fighting Style from 10 to 7) moves to
+    // that level's row instead, so the character keeps a choice it still qualifies for.
+    const movedChoices: Record<string, ChoiceDecision> = {};
+    const relocated = new Map<number, Record<string, ChoiceDecision>>();
+    for (const [key, decision] of Object.entries(removed.choices ?? {})) {
+      const grantLevel = findChoiceGrantLevel(key);
+      const homeIdx =
+        grantLevel && !(grantLevel.classId === removed.class_id && grantLevel.classLevel === removed.class_level)
+          ? rows.findIndex(
+              (r, i) =>
+                i !== idx &&
+                r.sequence !== 0 &&
+                r.deleted_at == null &&
+                r.class_id === grantLevel.classId &&
+                r.class_level === grantLevel.classLevel
+            )
+          : -1;
+      if (homeIdx >= 0) {
+        relocated.set(homeIdx, { ...relocated.get(homeIdx), [key]: decision });
+      } else {
+        movedChoices[key] = decision;
+      }
+    }
     const next = rows.map((r, i) => {
-      if (i === idx || r.deleted_at != null || !r.choices) return r;
+      const incoming = relocated.get(i);
+      // The home row's own decision wins over a relocated copy of the same key.
+      const row = incoming ? { ...r, choices: { ...incoming, ...(r.choices ?? {}) } } : r;
+      if (i === idx || row.deleted_at != null || !row.choices) return row;
       let changed = false;
       const kept: Record<string, ChoiceDecision> = {};
-      for (const [key, decision] of Object.entries(r.choices)) {
+      for (const [key, decision] of Object.entries(row.choices)) {
         const grantLevel = findChoiceGrantLevel(key);
         if (grantLevel && grantLevel.classId === removed.class_id && grantLevel.classLevel === removed.class_level) {
           movedChoices[key] = decision;
@@ -643,11 +669,11 @@ export function CharacterProvider({
           kept[key] = decision;
         }
       }
-      return changed ? { ...r, choices: kept } : r;
+      return changed ? { ...row, choices: kept } : row;
     });
     next[idx] = {
       ...removed,
-      choices: Object.keys(movedChoices).length > 0 ? movedChoices : removed.choices,
+      choices: Object.keys(movedChoices).length > 0 ? movedChoices : relocated.size > 0 ? null : removed.choices,
       deleted_at: new Date().toISOString(),
     };
     setRows(next);

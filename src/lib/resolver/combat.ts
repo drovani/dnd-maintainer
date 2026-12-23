@@ -1,4 +1,5 @@
-import type { SpeedMode, SpeedCondition } from '@/types/grants';
+import type { HitDie, SpeedMode, SpeedCondition } from '@/types/grants';
+import type { ClassId } from '@/lib/dnd-helpers';
 import type { GrantBundle, SourceTag } from '@/types/sources';
 import type { ResolvedArmorClass, ResolvedSpeed } from '@/types/resolved';
 import { collectGrantsByType } from '@/lib/resolver/helpers';
@@ -7,7 +8,8 @@ export function resolveHp(
   bundles: readonly GrantBundle[],
   hpRolls: readonly (number | null)[],
   conModifier: number,
-  level: number
+  level: number,
+  levelClassIds: readonly (ClassId | undefined)[] = []
 ): { readonly max: number } {
   if (level === 0) return { max: 0 };
 
@@ -16,17 +18,27 @@ export function resolveHp(
     throw new Error(`No hit die grants found at level ${level} — check class source data`);
   }
 
-  // Use the first hit die found (multi-class would need more logic)
-  const die = hitDieGrants[0].grant.die;
+  // Each class declares its die once via its level-1 `hit-die` grant. A level's HP uses the
+  // die of the class taken at that level (2024 multiclassing); levels with no known class
+  // fall back to the first die found.
+  const fallbackDie = hitDieGrants[0].grant.die;
+  const dieByClass = new Map<string, HitDie>();
+  for (const { grant, source } of hitDieGrants) {
+    if (source.origin === 'class' && !dieByClass.has(source.id)) dieByClass.set(source.id, grant.die);
+  }
+  const dieAt = (index: number): HitDie => {
+    const classId = levelClassIds[index];
+    return (classId !== undefined ? dieByClass.get(classId) : undefined) ?? fallbackDie;
+  };
 
   // Level 1: max die + CON modifier
-  let max = die + conModifier;
+  let max = dieAt(0) + conModifier;
 
   // Subsequent levels: use rolled values (or average if null)
   // hpRolls is indexed by level row order (0-based). Index 0 is level 1 (skipped -- always max die). Loop starts at index 1 for level 2+.
   for (let i = 1; i < level; i++) {
     const roll = hpRolls[i];
-    const value = roll !== null && roll !== undefined ? roll : Math.floor(die / 2) + 1;
+    const value = roll !== null && roll !== undefined ? roll : Math.floor(dieAt(i) / 2) + 1;
     max += value + conModifier;
   }
 
@@ -126,13 +138,11 @@ export function resolveAc(
         calculations.push({ mode: 'natural', baseValue: calc.baseAc, source });
         break;
       case 'unarmored': {
-        // Dazzling Footwork only works while wearing no armor and wielding no Shield.
-        // (Barbarian/Monk armor restrictions are not enforced here yet.)
-        if (
-          calc.formula === 'dance' &&
-          equippedArmor != null &&
-          (equippedArmor.totalBase != null || equippedArmor.shieldBonus > 0)
-        ) {
+        // Unarmored Defense needs no body armor. Barbarian allows a Shield; Monk and
+        // Dazzling Footwork (College of Dance) need no Shield either.
+        const wearingArmor = equippedArmor?.totalBase != null;
+        const holdingShield = (equippedArmor?.shieldBonus ?? 0) > 0;
+        if (wearingArmor || (calc.formula !== 'barbarian' && holdingShield)) {
           break;
         }
         let baseValue = 10 + dexModifier;
