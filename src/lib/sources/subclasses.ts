@@ -240,7 +240,6 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          { type: 'proficiency', category: 'armor', id: 'heavy' },
           { type: 'feature', feature: { id: 'lifedomain-disciple-of-life' } },
           { type: 'feature', feature: { id: 'lifedomain-preserve-life' } },
           { type: 'spell', spellId: 'aid', alwaysPrepared: true },
@@ -274,6 +273,7 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
           { type: 'spell', spellId: 'mass-cure-wounds', alwaysPrepared: true },
         ],
       },
+      { classLevel: 17, grants: [{ type: 'feature', feature: { id: 'lifedomain-supreme-healing' } }] },
     ] satisfies readonly SubclassFeature[],
   },
   lightdomain: {
@@ -281,8 +281,6 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          // Light domain bonus cantrip — routed to cantrips via level-0 (alwaysPrepared:false so resolver checks def.level)
-          { type: 'spell', spellId: 'light', alwaysPrepared: false },
           { type: 'feature', feature: { id: 'lightdomain-warding-flare' } },
           { type: 'feature', feature: { id: 'lightdomain-radiance-of-the-dawn' } },
           { type: 'spell', spellId: 'burning-hands', alwaysPrepared: true },
@@ -316,6 +314,7 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
           { type: 'spell', spellId: 'scrying', alwaysPrepared: true },
         ],
       },
+      { classLevel: 17, grants: [{ type: 'feature', feature: { id: 'lightdomain-corona-of-light' } }] },
     ] satisfies readonly SubclassFeature[],
   },
   trickerydomain: {
@@ -356,6 +355,7 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
           { type: 'spell', spellId: 'modify-memory', alwaysPrepared: true },
         ],
       },
+      { classLevel: 17, grants: [{ type: 'feature', feature: { id: 'trickerydomain-improved-duplicity' } }] },
     ] satisfies readonly SubclassFeature[],
   },
   wardomain: {
@@ -363,15 +363,14 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          { type: 'proficiency', category: 'armor', id: 'heavy' },
-          { type: 'proficiency', category: 'weapon', id: 'martial' },
-          // War Priest: a number of Bonus Action attacks equal to your Proficiency Bonus, regained on a Long Rest.
+          // War Priest: Bonus Action attacks equal to your Wisdom modifier (minimum once), regained
+          // on a Short or Long Rest ('short-rest' regen covers both).
           { type: 'feature', feature: { id: 'wardomain-war-priest' } },
           {
             type: 'resource-pool',
             poolId: 'war-priest',
-            max: { mode: 'proficiency-bonus', classId: 'cleric' },
-            regen: 'long-rest',
+            max: { mode: 'ability-modifier', classId: 'cleric', ability: 'wis', minimum: 1 },
+            regen: 'short-rest',
           },
           { type: 'feature', feature: { id: 'wardomain-guided-strike' } },
           { type: 'spell', spellId: 'guiding-bolt', alwaysPrepared: true },
@@ -403,6 +402,15 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
         grants: [
           { type: 'spell', spellId: 'hold-monster', alwaysPrepared: true },
           { type: 'spell', spellId: 'steel-wind-strike', alwaysPrepared: true },
+        ],
+      },
+      {
+        classLevel: 17,
+        grants: [
+          { type: 'feature', feature: { id: 'wardomain-avatar-of-battle' } },
+          { type: 'resistance', damageType: 'bludgeoning' },
+          { type: 'resistance', damageType: 'piercing' },
+          { type: 'resistance', damageType: 'slashing' },
         ],
       },
     ] satisfies readonly SubclassFeature[],

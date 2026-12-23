@@ -255,20 +255,19 @@ describe('getSubclassSource — Life Domain', () => {
     expect(getSubclassSource('lifedomain')).toBeDefined();
   });
 
-  it('lifedomain has 5 feature levels (L3, L5, L6, L7, L9)', () => {
+  it('lifedomain has 6 feature levels (L3, L5, L6, L7, L9, L17)', () => {
     const source = getSubclassSource('lifedomain');
-    expect(source?.features).toHaveLength(5);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 6, 7, 9]);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 6, 7, 9, 17]);
   });
 
-  it('lifedomain level 3 grants heavy armor, disciple-of-life, preserve-life, and 4 domain spell grants', () => {
+  it('lifedomain level 3 grants disciple-of-life, preserve-life, and 4 domain spells (no Heavy armor in 2024)', () => {
     const source = getSubclassSource('lifedomain');
     const level3 = source?.features.find((f) => f.classLevel === 3);
     expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(7);
+    expect(level3?.grants).toHaveLength(6);
+    expect(level3?.grants.some((g) => g.type === 'proficiency')).toBe(false);
     expect(level3?.grants).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ type: 'proficiency', category: 'armor', id: 'heavy' }),
         expect.objectContaining({
           type: 'feature',
           feature: expect.objectContaining({ id: 'lifedomain-disciple-of-life' }),
@@ -350,20 +349,19 @@ describe('getSubclassSource — Light Domain', () => {
     expect(getSubclassSource('lightdomain')).toBeDefined();
   });
 
-  it('lightdomain has 5 feature levels (L3, L5, L6, L7, L9)', () => {
+  it('lightdomain has 6 feature levels (L3, L5, L6, L7, L9, L17)', () => {
     const source = getSubclassSource('lightdomain');
-    expect(source?.features).toHaveLength(5);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 6, 7, 9]);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 6, 7, 9, 17]);
   });
 
-  it('lightdomain level 3 grants light cantrip, warding-flare, radiance-of-the-dawn, and 4 domain spell grants', () => {
+  it('lightdomain level 3 grants warding-flare, radiance-of-the-dawn, and 4 domain spells (no bonus Light cantrip in 2024)', () => {
     const source = getSubclassSource('lightdomain');
     const level3 = source?.features.find((f) => f.classLevel === 3);
     expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(7);
+    expect(level3?.grants).toHaveLength(6);
+    expect(level3?.grants.some((g) => g.type === 'spell' && g.spellId === 'light')).toBe(false);
     expect(level3?.grants).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ type: 'spell', spellId: 'light', alwaysPrepared: false }),
         expect.objectContaining({
           type: 'feature',
           feature: expect.objectContaining({ id: 'lightdomain-warding-flare' }),
@@ -454,10 +452,9 @@ describe('getSubclassSource — Trickery Domain', () => {
     expect(getSubclassSource('trickerydomain')).toBeDefined();
   });
 
-  it('trickerydomain has 5 feature levels (L3, L5, L6, L7, L9)', () => {
+  it('trickerydomain has 6 feature levels (L3, L5, L6, L7, L9, L17)', () => {
     const source = getSubclassSource('trickerydomain');
-    expect(source?.features).toHaveLength(5);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 6, 7, 9]);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 6, 7, 9, 17]);
   });
 
   it('trickerydomain level 3 grants blessing-of-the-trickster, invoke-duplicity, and 4 domain spell grants', () => {
@@ -548,27 +545,25 @@ describe('getSubclassSource — War Domain', () => {
     expect(getSubclassSource('wardomain')).toBeDefined();
   });
 
-  it('wardomain has 5 feature levels (L3, L5, L6, L7, L9)', () => {
+  it('wardomain has 6 feature levels (L3, L5, L6, L7, L9, L17)', () => {
     const source = getSubclassSource('wardomain');
-    expect(source?.features).toHaveLength(5);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 6, 7, 9]);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 6, 7, 9, 17]);
   });
 
-  it('wardomain level 3 grants heavy armor, martial weapons, war-priest + its PB pool, guided-strike, and 4 domain spell grants', () => {
+  it('wardomain level 3 grants war-priest + its WIS-mod pool, guided-strike, and 4 domain spells (no armor/weapon training in 2024)', () => {
     const source = getSubclassSource('wardomain');
     const level3 = source?.features.find((f) => f.classLevel === 3);
     expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(9);
+    expect(level3?.grants).toHaveLength(7);
+    expect(level3?.grants.some((g) => g.type === 'proficiency')).toBe(false);
     expect(level3?.grants).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ type: 'proficiency', category: 'armor', id: 'heavy' }),
-        expect.objectContaining({ type: 'proficiency', category: 'weapon', id: 'martial' }),
         expect.objectContaining({ type: 'feature', feature: expect.objectContaining({ id: 'wardomain-war-priest' }) }),
         expect.objectContaining({
           type: 'resource-pool',
           poolId: 'war-priest',
-          max: { mode: 'proficiency-bonus', classId: 'cleric' },
-          regen: 'long-rest',
+          max: { mode: 'ability-modifier', classId: 'cleric', ability: 'wis', minimum: 1 },
+          regen: 'short-rest',
         }),
         expect.objectContaining({
           type: 'feature',
@@ -3484,7 +3479,7 @@ describe('Cleric Light Domain resolver integration', () => {
     };
   }
 
-  it('Cleric L3 Light Domain: light is in spellcasting.cantrips (not alwaysPreparedSpells)', () => {
+  it('Cleric L3 Light Domain: no free Light cantrip (2024)', () => {
     const build = makeLightDomainBuild(3);
     const { bundles, expandedFeats } = collectBundles(build);
     const resolved = resolveCharacter({
@@ -3495,8 +3490,26 @@ describe('Cleric Light Domain resolver integration', () => {
       expandedFeats,
     });
     expect(resolved.spellcasting).not.toBeNull();
-    expect(resolved.spellcasting!.cantrips).toContain('light');
+    expect(resolved.spellcasting!.cantrips).not.toContain('light');
     expect(resolved.spellcasting!.alwaysPreparedSpells).not.toContain('light');
+  });
+
+  it('Cleric L17 War Domain: Avatar of Battle grants B/P/S resistance', () => {
+    const build: CharacterBuild = {
+      ...makeLightDomainBuild(17),
+      choices: { [subclassKey]: { type: 'subclass' as const, subclassId: 'wardomain' as SubclassId } },
+    };
+    const { bundles, expandedFeats } = collectBundles(build);
+    const resolved = resolveCharacter({
+      baseAbilities: build.baseAbilities,
+      level: 17,
+      bundles,
+      choices: build.choices,
+      expandedFeats,
+    });
+    expect(resolved.resistances.map((r) => r.value)).toEqual(
+      expect.arrayContaining(['bludgeoning', 'piercing', 'slashing'])
+    );
   });
 
   it('Cleric L3 Light Domain: L3 leveled domain spells are in alwaysPreparedSpells', () => {
