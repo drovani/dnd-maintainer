@@ -1,4 +1,5 @@
 import { Badge } from '@/components/ui/badge';
+import { liveDecisions } from '@/lib/sources/live-decisions';
 import { InfoIcon } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { SubclassPicker } from '@/components/character-sheet/SubclassPicker';
@@ -254,7 +255,7 @@ export function ClassStep() {
                 currentDecision={build?.choices[choice.choiceKey]}
                 onDecide={(choiceKey, decision) => context.makeChoice(choiceKey, decision)}
                 onClear={(choiceKey) => context.clearChoice(choiceKey)}
-                allDecisions={build?.choices}
+                allDecisions={liveDecisions(build?.choices ?? {}, bundles)}
               />
             </div>
           ))}

@@ -333,7 +333,7 @@ describe('ChoicePicker feat-choice', () => {
     expect(screen.getByText('alreadyGranted')).toBeInTheDocument();
   });
 
-  it('does NOT disable the feat that is the current selection even if in unavailableFeats', () => {
+  it('shows a saved pick that is unavailable as unselected and blocked, so it reads as still to choose', () => {
     const unavailable = new Set(['lucky'] as unknown as import('@/lib/dnd-helpers').FeatId[]);
     const currentDecision: ChoiceDecision = {
       type: 'feat-choice',
@@ -349,8 +349,8 @@ describe('ChoicePicker feat-choice', () => {
       />
     );
     const radios = screen.getAllByRole('radio') as HTMLInputElement[];
-    expect(radios[1].checked).toBe(true);
-    expect(radios[1].disabled).toBe(false);
+    expect(radios[1].checked).toBe(false);
+    expect(radios[1].disabled).toBe(true);
   });
 });
 
@@ -827,5 +827,231 @@ describe('ChoicePicker saving-throw-choice', () => {
     // cha is index 1 and currently checked — unchecking it clears the decision
     fireEvent.click(screen.getAllByRole('checkbox')[1]);
     expect(onClear).toHaveBeenCalledWith(SAVE_CHOICE.choiceKey);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ChoicePicker — ability-choice branch (#278: no choice type may render as unsupported)
+// ---------------------------------------------------------------------------
+
+const ABILITY_CHOICE: PendingChoice & { type: 'ability-choice' } = {
+  type: 'ability-choice',
+  choiceKey: 'ability-choice:feat:alert:0' as ChoiceKey,
+  source: { origin: 'feat', id: 'alert' } as PendingChoice['source'],
+  count: 1,
+  bonus: 1,
+  from: ['str', 'dex'],
+};
+
+describe('ChoicePicker ability-choice', () => {
+  it('renders the ability pool with its prompt and no unsupported message', () => {
+    render(<ChoicePicker choice={ABILITY_CHOICE} currentDecision={undefined} onDecide={vi.fn()} onClear={vi.fn()} />);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+    expect(screen.getByText('abilityChoice')).toBeInTheDocument();
+    expect(screen.queryByText('unsupported')).not.toBeInTheDocument();
+  });
+
+  it('selecting an ability calls onDecide with an ability-choice decision', () => {
+    const onDecide = vi.fn();
+    render(<ChoicePicker choice={ABILITY_CHOICE} currentDecision={undefined} onDecide={onDecide} onClear={vi.fn()} />);
+    fireEvent.click(screen.getAllByRole('checkbox')[1]);
+    expect(onDecide).toHaveBeenCalledWith(ABILITY_CHOICE.choiceKey, { type: 'ability-choice', abilities: ['dex'] });
+  });
+
+  it('shows an existing ability-choice decision as checked', () => {
+    render(
+      <ChoicePicker
+        choice={ABILITY_CHOICE}
+        currentDecision={{ type: 'ability-choice', abilities: ['str'] }}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+      />
+    );
+    expect(screen.getAllByRole('checkbox')[0]).toBeChecked();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ChoicePicker — skill-choice: already-proficient skills (#308 Lore Bonus Proficiencies)
+// ---------------------------------------------------------------------------
+
+describe('ChoicePicker skill-choice with proficientSkills', () => {
+  const LORE_CHOICE: PendingChoice & { type: 'skill-choice' } = {
+    type: 'skill-choice',
+    category: 'skill',
+    choiceKey: 'skill-choice:subclass:collegelore:0' as ChoiceKey,
+    source: { origin: 'subclass', id: 'collegelore', classId: 'bard', level: 3 },
+    count: 2,
+    from: ['arcana', 'history', 'insight'],
+  };
+
+  it('disables a skill the character already has, and labels it', () => {
+    render(
+      <ChoicePicker
+        choice={LORE_CHOICE}
+        currentDecision={undefined}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        proficientSkills={new Set(['history'] as const)}
+      />
+    );
+    const boxes = screen.getAllByRole('checkbox');
+    expect(boxes[0]).not.toHaveAttribute('aria-disabled', 'true');
+    expect(boxes[1]).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByText('alreadyProficient')).toBeInTheDocument();
+  });
+
+  it('leaves every skill open when blocking known ones would leave too few to finish', () => {
+    render(
+      <ChoicePicker
+        choice={LORE_CHOICE}
+        currentDecision={undefined}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        proficientSkills={new Set(['history', 'insight'] as const)}
+      />
+    );
+    for (const box of screen.getAllByRole('checkbox')) expect(box).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('keeps a skill picked under this same choice enabled so it can be unchecked', () => {
+    render(
+      <ChoicePicker
+        choice={LORE_CHOICE}
+        currentDecision={{ type: 'skill-choice', skills: ['history'] }}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        proficientSkills={new Set(['history'] as const)}
+      />
+    );
+    expect(screen.getAllByRole('checkbox')[1]).not.toHaveAttribute('aria-disabled', 'true');
+    expect(screen.queryByText('alreadyProficient')).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Guards against wasted picks: repeated feat options, abilities at 20, known skills
+// ---------------------------------------------------------------------------
+
+const FEAT_SOURCE = { origin: 'feat' as const, id: 'magic-initiate' as const };
+
+describe('ChoicePicker repeated-feat feature-choice', () => {
+  const secondCopy: PendingChoice & { type: 'feature-choice' } = {
+    type: 'feature-choice',
+    choiceKey: 'feature-choice:feat:magic-initiate@fighter-0:0' as ChoiceKey,
+    source: FEAT_SOURCE,
+    options: [
+      { optionId: 'cleric', featureId: 'feat-magic-initiate-cleric' },
+      { optionId: 'druid', featureId: 'feat-magic-initiate-druid' },
+    ],
+  };
+
+  it('blocks the options in takenOptionIds', () => {
+    render(
+      <ChoicePicker
+        choice={secondCopy}
+        currentDecision={undefined}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        takenOptionIds={new Set(['cleric'])}
+      />
+    );
+    expect(document.getElementById(`choice-feature-${secondCopy.choiceKey}-cleric`)).toBeDisabled();
+    expect(document.getElementById(`choice-feature-${secondCopy.choiceKey}-druid`)).not.toBeDisabled();
+    expect(screen.getByText('alreadyGranted')).toBeTruthy();
+  });
+
+  it('shows a saved pick that is taken as unselected, so the user picks an available option', () => {
+    render(
+      <ChoicePicker
+        choice={secondCopy}
+        currentDecision={{ type: 'feature-choice', optionId: 'cleric' }}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        takenOptionIds={new Set(['cleric'])}
+      />
+    );
+    const cleric = document.getElementById(`choice-feature-${secondCopy.choiceKey}-cleric`) as HTMLInputElement;
+    expect(cleric.checked).toBe(false);
+    expect(cleric).toBeDisabled();
+  });
+});
+
+describe('ChoicePicker ability-choice at the cap', () => {
+  const choice: PendingChoice & { type: 'ability-choice' } = {
+    type: 'ability-choice',
+    choiceKey: 'ability-choice:feat:athlete:0' as ChoiceKey,
+    source: { origin: 'feat', id: 'athlete' },
+    count: 1,
+    bonus: 1,
+    from: ['str', 'dex'],
+  };
+
+  it('dims an ability already at 20', () => {
+    render(
+      <ChoicePicker
+        choice={choice}
+        currentDecision={undefined}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        abilityTotals={{ str: 20, dex: 14 }}
+      />
+    );
+    expect(document.getElementById(`choice-ability-${choice.choiceKey}-str`)).toBeDisabled();
+    expect(document.getElementById(`choice-ability-${choice.choiceKey}-dex`)).not.toBeDisabled();
+    expect(screen.getByText('abilityAtMax')).toBeTruthy();
+  });
+
+  it('keeps the only offered ability selectable even at 20, so the pick can be completed', () => {
+    const durable = { ...choice, choiceKey: 'ability-choice:feat:durable:0' as ChoiceKey, from: ['con' as const] };
+    render(
+      <ChoicePicker
+        choice={durable}
+        currentDecision={undefined}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        abilityTotals={{ con: 20 }}
+      />
+    );
+    expect(document.getElementById(`choice-ability-${durable.choiceKey}-con`)).not.toBeDisabled();
+    expect(screen.getByText('abilityAtMax')).toBeTruthy();
+  });
+});
+
+describe('ChoicePicker skill-choice with known skills', () => {
+  const choice: PendingChoice & { type: 'skill-choice' } = {
+    type: 'skill-choice',
+    choiceKey: 'skill-choice:feat:observant:0' as ChoiceKey,
+    source: { origin: 'feat', id: 'observant' },
+    category: 'skill',
+    count: 1,
+    from: ['insight', 'investigation', 'perception'],
+  };
+
+  it('dims skills the character is already proficient in', () => {
+    render(
+      <ChoicePicker
+        choice={choice}
+        currentDecision={undefined}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        proficientSkills={new Set(['perception'] as const)}
+      />
+    );
+    expect(document.getElementById(`choice-skill-${choice.choiceKey}-perception`)).toBeDisabled();
+    expect(document.getElementById(`choice-skill-${choice.choiceKey}-insight`)).not.toBeDisabled();
+  });
+
+  it('leaves them selectable when nothing else is left to pick', () => {
+    render(
+      <ChoicePicker
+        choice={choice}
+        currentDecision={undefined}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        proficientSkills={new Set(['insight', 'investigation', 'perception'] as const)}
+      />
+    );
+    expect(document.getElementById(`choice-skill-${choice.choiceKey}-perception`)).not.toBeDisabled();
   });
 });

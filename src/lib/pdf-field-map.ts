@@ -21,10 +21,12 @@
  *     reports any mapped name absent from the template rather than failing silently.
  */
 import type { TFunction } from 'i18next';
+import { liveDecisions } from '@/lib/sources/live-decisions';
+import { baseFeatId } from '@/lib/sources/feat-instances';
 import type { Character } from '@/types/database';
 import type { AbilityKey } from '@/types/database';
 import type { ResolvedCharacter, ResolvedFeature, SpellLevel } from '@/types/resolved';
-import { parseChoiceKey, type ChoiceDecision } from '@/types/choices';
+import { parseChoiceKey, type ChoiceDecision, type ChoiceKey } from '@/types/choices';
 import type { GrantBundle, SourceTag } from '@/types/sources';
 import { getItemNameKey } from '@/lib/sources/items';
 import { getSourceDisplayName } from '@/lib/source-display';
@@ -110,7 +112,8 @@ function featureLabel(f: ResolvedFeature, t: GamedataT): string {
 
 /** "Name — description" line for a feature, with the i18n description appended when present. */
 function featureLine(f: ResolvedFeature, t: GamedataT): string {
-  const name = featureLabel(f, t);
+  // Aura features carry their current Aura of Protection size (10 or 30 ft) in the name.
+  const name = f.auraRadiusFt !== undefined ? `${featureLabel(f, t)} (${f.auraRadiusFt} ft)` : featureLabel(f, t);
   const desc = t(`features.${f.feature.id}.description` as `features.${string}.description`, { defaultValue: '' });
   return desc ? `${name} — ${desc}` : name;
 }
@@ -216,18 +219,21 @@ export function collectFeatSources(
   }
 
   // Gather each feat's own choice decisions (feat-origin choice keys) for granted feats.
+  // Only choices still granted count — a switched-away Magic Initiate list's picks don't.
   const decisions = new Map<string, ChoiceDecision[]>();
-  for (const [key, decision] of Object.entries(choices)) {
+  for (const [key, decision] of Object.entries(liveDecisions(choices as Record<ChoiceKey, ChoiceDecision>, bundles))) {
     let parsed: ReturnType<typeof parseChoiceKey>;
     try {
       parsed = parseChoiceKey(key);
     } catch {
       continue;
     }
-    if (parsed.origin !== 'feat' || !sources.has(parsed.id)) continue;
-    const list = decisions.get(parsed.id) ?? [];
+    // A repeated feat's later copies carry an instance suffix; list their picks under the feat.
+    const featId = baseFeatId(parsed.id);
+    if (parsed.origin !== 'feat' || !sources.has(featId)) continue;
+    const list = decisions.get(featId) ?? [];
     list.push(decision);
-    decisions.set(parsed.id, list);
+    decisions.set(featId, list);
   }
 
   const result = new Map<string, FeatGrantInfo>();
