@@ -6,36 +6,17 @@ import type { CharacterBuild } from '@/types/choices';
 import type { ClassId, SpeciesId, BackgroundId } from '@/lib/dnd-helpers';
 import { resolveCharacter } from '@/lib/resolver';
 
-describe('assassin skill-expertise grant', () => {
-  it('assassin level 9 has exactly 2 grants: feature and skill-expertise: deception', () => {
-    const source = getSubclassSource('assassin');
-    const level9 = source?.features.find((f) => f.classLevel === 9);
-    expect(level9).toBeDefined();
-    expect(level9!.grants).toHaveLength(2);
-    expect(level9!.grants).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          type: 'feature',
-          feature: expect.objectContaining({ id: 'assassin-infiltration-expertise' }),
-        }),
-        expect.objectContaining({ type: 'skill-expertise', skill: 'deception' }),
-      ])
-    );
+describe('2024 Rogue subclasses grant no level 9 skill Expertise', () => {
+  it('assassin level 9 grants only Infiltration Expertise (the 2014 Deception Expertise is gone)', () => {
+    const level9 = getSubclassSource('assassin')?.features.find((f) => f.classLevel === 9);
+    expect(level9!.grants).toEqual([{ type: 'feature', feature: { id: 'assassin-infiltration-expertise' } }]);
   });
 });
 
-describe('thief skill-expertise grant', () => {
-  it('thief level 9 has exactly 2 grants: feature and skill-expertise: stealth', () => {
-    const source = getSubclassSource('thief');
-    const level9 = source?.features.find((f) => f.classLevel === 9);
-    expect(level9).toBeDefined();
-    expect(level9!.grants).toHaveLength(2);
-    expect(level9!.grants).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ type: 'feature', feature: expect.objectContaining({ id: 'thief-supreme-sneak' }) }),
-        expect.objectContaining({ type: 'skill-expertise', skill: 'stealth' }),
-      ])
-    );
+describe('thief level grants', () => {
+  it('thief level 9 grants only Supreme Sneak (SRD 5.2.1: a Stealth Attack option, no Stealth Expertise)', () => {
+    const level9 = getSubclassSource('thief')?.features.find((f) => f.classLevel === 9);
+    expect(level9!.grants).toEqual([{ type: 'feature', feature: { id: 'thief-supreme-sneak' } }]);
   });
 
   it('thief level 3 has Second-Story Work walk-equivalent climb grant (2024 PHB)', () => {
@@ -1976,10 +1957,10 @@ describe('getSubclassSource — Soulknife', () => {
     expect(getSubclassSource('soulknife')).toBeDefined();
   });
 
-  it('soulknife has 2 feature levels (L3, L9)', () => {
+  it('soulknife has 4 feature levels (L3, L9, L13, L17)', () => {
     const source = getSubclassSource('soulknife');
-    expect(source?.features).toHaveLength(2);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 9]);
+    expect(source?.features).toHaveLength(4);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 9, 13, 17]);
   });
 
   it('soulknife level 3 grants psionic-power, the rogue-keyed psionic-energy pool, and psychic-blades', () => {
@@ -4041,5 +4022,32 @@ describe('Ranger subclasses — level 11 and 15 milestones (#273)', () => {
       max: { mode: 'ability-modifier', classId: 'ranger', ability: 'wis', minimum: 1 },
       regen: 'long-rest',
     });
+  });
+});
+
+describe('Rogue subclasses — level 13 and 17 milestones (#273)', () => {
+  it.each([
+    ['thief', 'thief-use-magic-device', 'thief-thiefs-reflexes'],
+    ['assassin', 'assassin-envenom-weapons', 'assassin-death-strike'],
+    ['arcanetrickster', 'arcanetrickster-versatile-trickster', 'arcanetrickster-spell-thief'],
+    ['soulknife', 'soulknife-psychic-veil', 'soulknife-rend-mind'],
+  ] as const)('%s grants %s at 13 and %s at 17', (subclassId, l13, l17) => {
+    const source = getSubclassSource(subclassId);
+    const ids = (level: number) =>
+      source?.features
+        .find((f) => f.classLevel === level)
+        ?.grants.filter((g) => g.type === 'feature')
+        .map((g) => g.feature.id);
+    expect(ids(13)).toEqual([l13]);
+    expect(ids(17)).toEqual([l17]);
+  });
+
+  it.each([
+    ['assassin', 17, 'assassin-death-strike', 'dex'],
+    ['soulknife', 17, 'soulknife-rend-mind', 'dex'],
+    ['arcanetrickster', 17, 'arcanetrickster-spell-thief', 'int'],
+  ] as const)('%s level %i feature %s shows a save DC keyed on %s', (subclassId, level, featureId, dcAbility) => {
+    const grants = getSubclassSource(subclassId)?.features.find((f) => f.classLevel === level)?.grants;
+    expect(grants).toContainEqual({ type: 'feature', feature: { id: featureId, saveDC: { dcAbility } } });
   });
 });
