@@ -69,6 +69,9 @@ export function resolveSpellcasting(
   let cantripsKnown = 0;
   const spellsKnownMap = new Map<SpellLevel, number>();
   for (const { grant } of spellChoiceGrants) {
+    // Always-prepared picks (e.g. Magic Initiate's level 1 spell) land in alwaysPreparedSpells,
+    // not knownSpells, so they don't count toward the known-spells target.
+    if (grant.alwaysPrepared && grant.spellLevel > 0) continue;
     if (grant.spellLevel === 0) {
       cantripsKnown += grant.count;
     } else {
