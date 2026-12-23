@@ -23,21 +23,24 @@ export const SUBCLASS_IDS: readonly SubclassId[] = Object.values(SUBCLASS_IDS_BY
 
 export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
   // Barbarian
+  // Path levels follow the 2024 Barbarian table: 3 / 6 / 10 / 14.
   berserker: {
+    // SRD 5.2.1
     features: [
       {
         classLevel: 3,
-        grants: [
-          { type: 'feature', feature: { id: 'berserker-frenzy' } },
-          { type: 'feature', feature: { id: 'berserker-mindless-rage' } },
-        ],
+        grants: [{ type: 'feature', feature: { id: 'berserker-frenzy' } }],
       },
       {
         classLevel: 6,
-        grants: [{ type: 'feature', feature: { id: 'berserker-retaliation' } }],
+        grants: [{ type: 'feature', feature: { id: 'berserker-mindless-rage' } }],
       },
       {
         classLevel: 10,
+        grants: [{ type: 'feature', feature: { id: 'berserker-retaliation' } }],
+      },
+      {
+        classLevel: 14,
         grants: [{ type: 'feature', feature: { id: 'berserker-intimidating-presence' } }],
       },
     ] satisfies readonly SubclassFeature[],
@@ -47,22 +50,32 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
+          // Animal Speaker: Beast Sense and Speak with Animals, castable only as Rituals (WIS).
+          { type: 'feature', feature: { id: 'wildheart-animal-speaker' } },
+          { type: 'spell', spellId: 'beast-sense', alwaysPrepared: true },
           { type: 'spell', spellId: 'speak-with-animals', alwaysPrepared: true },
-          // Beast Spirit (Bear/Eagle/Elk/Tiger/Wolf) is a free-form choice; no pending-choice
-          // mechanism exists for arbitrary string options — modeled as inert feature grant for now
+          // Rage of the Wilds: Bear/Eagle/Wolf is chosen each time you Rage, so it stays descriptive.
           { type: 'feature', feature: { id: 'wildheart-rage-of-the-wilds' } },
         ],
       },
       {
         classLevel: 6,
         grants: [
-          // Aspect benefit depends on the L3 Beast Spirit choice; collapsed to inert feature grant
+          // Owl/Panther/Salmon, changeable on a Long Rest — descriptive for now.
           { type: 'feature', feature: { id: 'wildheart-aspect-of-the-wilds' } },
         ],
       },
       {
         classLevel: 10,
-        grants: [{ type: 'spell', spellId: 'commune-with-nature', alwaysPrepared: true }],
+        grants: [
+          // Nature Speaker: Commune with Nature, castable only as a Ritual.
+          { type: 'feature', feature: { id: 'wildheart-nature-speaker' } },
+          { type: 'spell', spellId: 'commune-with-nature', alwaysPrepared: true },
+        ],
+      },
+      {
+        classLevel: 14,
+        grants: [{ type: 'feature', feature: { id: 'wildheart-power-of-the-wilds' } }],
       },
     ] satisfies readonly SubclassFeature[],
   },
@@ -80,6 +93,10 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
         classLevel: 10,
         grants: [{ type: 'feature', feature: { id: 'worldtree-battering-roots' } }],
       },
+      {
+        classLevel: 14,
+        grants: [{ type: 'feature', feature: { id: 'worldtree-travel-along-the-tree' } }],
+      },
     ] satisfies readonly SubclassFeature[],
   },
   zealot: {
@@ -87,14 +104,26 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          {
-            type: 'damage-choice',
-            key: createChoiceKey('damage-choice', 'class', 'barbarian', 0),
-            count: 1,
-            from: ['radiant', 'necrotic'],
-            featureIdPrefix: 'zealot-divine-fury',
-          },
+          // Divine Fury: Necrotic or Radiant is chosen on each hit, not once at build time.
+          { type: 'feature', feature: { id: 'zealot-divine-fury' } },
           { type: 'feature', feature: { id: 'zealot-warrior-of-the-gods' } },
+          // Warrior of the Gods: a pool of d12 healing dice — 4, 5 at L6, 6 at L12, 7 at L17.
+          {
+            type: 'resource-pool',
+            poolId: 'warrior-of-the-gods',
+            max: {
+              mode: 'level-steps',
+              classId: 'barbarian',
+              steps: [
+                { minLevel: 3, value: 4 },
+                { minLevel: 6, value: 5 },
+                { minLevel: 12, value: 6 },
+                { minLevel: 17, value: 7 },
+              ],
+            },
+            regen: 'long-rest',
+            dieSizeSteps: [{ minLevel: 3, dieSize: 12 }],
+          },
         ],
       },
       {
@@ -105,6 +134,10 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
         classLevel: 10,
         grants: [{ type: 'feature', feature: { id: 'zealot-zealous-presence' } }],
       },
+      {
+        classLevel: 14,
+        grants: [{ type: 'feature', feature: { id: 'zealot-rage-of-the-gods' } }],
+      },
     ] satisfies readonly SubclassFeature[],
   },
   // Bard
@@ -113,22 +146,20 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          // Inspirational Dance: use Bardic Inspiration die for unarmed strike damage
-          { type: 'feature', feature: { id: 'collegedance-inspirational-dance' } },
-          // Unarmored Defense: AC = 10 + DEX mod + Bardic Inspiration die
+          // Dazzling Footwork (2024): Dance Virtuoso, Unarmored Defense (10 + DEX + CHA),
+          // Agile Strikes, and Bardic Damage, all while not wearing armor or wielding a Shield.
+          { type: 'feature', feature: { id: 'collegedance-dazzling-footwork' } },
           { type: 'armor-class', calculation: { mode: 'unarmored', formula: 'dance' } },
-          { type: 'feature', feature: { id: 'collegedance-unarmored-defense' } },
-          // Frolicking Steps: Dash lets you move through hostile creature spaces
-          { type: 'feature', feature: { id: 'collegedance-frolicking-steps' } },
         ],
       },
       {
         classLevel: 6,
         grants: [
-          // Dance of Victory: additional Bardic die damage at start of next turn
-          { type: 'feature', feature: { id: 'collegedance-dance-of-victory' } },
+          { type: 'feature', feature: { id: 'collegedance-inspiring-movement' } },
+          { type: 'feature', feature: { id: 'collegedance-tandem-footwork' } },
         ],
       },
+      { classLevel: 14, grants: [{ type: 'feature', feature: { id: 'collegedance-leading-evasion' } }] },
     ] satisfies readonly SubclassFeature[],
   },
   collegeglamour: {
@@ -136,14 +167,22 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
+          // Beguiling Magic: Charm Person and Mirror Image always prepared.
+          { type: 'feature', feature: { id: 'collegeglamour-beguiling-magic' } },
+          { type: 'spell', spellId: 'charm-person', alwaysPrepared: true },
+          { type: 'spell', spellId: 'mirror-image', alwaysPrepared: true },
           { type: 'feature', feature: { id: 'collegeglamour-mantle-of-inspiration' } },
-          { type: 'feature', feature: { id: 'collegeglamour-enthralling-performance' } },
         ],
       },
       {
         classLevel: 6,
-        grants: [{ type: 'feature', feature: { id: 'collegeglamour-mantle-of-majesty' } }],
+        grants: [
+          // Mantle of Majesty: Command always prepared.
+          { type: 'feature', feature: { id: 'collegeglamour-mantle-of-majesty' } },
+          { type: 'spell', spellId: 'command', alwaysPrepared: true },
+        ],
       },
+      { classLevel: 14, grants: [{ type: 'feature', feature: { id: 'collegeglamour-unbreakable-majesty' } }] },
     ] satisfies readonly SubclassFeature[],
   },
   collegelore: {
@@ -151,6 +190,7 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
+          // Bonus Proficiencies: three skills (SRD 5.2.1). The picker hides skills you already have.
           {
             type: 'proficiency-choice',
             category: 'skill',
@@ -165,10 +205,12 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 6,
         grants: [
-          // TODO #93: model as spell grants when spell id system supports arbitrary class spell lists
-          { type: 'feature', feature: { id: 'collegelore-magical-secrets' } },
+          // Magical Discoveries: two Cleric/Druid/Wizard spells. Descriptive until a spell-choice
+          // can draw from several class lists.
+          { type: 'feature', feature: { id: 'collegelore-magical-discoveries' } },
         ],
       },
+      { classLevel: 14, grants: [{ type: 'feature', feature: { id: 'collegelore-peerless-skill' } }] },
     ] satisfies readonly SubclassFeature[],
   },
   collegevalor: {
@@ -176,16 +218,20 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
+          { type: 'feature', feature: { id: 'collegevalor-combat-inspiration' } },
+          // Martial Training: Martial weapons, Medium armor and Shields; a Simple or Martial
+          // weapon can serve as a spellcasting focus.
+          { type: 'feature', feature: { id: 'collegevalor-martial-training' } },
           { type: 'proficiency', category: 'armor', id: 'medium' },
           { type: 'proficiency', category: 'armor', id: 'shields' },
           { type: 'proficiency', category: 'weapon', id: 'martial' },
-          { type: 'feature', feature: { id: 'collegevalor-combat-inspiration' } },
         ],
       },
       {
         classLevel: 6,
         grants: [{ type: 'feature', feature: { id: 'collegevalor-extra-attack' } }],
       },
+      { classLevel: 14, grants: [{ type: 'feature', feature: { id: 'collegevalor-battle-magic' } }] },
     ] satisfies readonly SubclassFeature[],
   },
   // Cleric
@@ -194,7 +240,6 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          { type: 'proficiency', category: 'armor', id: 'heavy' },
           { type: 'feature', feature: { id: 'lifedomain-disciple-of-life' } },
           { type: 'feature', feature: { id: 'lifedomain-preserve-life' } },
           { type: 'spell', spellId: 'aid', alwaysPrepared: true },
@@ -228,6 +273,7 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
           { type: 'spell', spellId: 'mass-cure-wounds', alwaysPrepared: true },
         ],
       },
+      { classLevel: 17, grants: [{ type: 'feature', feature: { id: 'lifedomain-supreme-healing' } }] },
     ] satisfies readonly SubclassFeature[],
   },
   lightdomain: {
@@ -235,8 +281,6 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          // Light domain bonus cantrip — routed to cantrips via level-0 (alwaysPrepared:false so resolver checks def.level)
-          { type: 'spell', spellId: 'light', alwaysPrepared: false },
           { type: 'feature', feature: { id: 'lightdomain-warding-flare' } },
           { type: 'feature', feature: { id: 'lightdomain-radiance-of-the-dawn' } },
           { type: 'spell', spellId: 'burning-hands', alwaysPrepared: true },
@@ -270,6 +314,7 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
           { type: 'spell', spellId: 'scrying', alwaysPrepared: true },
         ],
       },
+      { classLevel: 17, grants: [{ type: 'feature', feature: { id: 'lightdomain-corona-of-light' } }] },
     ] satisfies readonly SubclassFeature[],
   },
   trickerydomain: {
@@ -310,6 +355,7 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
           { type: 'spell', spellId: 'modify-memory', alwaysPrepared: true },
         ],
       },
+      { classLevel: 17, grants: [{ type: 'feature', feature: { id: 'trickerydomain-improved-duplicity' } }] },
     ] satisfies readonly SubclassFeature[],
   },
   wardomain: {
@@ -317,15 +363,14 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          { type: 'proficiency', category: 'armor', id: 'heavy' },
-          { type: 'proficiency', category: 'weapon', id: 'martial' },
-          // War Priest: a number of Bonus Action attacks equal to your Proficiency Bonus, regained on a Long Rest.
+          // War Priest: Bonus Action attacks equal to your Wisdom modifier (minimum once), regained
+          // on a Short or Long Rest ('short-rest' regen covers both).
           { type: 'feature', feature: { id: 'wardomain-war-priest' } },
           {
             type: 'resource-pool',
             poolId: 'war-priest',
-            max: { mode: 'proficiency-bonus', classId: 'cleric' },
-            regen: 'long-rest',
+            max: { mode: 'ability-modifier', classId: 'cleric', ability: 'wis', minimum: 1 },
+            regen: 'short-rest',
           },
           { type: 'feature', feature: { id: 'wardomain-guided-strike' } },
           { type: 'spell', spellId: 'guiding-bolt', alwaysPrepared: true },
@@ -357,6 +402,15 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
         grants: [
           { type: 'spell', spellId: 'hold-monster', alwaysPrepared: true },
           { type: 'spell', spellId: 'steel-wind-strike', alwaysPrepared: true },
+        ],
+      },
+      {
+        classLevel: 17,
+        grants: [
+          { type: 'feature', feature: { id: 'wardomain-avatar-of-battle' } },
+          { type: 'resistance', damageType: 'bludgeoning' },
+          { type: 'resistance', damageType: 'piercing' },
+          { type: 'resistance', damageType: 'slashing' },
         ],
       },
     ] satisfies readonly SubclassFeature[],
@@ -392,6 +446,8 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
                   { type: 'spell', spellId: 'blight', alwaysPrepared: true, minClassLevel: 7 },
                   // L9: spell level 5
                   { type: 'spell', spellId: 'wall-of-stone', alwaysPrepared: true, minClassLevel: 9 },
+                  // L10 Nature's Ward: Resistance to this land's damage type.
+                  { type: 'resistance', damageType: 'fire', minClassLevel: 10 },
                 ],
               },
               {
@@ -409,6 +465,8 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
                   { type: 'spell', spellId: 'ice-storm', alwaysPrepared: true, minClassLevel: 7 },
                   // L9: spell level 5
                   { type: 'spell', spellId: 'cone-of-cold', alwaysPrepared: true, minClassLevel: 9 },
+                  // L10 Nature's Ward: Resistance to this land's damage type.
+                  { type: 'resistance', damageType: 'cold', minClassLevel: 10 },
                 ],
               },
               {
@@ -426,6 +484,8 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
                   { type: 'spell', spellId: 'freedom-of-movement', alwaysPrepared: true, minClassLevel: 7 },
                   // L9: spell level 5
                   { type: 'spell', spellId: 'tree-stride', alwaysPrepared: true, minClassLevel: 9 },
+                  // L10 Nature's Ward: Resistance to this land's damage type.
+                  { type: 'resistance', damageType: 'lightning', minClassLevel: 10 },
                 ],
               },
               {
@@ -443,6 +503,8 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
                   { type: 'spell', spellId: 'polymorph', alwaysPrepared: true, minClassLevel: 7 },
                   // L9: spell level 5
                   { type: 'spell', spellId: 'insect-plague', alwaysPrepared: true, minClassLevel: 9 },
+                  // L10 Nature's Ward: Resistance to this land's damage type.
+                  { type: 'resistance', damageType: 'poison', minClassLevel: 10 },
                 ],
               },
             ],
@@ -455,7 +517,13 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       },
       {
         classLevel: 10,
+        // The land-specific Resistance is granted by the chosen land option (minClassLevel 10).
+        // Immunity to the Poisoned condition has no grant type yet, so it is description-only.
         grants: [{ type: 'feature', feature: { id: 'circleland-natures-ward' } }],
+      },
+      {
+        classLevel: 14,
+        grants: [{ type: 'feature', feature: { id: 'circleland-natures-sanctuary' } }],
       },
     ] satisfies readonly SubclassFeature[],
   },
@@ -464,26 +532,43 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          // Circle Forms: Wild Shape up to CR = floor(druid level / 3), min CR 1; swim/fly speed allowed at L3
-          // Wild Shape mechanics (CR cap, resource pools) modeled as inert feature grant
+          // Circle Forms: Wild Shape up to CR = floor(druid level / 3), with temp HP and AC = 13 + WIS.
+          // Wild Shape mechanics (CR cap, resource pools) modeled as an inert feature.
           { type: 'feature', feature: { id: 'circlemoon-circle-forms' } },
-          // Improved Wild Shape: use Wild Shape as Bonus Action; 2 uses replenish on Short Rest
-          { type: 'feature', feature: { id: 'circlemoon-improved-wild-shape' } },
+          // Circle of the Moon Spells, always prepared and gated by druid level. Conjure Animals (L5)
+          // and Fount of Moonlight (L7) aren't in the spell catalog yet, so only the description lists them.
+          { type: 'feature', feature: { id: 'circlemoon-circle-spells' } },
+          { type: 'spell', spellId: 'starry-wisp', alwaysPrepared: false },
+          { type: 'spell', spellId: 'cure-wounds', alwaysPrepared: true },
+          { type: 'spell', spellId: 'moonbeam', alwaysPrepared: true },
+          { type: 'spell', spellId: 'mass-cure-wounds', alwaysPrepared: true, minClassLevel: 9 },
         ],
       },
       {
         classLevel: 6,
         grants: [
-          // Expend spell slot while in Wild Shape to regain 1d8 HP per spell slot level
+          // Lunar Radiance (attacks may deal Radiant damage) and Increased Toughness (add WIS to CON
+          // saves) while in a Wild Shape form. Conditional, so description-only.
           { type: 'feature', feature: { id: 'circlemoon-improved-circle-forms' } },
         ],
       },
       {
         classLevel: 10,
         grants: [
-          // Expend 2 Wild Shape uses to transform into an Air/Earth/Fire/Water Elemental
-          { type: 'feature', feature: { id: 'circlemoon-elemental-wild-shape' } },
+          // Moonlight Step: Bonus Action teleport up to 30 ft; WIS-mod uses per Long Rest (2024 PHB,
+          // replaces the 2014 Elemental Wild Shape).
+          { type: 'feature', feature: { id: 'circlemoon-moonlight-step' } },
+          {
+            type: 'resource-pool',
+            poolId: 'moonlight-step',
+            max: { mode: 'ability-modifier', classId: 'druid', ability: 'wis', minimum: 1 },
+            regen: 'long-rest',
+          },
         ],
+      },
+      {
+        classLevel: 14,
+        grants: [{ type: 'feature', feature: { id: 'circlemoon-lunar-form' } }],
       },
     ] satisfies readonly SubclassFeature[],
   },
@@ -492,28 +577,41 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          // Wrath of the Sea aura within 10 ft on Wild Shape entry; Bonus Action cold/lightning damage
+          // Circle of the Sea Spells, always prepared and gated by druid level. Gust of Wind, Shatter,
+          // Thunderwave, Water Breathing, Control Water and Conjure Elemental aren't in the spell
+          // catalog yet, so only the description lists them.
+          { type: 'feature', feature: { id: 'circlesea-circle-spells' } },
+          { type: 'spell', spellId: 'ray-of-frost', alwaysPrepared: false },
+          { type: 'spell', spellId: 'fog-cloud', alwaysPrepared: true },
+          { type: 'spell', spellId: 'lightning-bolt', alwaysPrepared: true, minClassLevel: 5 },
+          { type: 'spell', spellId: 'ice-storm', alwaysPrepared: true, minClassLevel: 7 },
+          { type: 'spell', spellId: 'hold-monster', alwaysPrepared: true, minClassLevel: 9 },
+          // Wrath of the Sea: expend a Wild Shape use for a 5-ft Emanation that deals Cold damage and pushes.
           { type: 'feature', feature: { id: 'circlesea-wrath-of-the-sea' } },
         ],
       },
       {
         classLevel: 6,
         grants: [
-          // Aquatic Affinity: swim speed equals the Druid's walking speed (resolved from species walk).
+          // Aquatic Affinity: Wrath of the Sea's Emanation grows to 10 ft, and a Swim Speed equal to
+          // the Druid's Speed.
           { type: 'speed', mode: 'swim', value: 'walk-equivalent' },
-          // Underwater breathing is a distinct feature; both grants are required for full Aquatic Affinity
           { type: 'feature', feature: { id: 'circlesea-aquatic-affinity' } },
         ],
       },
       {
         classLevel: 10,
         grants: [
-          // Stormborn: Fly speed 30 ft while not in an enclosed space (2024 PHB). Modeled as a
-          // condition-tagged speed grant (descriptive, not runtime-evaluated) plus the feature
-          // grant for the full description — mirrors the L6 Aquatic Affinity speed+feature pairing.
+          // Stormborn: while Wrath of the Sea is active, a Fly Speed equal to your Speed and Resistance
+          // to Cold, Lightning and Thunder. The fly speed is a condition-tagged (display-only) grant;
+          // the resistances are conditional, so they stay in the description.
           { type: 'feature', feature: { id: 'circlesea-stormborn' } },
-          { type: 'speed', mode: 'fly', value: 30, condition: 'not-enclosed' },
+          { type: 'speed', mode: 'fly', value: 'walk-equivalent', condition: 'wrath-of-the-sea' },
         ],
+      },
+      {
+        classLevel: 14,
+        grants: [{ type: 'feature', feature: { id: 'circlesea-oceanic-gift' } }],
       },
     ] satisfies readonly SubclassFeature[],
   },
@@ -522,8 +620,10 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          // Star Map: grants access to Archer/Chalice/Dragon constellation forms on Wild Shape activation
+          // Star Map: a spellcasting focus; Guidance and Guiding Bolt always prepared.
           { type: 'feature', feature: { id: 'circlestars-star-map' } },
+          { type: 'spell', spellId: 'guidance', alwaysPrepared: false },
+          { type: 'spell', spellId: 'guiding-bolt', alwaysPrepared: true },
           // Starry Form: use Wild Shape to manifest a constellation (Archer, Chalice, or Dragon)
           { type: 'feature', feature: { id: 'circlestars-starry-form' } },
         ],
@@ -532,41 +632,45 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
         classLevel: 6,
         grants: [
           // After each Long Rest, roll d6: even = Weal, odd = Woe; Reaction to add/subtract d6 from rolls.
-          // The Weal/Woe runtime state (which is active) is not modeled here — only the once-per-rest
-          // Reaction use, which resets on a Long Rest.
+          // The Weal/Woe state isn't modeled; the Reaction uses (WIS modifier, min 1) reset on a Long Rest.
           { type: 'feature', feature: { id: 'circlestars-cosmic-omen' } },
-          { type: 'resource-pool', poolId: 'cosmic-omen-use', max: { mode: 'fixed', value: 1 }, regen: 'long-rest' },
-        ],
-      },
-      {
-        classLevel: 10,
-        grants: [
-          // Starry Form improvements: Archer d10, Chalice d8, Dragon fly speed; Bonus Action to switch form
-          { type: 'feature', feature: { id: 'circlestars-twinkling-constellations' } },
-        ],
-      },
-    ] satisfies readonly SubclassFeature[],
-  },
-  // Fighter
-  champion: {
-    features: [
-      { classLevel: 3, grants: [{ type: 'feature', feature: { id: 'champion-improved-critical' } }] },
-      {
-        classLevel: 7,
-        grants: [
-          { type: 'feature', feature: { id: 'champion-remarkable-athlete' } },
           {
-            type: 'ability-check-bonus',
-            abilities: ['str', 'dex', 'con'],
-            value: 'half-proficiency',
-            onlyWhenNotProficient: true,
-            featureId: 'champion-remarkable-athlete',
+            type: 'resource-pool',
+            poolId: 'cosmic-omen-use',
+            max: { mode: 'ability-modifier', classId: 'druid', ability: 'wis', minimum: 1 },
+            regen: 'long-rest',
           },
         ],
       },
       {
         classLevel: 10,
         grants: [
+          // Starry Form improvements: Archer/Chalice 2d8, Dragon fly speed; change constellation each turn
+          { type: 'feature', feature: { id: 'circlestars-twinkling-constellations' } },
+        ],
+      },
+      {
+        classLevel: 14,
+        grants: [{ type: 'feature', feature: { id: 'circlestars-full-of-stars' } }],
+      },
+    ] satisfies readonly SubclassFeature[],
+  },
+  // Fighter
+  champion: {
+    // SRD 5.2.1 Champion: Improved Critical and Remarkable Athlete at 3, Additional Fighting
+    // Style at 7, Heroic Warrior at 10, Superior Critical at 15, Survivor at 18.
+    features: [
+      {
+        classLevel: 3,
+        grants: [
+          { type: 'feature', feature: { id: 'champion-improved-critical' } },
+          { type: 'feature', feature: { id: 'champion-remarkable-athlete' } },
+        ],
+      },
+      {
+        classLevel: 7,
+        grants: [
+          { type: 'feature', feature: { id: 'champion-additional-fighting-style' } },
           {
             type: 'fighting-style-choice',
             key: createChoiceKey('fighting-style-choice', 'class', 'fighter', 1),
@@ -575,6 +679,7 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
           },
         ],
       },
+      { classLevel: 10, grants: [{ type: 'feature', feature: { id: 'champion-heroic-warrior' } }] },
       { classLevel: 15, grants: [{ type: 'feature', feature: { id: 'champion-superior-critical' } }] },
       { classLevel: 18, grants: [{ type: 'feature', feature: { id: 'champion-survivor' } }] },
     ] satisfies readonly SubclassFeature[],
@@ -590,7 +695,13 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
   },
   eldritchknight: {
     features: [
-      { classLevel: 3, grants: [{ type: 'feature', feature: { id: 'eldritchknight-spellcasting' } }] },
+      {
+        classLevel: 3,
+        grants: [
+          { type: 'spellcasting', ability: 'int', source: 'class' },
+          { type: 'feature', feature: { id: 'eldritchknight-spellcasting' } },
+        ],
+      },
       { classLevel: 7, grants: [{ type: 'feature', feature: { id: 'eldritchknight-war-magic' } }] },
       { classLevel: 10, grants: [{ type: 'feature', feature: { id: 'eldritchknight-eldritch-strike' } }] },
       { classLevel: 15, grants: [{ type: 'feature', feature: { id: 'eldritchknight-arcane-charge' } }] },
@@ -696,17 +807,40 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
           // Hand of Healing: Magic action, 1 Focus Point — heal Martial Arts die + WIS mod;
           // free during Flurry of Blows (replaces one Unarmed Strike)
           { type: 'feature', feature: { id: 'warriorofmercy-hand-of-healing' } },
-          // Hand of Harm: 1 Focus Point on a hit with an unarmed strike — extra necrotic damage equal to Martial Arts die
+          // Hand of Harm: once per turn, 1 Focus Point on an Unarmed Strike hit — extra Necrotic damage
+          // equal to a Martial Arts die + WIS mod
           { type: 'feature', feature: { id: 'warriorofmercy-hand-of-harm' } },
         ],
       },
       {
         classLevel: 6,
         grants: [
-          // Enhances Hand of Healing (end a condition) and Hand of Harm (Poisoned on failed CON save vs Monk DC)
+          // Enhances Hand of Healing (end a condition) and Hand of Harm (Poisoned until the end of
+          // your next turn, no saving throw in the 2024 PHB)
+          { type: 'feature', feature: { id: 'warriorofmercy-physicians-touch' } },
+        ],
+      },
+      {
+        classLevel: 11,
+        grants: [
+          { type: 'feature', feature: { id: 'warriorofmercy-flurry-of-healing-and-harm' } },
           {
-            type: 'feature',
-            feature: { id: 'warriorofmercy-physicians-touch', saveDC: { dcAbility: 'wis' } },
+            type: 'resource-pool',
+            poolId: 'flurry-of-healing-and-harm',
+            max: { mode: 'ability-modifier', classId: 'monk', ability: 'wis', minimum: 1 },
+            regen: 'long-rest',
+          },
+        ],
+      },
+      {
+        classLevel: 17,
+        grants: [
+          { type: 'feature', feature: { id: 'warriorofmercy-hand-of-ultimate-mercy' } },
+          {
+            type: 'resource-pool',
+            poolId: 'hand-of-ultimate-mercy',
+            max: { mode: 'fixed', value: 1 },
+            regen: 'long-rest',
           },
         ],
       },
@@ -717,8 +851,8 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          // Minor Illusion cantrip; Focus Point cost to cast Darkness, Darkvision, Pass without Trace, or Silence
-          // TODO #93: replace spell-cost casts with spell grants when spell id system is available
+          // Darkness for 1 Focus Point, Darkvision 60 ft, and the Minor Illusion cantrip (2024 PHB).
+          // TODO #93: description-only until Focus-Point spell casts are modeled as spell grants.
           { type: 'feature', feature: { id: 'warriorofshadow-shadow-arts' } },
         ],
       },
@@ -730,6 +864,8 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
           { type: 'feature', feature: { id: 'warriorofshadow-shadow-step' } },
         ],
       },
+      { classLevel: 11, grants: [{ type: 'feature', feature: { id: 'warriorofshadow-improved-shadow-step' } }] },
+      { classLevel: 17, grants: [{ type: 'feature', feature: { id: 'warriorofshadow-cloak-of-shadows' } }] },
     ] satisfies readonly SubclassFeature[],
   },
   warriorofelements: {
@@ -737,8 +873,8 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          // Focus Point cost: Bonus Action — infuse unarmed strikes with chosen element (Acid/Cold/Fire/Lightning/Thunder)
-          // for 10 min; reach extends to 10 ft; deal Martial Arts die extra damage on hit
+          // 1 Focus Point at the start of your turn, 10 min: +10 ft Unarmed Strike reach, strikes may deal
+          // Acid/Cold/Fire/Lightning/Thunder damage and move the target 10 ft on a failed STR save
           { type: 'feature', feature: { id: 'warriorofelements-elemental-attunement' } },
           // Free Elementalism cantrip (WIS); modeled as inert feature grant pending spell-id catalog
           { type: 'feature', feature: { id: 'warriorofelements-manipulate-elements' } },
@@ -755,6 +891,9 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
           },
         ],
       },
+      // Stride of the Elements: Fly and Swim Speed equal to your Speed while Elemental Attunement is active.
+      { classLevel: 11, grants: [{ type: 'feature', feature: { id: 'warriorofelements-stride-of-the-elements' } }] },
+      { classLevel: 17, grants: [{ type: 'feature', feature: { id: 'warriorofelements-elemental-epitome' } }] },
     ] satisfies readonly SubclassFeature[],
   },
   warrioropenhand: {
@@ -763,7 +902,7 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
         classLevel: 3,
         grants: [
           // Per-hit choice on Flurry of Blows: Addle (no Opportunity Attacks, no save), Push (STR save vs Monk DC, 15 ft),
-          // or Topple (DEX save vs Monk DC, Prone). Sub-option choice is a runtime/gameplay decision (out of scope).
+          // or Topple (DEX save vs Monk DC, Prone) — SRD 5.2.1. Sub-option choice is a runtime/gameplay decision (out of scope).
           {
             type: 'feature',
             feature: { id: 'warrioropenhand-open-hand-technique', saveDC: { dcAbility: 'wis' } },
@@ -773,9 +912,21 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 6,
         grants: [
-          // Bonus Action: regain HP equal to 3× Martial Arts die roll; usable PB times per long rest
+          // Bonus Action: regain HP equal to a Martial Arts die roll + WIS modifier (min 1);
+          // WIS-modifier uses (min 1) per Long Rest (SRD 5.2.1).
           { type: 'feature', feature: { id: 'warrioropenhand-wholeness-of-body' } },
+          {
+            type: 'resource-pool',
+            poolId: 'wholeness-of-body',
+            max: { mode: 'ability-modifier', classId: 'monk', ability: 'wis', minimum: 1 },
+            regen: 'long-rest',
+          },
         ],
+      },
+      { classLevel: 11, grants: [{ type: 'feature', feature: { id: 'warrioropenhand-fleet-step' } }] },
+      {
+        classLevel: 17,
+        grants: [{ type: 'feature', feature: { id: 'warrioropenhand-quivering-palm', saveDC: { dcAbility: 'wis' } } }],
       },
     ] satisfies readonly SubclassFeature[],
   },
@@ -804,8 +955,8 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 7,
         grants: [
-          // Aura of Devotion: you and allies within 10 ft can't be Charmed; expands to 30 ft at L18
-          { type: 'feature', feature: { id: 'oathofdevotion-aura-of-devotion' } },
+          // Aura of Devotion: you and allies in your Aura of Protection (10 ft, 30 ft at L18) are immune to Charmed
+          { type: 'feature', feature: { id: 'oathofdevotion-aura-of-devotion', inAuraOfProtection: true } },
         ],
       },
       {
@@ -873,8 +1024,9 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 7,
         grants: [
-          // Aura of Alacrity: you and allies within 10 ft gain +10 ft to walking speed; expands at L18
-          { type: 'feature', feature: { id: 'oathofglory-aura-of-alacrity' } },
+          // Aura of Alacrity: Speed +10 ft; allies entering or starting a turn in your Aura of Protection get +10 ft.
+          // Descriptive only: there is no additive speed grant yet, so resolved walking speed doesn't include the +10.
+          { type: 'feature', feature: { id: 'oathofglory-aura-of-alacrity', inAuraOfProtection: true } },
         ],
       },
       {
@@ -942,12 +1094,12 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 7,
         grants: [
-          // Aura of Warding (2024 PHB): you and allies within 10 ft have Resistance to Necrotic,
+          // Aura of Warding (2024 PHB): you and allies in your Aura of Protection have Resistance to Necrotic,
           // Psychic, and Radiant damage (while you are not Incapacitated). The 2024 rule is typed
           // (not the 2014 "damage from spells"), so it maps to plain typed resistance grants — the
-          // paladin is always inside their own aura. The aura-to-allies + range expansion at L18 is
-          // descriptive (carried in the feature text) and out of scope here.
-          { type: 'feature', feature: { id: 'oathofancients-aura-of-warding' } },
+          // paladin is always inside their own aura. Allies are covered while in the Aura of Protection,
+          // whose size (10 ft, 30 ft at L18) the sheet shows via `inAuraOfProtection`.
+          { type: 'feature', feature: { id: 'oathofancients-aura-of-warding', inAuraOfProtection: true } },
           { type: 'resistance', damageType: 'necrotic' },
           { type: 'resistance', damageType: 'psychic' },
           { type: 'resistance', damageType: 'radiant' },
@@ -1080,6 +1232,8 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
           { type: 'feature', feature: { id: 'beastmaster-exceptional-training' } },
         ],
       },
+      { classLevel: 11, grants: [{ type: 'feature', feature: { id: 'beastmaster-bestial-fury' } }] },
+      { classLevel: 15, grants: [{ type: 'feature', feature: { id: 'beastmaster-share-spells' } }] },
     ] satisfies readonly SubclassFeature[],
   },
   feywanderer: {
@@ -1087,8 +1241,7 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          // Dreadful Strikes: when you hit a creature with a weapon, it takes extra 1d4 psychic damage
-          // (once per turn per target)
+          // Dreadful Strikes: extra 1d4 Psychic on a weapon hit, once per turn per target (1d6 from Ranger 11)
           { type: 'feature', feature: { id: 'feywanderer-dreadful-strikes' } },
           // Otherworldly Glamour (skill proficiency): choose 1 of Deception, Performance, or Persuasion
           {
@@ -1116,7 +1269,7 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
         grants: [
           // Beguiling Twist: you and allies within 30 ft have Advantage on Charmed/Frightened saves;
           // Reaction to redirect a failed Charmed/Frightened save to another creature within range
-          { type: 'feature', feature: { id: 'feywanderer-beguiling-twist' } },
+          { type: 'feature', feature: { id: 'feywanderer-beguiling-twist', saveDC: { dcAbility: 'wis' } } },
         ],
       },
       {
@@ -1127,10 +1280,31 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
         ],
       },
       {
+        classLevel: 11,
+        grants: [
+          // Fey Reinforcements: Summon Fey without a Material component, and once per Long Rest without a slot.
+          { type: 'feature', feature: { id: 'feywanderer-fey-reinforcements' } },
+          { type: 'resource-pool', poolId: 'fey-reinforcements', max: { mode: 'fixed', value: 1 }, regen: 'long-rest' },
+        ],
+      },
+      {
         classLevel: 13,
         grants: [
           // Fey Wanderer Spells — L13 tier
           { type: 'spell', spellId: 'dimension-door', alwaysPrepared: true },
+        ],
+      },
+      {
+        classLevel: 15,
+        grants: [
+          // Misty Wanderer: Misty Step without a slot WIS-modifier times per Long Rest, bringing a willing creature.
+          { type: 'feature', feature: { id: 'feywanderer-misty-wanderer' } },
+          {
+            type: 'resource-pool',
+            poolId: 'misty-wanderer',
+            max: { mode: 'ability-modifier', classId: 'ranger', ability: 'wis', minimum: 1 },
+            regen: 'long-rest',
+          },
         ],
       },
       {
@@ -1147,9 +1321,16 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          // Dread Ambusher: first turn of combat — +WIS mod to initiative, walk speed +10,
-          // extra attack on Attack action that deals 1d8 extra damage
+          // Dread Ambusher (2024): Ambusher's Leap (+10 ft Speed on your first turn), Dreadful Strike
+          // (2d6 Psychic once per turn, WIS-modifier uses per Long Rest) and +WIS to Initiative.
+          // The Initiative bonus has no grant type yet, so it is description-only.
           { type: 'feature', feature: { id: 'gloomstalker-dread-ambusher' } },
+          {
+            type: 'resource-pool',
+            poolId: 'dreadful-strike',
+            max: { mode: 'ability-modifier', classId: 'ranger', ability: 'wis', minimum: 1 },
+            regen: 'long-rest',
+          },
           // Umbral Sight: Darkvision 60 ft (or +30 to existing); invisible to creatures relying on Darkvision
           { type: 'feature', feature: { id: 'gloomstalker-umbral-sight' } },
           // Gloom Stalker Spells — L3 tier (2024 PHB)
@@ -1184,12 +1365,17 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
         ],
       },
       {
+        classLevel: 11,
+        grants: [{ type: 'feature', feature: { id: 'gloomstalker-stalkers-flurry', saveDC: { dcAbility: 'wis' } } }],
+      },
+      {
         classLevel: 13,
         grants: [
           // Gloom Stalker Spells — L13 tier
           { type: 'spell', spellId: 'greater-invisibility', alwaysPrepared: true },
         ],
       },
+      { classLevel: 15, grants: [{ type: 'feature', feature: { id: 'gloomstalker-shadowy-dodge' } }] },
       {
         classLevel: 17,
         grants: [
@@ -1206,7 +1392,7 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
         grants: [
           // Hunter's Lore: when you mark a creature with Hunter's Mark, you learn its damage resistances/immunities
           { type: 'feature', feature: { id: 'hunter-hunters-lore' } },
-          // Hunter's Prey: choose Colossus Slayer or Horde Breaker (2024 PHB)
+          // Hunter's Prey: choose Colossus Slayer or Horde Breaker (2024 PHB); swappable on a rest.
           {
             type: 'feature-choice',
             key: createChoiceKey('feature-choice', 'subclass', 'hunter', 0),
@@ -1228,7 +1414,7 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 7,
         grants: [
-          // Defensive Tactics: choose Escape the Horde or Multiattack Defense (2024 PHB)
+          // Defensive Tactics: choose Escape the Horde or Multiattack Defense (2024 PHB); swappable on a rest.
           {
             type: 'feature-choice',
             key: createChoiceKey('feature-choice', 'subclass', 'hunter', 1),
@@ -1247,6 +1433,8 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
           },
         ],
       },
+      { classLevel: 11, grants: [{ type: 'feature', feature: { id: 'hunter-superior-hunters-prey' } }] },
+      { classLevel: 15, grants: [{ type: 'feature', feature: { id: 'hunter-superior-hunters-defense' } }] },
     ] satisfies readonly SubclassFeature[],
   },
   // Rogue
@@ -1257,18 +1445,16 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
         grants: [
           { type: 'feature', feature: { id: 'thief-fast-hands' } },
           { type: 'feature', feature: { id: 'thief-second-story-work' } },
-          // Second-Story Work (2024 PHB): Climb Speed equals walking speed; jump
-          // bonus stays in feature text.
+          // Second-Story Work (2024 PHB): Climb Speed equals walking speed; DEX-based
+          // jump distance is described only in the feature text.
           { type: 'speed', mode: 'climb', value: 'walk-equivalent' },
         ],
       },
-      {
-        classLevel: 9,
-        grants: [
-          { type: 'skill-expertise', skill: 'stealth' },
-          { type: 'feature', feature: { id: 'thief-supreme-sneak' } },
-        ],
-      },
+      // Supreme Sneak (SRD 5.2.1): a Stealth Attack Cunning Strike option. The 2014 Stealth
+      // Expertise is gone in 2024.
+      { classLevel: 9, grants: [{ type: 'feature', feature: { id: 'thief-supreme-sneak' } }] },
+      { classLevel: 13, grants: [{ type: 'feature', feature: { id: 'thief-use-magic-device' } }] },
+      { classLevel: 17, grants: [{ type: 'feature', feature: { id: 'thief-thiefs-reflexes' } }] },
     ],
   },
   assassin: {
@@ -1283,10 +1469,13 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       },
       {
         classLevel: 9,
-        grants: [
-          { type: 'skill-expertise', skill: 'deception' },
-          { type: 'feature', feature: { id: 'assassin-infiltration-expertise' } },
-        ],
+        grants: [{ type: 'feature', feature: { id: 'assassin-infiltration-expertise' } }],
+      },
+      { classLevel: 13, grants: [{ type: 'feature', feature: { id: 'assassin-envenom-weapons' } }] },
+      {
+        classLevel: 17,
+        // Death Strike: CON save DC 8 + DEX modifier + Proficiency Bonus.
+        grants: [{ type: 'feature', feature: { id: 'assassin-death-strike', saveDC: { dcAbility: 'dex' } } }],
       },
     ],
   },
@@ -1300,6 +1489,14 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
         ],
       },
       { classLevel: 9, grants: [{ type: 'feature', feature: { id: 'arcanetrickster-magical-ambush' } }] },
+      { classLevel: 13, grants: [{ type: 'feature', feature: { id: 'arcanetrickster-versatile-trickster' } }] },
+      {
+        classLevel: 17,
+        grants: [
+          { type: 'feature', feature: { id: 'arcanetrickster-spell-thief', saveDC: { dcAbility: 'int' } } },
+          { type: 'resource-pool', poolId: 'spell-thief', max: { mode: 'fixed', value: 1 }, regen: 'long-rest' },
+        ],
+      },
     ],
   },
   soulknife: {
@@ -1346,6 +1543,23 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
         grants: [
           // Umbrella feature for Soul Blades options (Homing Strikes, Psychic Teleportation).
           { type: 'feature', feature: { id: 'soulknife-soul-blades' } },
+        ],
+      },
+      {
+        classLevel: 13,
+        grants: [
+          // Psychic Veil: once per Long Rest free, or by expending a Psionic Energy die.
+          { type: 'feature', feature: { id: 'soulknife-psychic-veil' } },
+          { type: 'resource-pool', poolId: 'psychic-veil', max: { mode: 'fixed', value: 1 }, regen: 'long-rest' },
+        ],
+      },
+      {
+        classLevel: 17,
+        grants: [
+          // Rend Mind: WIS save DC 8 + DEX modifier + Proficiency Bonus; once per Long Rest free,
+          // or by expending 3 Psionic Energy dice.
+          { type: 'feature', feature: { id: 'soulknife-rend-mind', saveDC: { dcAbility: 'dex' } } },
+          { type: 'resource-pool', poolId: 'rend-mind', max: { mode: 'fixed', value: 1 }, regen: 'long-rest' },
         ],
       },
     ] satisfies readonly SubclassFeature[],
@@ -1476,29 +1690,12 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          // Draconic Resilience: +1 HP per Sorcerer level (structural grant)
+          // Draconic Resilience (SRD 5.2.1): HP max +3 at Sorcerer 3, +1 per later Sorcerer level (= +1 per level),
+          // and base AC 10 + DEX + CHA while not wearing armor.
           { type: 'hp-bonus', perLevel: 1 },
-          // Draconic Resilience: AC 13 + DEX mod when not wearing armor (natural armor; structural grant)
-          { type: 'armor-class', calculation: { mode: 'natural', baseAc: 13 } },
-          // Dragon Ancestor: gain proficiency in Draconic language
-          { type: 'proficiency', category: 'language', id: 'draconic' },
-          // Dragon Ancestor: 1-of-10 ancestry choice (Black/Blue/Brass/Bronze/Copper/Gold/Green/Red/Silver/White)
-          {
-            type: 'feature-choice',
-            key: createChoiceKey('feature-choice', 'subclass', 'draconicsorcery', 0),
-            options: [
-              { optionId: 'black', featureId: 'draconicsorcery-dragon-ancestor-black', grants: [] },
-              { optionId: 'blue', featureId: 'draconicsorcery-dragon-ancestor-blue', grants: [] },
-              { optionId: 'brass', featureId: 'draconicsorcery-dragon-ancestor-brass', grants: [] },
-              { optionId: 'bronze', featureId: 'draconicsorcery-dragon-ancestor-bronze', grants: [] },
-              { optionId: 'copper', featureId: 'draconicsorcery-dragon-ancestor-copper', grants: [] },
-              { optionId: 'gold', featureId: 'draconicsorcery-dragon-ancestor-gold', grants: [] },
-              { optionId: 'green', featureId: 'draconicsorcery-dragon-ancestor-green', grants: [] },
-              { optionId: 'red', featureId: 'draconicsorcery-dragon-ancestor-red', grants: [] },
-              { optionId: 'silver', featureId: 'draconicsorcery-dragon-ancestor-silver', grants: [] },
-              { optionId: 'white', featureId: 'draconicsorcery-dragon-ancestor-white', grants: [] },
-            ],
-          },
+          { type: 'armor-class', calculation: { mode: 'unarmored', formula: 'draconic' } },
+          // The 2024 subclass has no Dragon Ancestor choice or Draconic language; the damage type is chosen
+          // with Elemental Affinity at level 6.
           // Expanded spells (always prepared)
           { type: 'spell', spellId: 'alter-self', alwaysPrepared: true },
           { type: 'spell', spellId: 'chromatic-orb', alwaysPrepared: true },
@@ -1516,8 +1713,41 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 6,
         grants: [
-          // Elemental Affinity: add CHA mod to one damage roll of ancestor's element; spend 1 SP for 1hr resistance
+          // Elemental Affinity (SRD 5.2.1): choose Acid, Cold, Fire, Lightning or Poison. You have Resistance to it,
+          // and add your CHA modifier to one damage roll of a spell that deals that type. The key's index 1 keeps
+          // decisions saved for the removed level 3 Dragon Ancestor choice (index 0) from being read as this one.
           { type: 'feature', feature: { id: 'draconicsorcery-elemental-affinity' } },
+          {
+            type: 'feature-choice',
+            key: createChoiceKey('feature-choice', 'subclass', 'draconicsorcery', 1),
+            options: [
+              {
+                optionId: 'acid',
+                featureId: 'draconicsorcery-elemental-affinity-acid',
+                grants: [{ type: 'resistance', damageType: 'acid' }],
+              },
+              {
+                optionId: 'cold',
+                featureId: 'draconicsorcery-elemental-affinity-cold',
+                grants: [{ type: 'resistance', damageType: 'cold' }],
+              },
+              {
+                optionId: 'fire',
+                featureId: 'draconicsorcery-elemental-affinity-fire',
+                grants: [{ type: 'resistance', damageType: 'fire' }],
+              },
+              {
+                optionId: 'lightning',
+                featureId: 'draconicsorcery-elemental-affinity-lightning',
+                grants: [{ type: 'resistance', damageType: 'lightning' }],
+              },
+              {
+                optionId: 'poison',
+                featureId: 'draconicsorcery-elemental-affinity-poison',
+                grants: [{ type: 'resistance', damageType: 'poison' }],
+              },
+            ],
+          },
         ],
       },
       {
@@ -1537,14 +1767,15 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 14,
         grants: [
-          // Dragon Wings: sprout dragon wings as a Bonus Action, gaining a Fly speed equal to your Speed
+          // Dragon Wings: Bonus Action, 60 ft Fly Speed for 1 hour; 1/Long Rest or restore with 3 Sorcery Points
           { type: 'feature', feature: { id: 'draconicsorcery-dragon-wings' } },
         ],
       },
       {
         classLevel: 18,
         grants: [
-          // Dragon Companion: your draconic power manifests as a permanent Dragon form you can assume as a Bonus Action (no cost)
+          // Dragon Companion: cast Summon Dragon without a Material component, once per Long Rest without a slot;
+          // can drop Concentration (duration becomes 1 minute)
           { type: 'feature', feature: { id: 'draconicsorcery-dragon-companion' } },
         ],
       },
@@ -1746,14 +1977,14 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 6,
         grants: [
-          // Dark One's Own Luck: add d10 to an ability check or save; uses = PB; regained on a Short or Long Rest
-          // ('short-rest' regen covers both short and long).
+          // Dark One's Own Luck (SRD 5.2.1): add d10 to an ability check or save; uses = CHA modifier
+          // (minimum once); all uses regained on a Long Rest.
           { type: 'feature', feature: { id: 'fiendpatron-dark-ones-own-luck' } },
           {
             type: 'resource-pool',
             poolId: 'dark-ones-own-luck',
-            max: { mode: 'proficiency-bonus', classId: 'warlock' },
-            regen: 'short-rest',
+            max: { mode: 'ability-modifier', classId: 'warlock', ability: 'cha', minimum: 1 },
+            regen: 'long-rest',
           },
         ],
       },
@@ -1774,15 +2005,17 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 10,
         grants: [
-          // Fiendish Resilience: after short/long rest, choose one damage type to gain resistance to (runtime choice — no static resistance grant)
+          // Fiendish Resilience: after a Short or Long Rest, choose a damage type other than Force to resist.
+          // A runtime choice, not a static grant: stored in characters.rest_choices and shown by ResistancesPanel.
           { type: 'feature', feature: { id: 'fiendpatron-fiendish-resilience' } },
         ],
       },
       {
         classLevel: 14,
         grants: [
-          // Hurl Through Hell: on a hit, teleport the target through the Lower Planes; it returns next turn taking 10d10 Psychic damage; 1/long rest
-          { type: 'feature', feature: { id: 'fiendpatron-hurl-through-hell' } },
+          // Hurl Through Hell: once per turn on a hit, CHA save vs spell save DC or 8d10 Psychic (non-Fiends)
+          // and Incapacitated until the end of your next turn; 1/Long Rest, or restore by expending a Pact Magic slot.
+          { type: 'feature', feature: { id: 'fiendpatron-hurl-through-hell', saveDC: { dcAbility: 'cha' } } },
         ],
       },
     ] satisfies readonly SubclassFeature[],

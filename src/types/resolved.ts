@@ -45,7 +45,8 @@ export type ResolvedSpeed = Sourced<number> & { readonly condition?: SpeedCondit
 
 export interface ResolvedAbility {
   readonly base: number;
-  readonly bonuses: readonly { readonly value: number; readonly source: SourceTag }[];
+  /** `maxScore` is set only on raised-ceiling bonuses such as Primal Champion (see AbilityBonusGrant). */
+  readonly bonuses: readonly { readonly value: number; readonly source: SourceTag; readonly maxScore?: number }[];
   readonly total: number;
   readonly modifier: number;
 }
@@ -96,6 +97,8 @@ export interface ResolvedFeature {
   readonly feature: FeatureDef;
   readonly source: SourceTag;
   readonly saveDC?: number;
+  /** Aura of Protection size in feet (10, or 30 with Aura Expansion) for features with `inAuraOfProtection`. */
+  readonly auraRadiusFt?: number;
 }
 
 export interface ResolvedResourcePool {
@@ -127,14 +130,14 @@ export type SpellLevel = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 /**
  * Resolved spellcasting state. Invariant: warlocks have `pactMagic !== null` and `slots` is empty;
- * all other casters have `pactMagic === null` and use `slots`. `preparedCount` is `0` for known-spell
- * casters (bard, sorcerer, warlock) and non-class spellcasting sources.
+ * all other casters have `pactMagic === null` and use `slots`. `preparedCount` is the 2024 class
+ * table's Prepared Spells value for all eight casters, and `0` for non-class spellcasting sources.
  *
  * `cantripsKnown`: sum of all cantrip spell-choice grant counts (i.e. the number of cantrip slots
  * the character has). `0` for non-casters and prepared casters that don't model cantrip counts.
  *
- * `spellsKnown`: per-spell-level target count for known-spell casters (bard, sorcerer, warlock,
- * ranger). Empty for prepared casters — use `preparedCount` instead.
+ * `spellsKnown`: per-spell-level target count from spell-choice grants (the builder's picks).
+ * Empty when a class has no spell-choice grants — use `preparedCount` for the 2024 prepared total.
  *
  * `knownSpells`: each entry carries `spellLevel` so consumers can group by level.
  */
