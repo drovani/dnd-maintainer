@@ -45,7 +45,8 @@ export type ResolvedSpeed = Sourced<number> & { readonly condition?: SpeedCondit
 
 export interface ResolvedAbility {
   readonly base: number;
-  readonly bonuses: readonly { readonly value: number; readonly source: SourceTag }[];
+  /** `maxScore` is set only on raised-ceiling bonuses such as Primal Champion (see AbilityBonusGrant). */
+  readonly bonuses: readonly { readonly value: number; readonly source: SourceTag; readonly maxScore?: number }[];
   readonly total: number;
   readonly modifier: number;
 }

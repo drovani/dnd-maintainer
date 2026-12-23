@@ -132,10 +132,10 @@ describe('Fighter class levels 2–10 grant structures', () => {
     expect(level11?.grants).toHaveLength(0);
   });
 
-  it('level 16 grants a weapon mastery choice (index 3)', () => {
+  it('level 16 grants an ASI (index 5) and a weapon mastery choice (index 3)', () => {
     const level16 = source?.levels[15];
-    expect(level16?.grants).toHaveLength(1);
-    const grant = level16?.grants[0];
+    expect(level16?.grants.find((g) => g.type === 'asi')?.key).toBe(createChoiceKey('asi', 'class', 'fighter', 5));
+    const grant = level16?.grants.find((g) => g.type === 'weapon-mastery-choice');
     expect(grant?.type).toBe('weapon-mastery-choice');
     if (grant?.type === 'weapon-mastery-choice') {
       expect(grant.count).toBe(1);
@@ -274,10 +274,22 @@ describe('Rogue class grant structures', () => {
     }
   });
 
-  it('levels 11–20 are EMPTY_LEVEL', () => {
-    for (let i = 10; i < 20; i++) {
-      expect(source?.levels[i].grants).toHaveLength(0);
+  it('levels 12 and 16 grant ASIs (index 3, 4) with companion feat-choices', () => {
+    for (const [level, index] of [
+      [12, 3],
+      [16, 4],
+    ] as const) {
+      const grants = source?.levels[level - 1].grants ?? [];
+      expect(grants.find((g) => g.type === 'asi')?.key).toBe(createChoiceKey('asi', 'class', 'rogue', index));
+      expect(grants.find((g) => g.type === 'feat-choice')?.key).toBe(
+        createChoiceKey('feat-choice', 'class', 'rogue', index)
+      );
     }
+  });
+
+  it('level 20 grants Stroke of Luck (once per short rest)', () => {
+    const grant = source?.levels[19].grants.find((g) => g.type === 'feature');
+    expect(grant).toMatchObject({ feature: { id: 'rogue-stroke-of-luck', usesPerRest: 'short', usesCount: 1 } });
   });
 
   it('level 1 has 4 bundle-choice grants', () => {
@@ -802,11 +814,11 @@ describe('Monk class grant structures', () => {
     expect(featureIds).toContain('monk-slow-fall');
   });
 
-  it('level 20 has epic-boon feature', () => {
-    const featureIds = source?.levels[19].grants
-      .filter((g) => g.type === 'feature')
-      .map((g) => (g.type === 'feature' ? g.feature.id : ''));
-    expect(featureIds).toContain('monk-epic-boon');
+  it('level 20 has Body and Mind: +4 DEX and WIS to a maximum of 25', () => {
+    const grants = source?.levels[19].grants ?? [];
+    expect(grants).toContainEqual({ type: 'feature', feature: { id: 'monk-body-and-mind' } });
+    expect(grants).toContainEqual({ type: 'ability-bonus', ability: 'dex', bonus: 4, maxScore: 25 });
+    expect(grants).toContainEqual({ type: 'ability-bonus', ability: 'wis', bonus: 4, maxScore: 25 });
   });
 });
 
@@ -875,11 +887,8 @@ describe('Paladin class grant structures', () => {
     expect(featureIds).toContain('paladin-aura-of-protection');
   });
 
-  it('level 20 has epic-boon feature', () => {
-    const featureIds = source?.levels[19].grants
-      .filter((g) => g.type === 'feature')
-      .map((g) => (g.type === 'feature' ? g.feature.id : ''));
-    expect(featureIds).toContain('paladin-epic-boon');
+  it('level 20 has no base-class grants (it is an Oath subclass feature level)', () => {
+    expect(source?.levels[19].grants).toHaveLength(0);
   });
 });
 
@@ -1019,11 +1028,11 @@ describe('Sorcerer class grant structures', () => {
     }
   });
 
-  it('level 20 has sorcerous-restoration feature', () => {
-    const featureIds = source?.levels[19].grants
-      .filter((g) => g.type === 'feature')
-      .map((g) => (g.type === 'feature' ? g.feature.id : ''));
-    expect(featureIds).toContain('sorcerer-sorcerous-restoration');
+  it('level 5 has Sorcerous Restoration and level 20 has Arcane Apotheosis', () => {
+    const featureIdsAt = (level: number) =>
+      source?.levels[level - 1].grants.flatMap((g) => (g.type === 'feature' ? [g.feature.id] : []));
+    expect(featureIdsAt(5)).toContain('sorcerer-sorcerous-restoration');
+    expect(featureIdsAt(20)).toContain('sorcerer-arcane-apotheosis');
   });
 
   it('level 2 has resource-pool grant for sorcery-points with class-level max and long-rest regen', () => {
@@ -1198,5 +1207,45 @@ describe('FeatureChoiceGrant i18n coverage', () => {
       if (!entry?.description || entry.description.length === 0) missing.push(`${featureId}.description`);
     }
     expect(missing).toEqual([]);
+  });
+});
+
+// SRD 5.2.1 class tables: every class gains an Epic Boon at 19 and ASIs at 4/8/12/16;
+// the Fighter adds 6 and 14, the Rogue adds 10.
+describe('2024 ASI and Epic Boon levels (all classes)', () => {
+  const extraAsi: Partial<Record<ClassId, readonly number[]>> = { fighter: [6, 14], rogue: [10] };
+
+  it.each(CLASS_SOURCES.map((c) => [c.id, c] as const))('%s has ASIs exactly at its SRD levels', (id, source) => {
+    const asiLevels = source.levels.flatMap((lv, i) => (lv.grants.some((g) => g.type === 'asi') ? [i + 1] : []));
+    expect(asiLevels).toEqual([4, 8, 12, 16, ...(extraAsi[id] ?? [])].sort((a, b) => a - b));
+  });
+
+  it.each(CLASS_SOURCES.map((c) => [c.id, c] as const))(
+    '%s gains an Epic Boon feat-choice (and no ASI) at level 19',
+    (id, source) => {
+      const grants = source.levels[18].grants;
+      expect(grants).toHaveLength(1);
+      expect(grants[0]).toMatchObject({ type: 'feat-choice', category: 'epicBoon', from: null });
+      if (grants[0].type === 'feat-choice') {
+        // Index 19 never pairs with an ASI companion (the either-or pairing is by index).
+        expect(grants[0].key).toBe(createChoiceKey('feat-choice', 'class', id, 19));
+      }
+    }
+  );
+
+  it('no class grants a flat "*-epic-boon" feature any more', () => {
+    for (const source of CLASS_SOURCES) {
+      for (const lv of source.levels) {
+        for (const g of lv.grants) {
+          if (g.type === 'feature') expect(g.feature.id).not.toMatch(/-epic-boon$/);
+        }
+      }
+    }
+  });
+
+  it('Barbarian Primal Champion raises STR and CON by 4 to a maximum of 25', () => {
+    const grants = getClassSource('barbarian')?.levels[19].grants ?? [];
+    expect(grants).toContainEqual({ type: 'ability-bonus', ability: 'str', bonus: 4, maxScore: 25 });
+    expect(grants).toContainEqual({ type: 'ability-bonus', ability: 'con', bonus: 4, maxScore: 25 });
   });
 });
