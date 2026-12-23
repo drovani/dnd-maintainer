@@ -119,9 +119,11 @@ export function ChoicePicker({
     const pool: readonly SkillId[] = rawPool.filter(isSkillId);
     const current = currentDecision?.type === 'skill-choice' ? currentDecision.skills : [];
     const atMax = current.length >= choice.count;
-    // Dim skills already proficient, unless that would leave too few to fill the pick
-    const freshCount = pool.filter((id) => !proficientSkills?.has(id)).length;
-    const blockProficient = proficientSkills !== undefined && freshCount >= choice.count;
+    // A proficiency you already have can't be gained twice, so those skills are greyed out,
+    // unless that would leave too few to finish the choice; then every skill stays open.
+    const stillNeeded = choice.count - current.length;
+    const openSkills = pool.filter((id) => !current.includes(id) && !(proficientSkills?.has(id) ?? false)).length;
+    const blockProficient = openSkills >= stillNeeded;
 
     return (
       <div className="space-y-2">
@@ -136,8 +138,8 @@ export function ChoicePicker({
         <div className="space-y-1">
           {pool.map((skillId) => {
             const isSelected = current.includes(skillId);
-            const alreadyProficient = blockProficient && (proficientSkills?.has(skillId) ?? false);
-            const isDisabled = (atMax || alreadyProficient) && !isSelected;
+            const alreadyProficient = blockProficient && !isSelected && (proficientSkills?.has(skillId) ?? false);
+            const isDisabled = (atMax && !isSelected) || alreadyProficient;
             return (
               <div
                 key={skillId}
@@ -1050,7 +1052,9 @@ function getSlotLabelKey(
   | 'characterBuilder.equipment.slotLabels.armorLight'
   | 'characterBuilder.equipment.slotLabels.armorMedium'
   | 'characterBuilder.equipment.slotLabels.armorHeavy'
-  | 'characterBuilder.equipment.slotLabels.armorShield' {
+  | 'characterBuilder.equipment.slotLabels.armorShield'
+  | 'characterBuilder.equipment.slotLabels.instrument' {
+  if (filter.kind === 'instrument') return 'characterBuilder.equipment.slotLabels.instrument';
   if (filter.kind === 'weapon') {
     if (filter.category === 'martial' && filter.range === 'melee')
       return 'characterBuilder.equipment.slotLabels.weaponMartialMelee';

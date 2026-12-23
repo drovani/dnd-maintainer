@@ -75,3 +75,30 @@ describe('getGrantsForLevel', () => {
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('unknown-class'));
   });
 });
+
+// #308: leveling a Bard to 10 (second Expertise) offered a subclass change. A subclass pick
+// must only ever come from the level that grants it (class level 3 for every class).
+describe('subclass choice appears only at class level 3', () => {
+  const CLASS_IDS: readonly ClassId[] = [
+    'barbarian',
+    'bard',
+    'cleric',
+    'druid',
+    'fighter',
+    'monk',
+    'paladin',
+    'ranger',
+    'rogue',
+    'sorcerer',
+    'warlock',
+    'wizard',
+  ];
+  it.each(CLASS_IDS)('%s', (classId) => {
+    const levels: number[] = [];
+    for (let level = 1; level <= 20; level++) {
+      const { classGrants, subclassGrants } = getGrantsForLevel(classId, level, null);
+      if ([...classGrants, ...subclassGrants].some((g) => g.type === 'subclass')) levels.push(level);
+    }
+    expect(levels).toEqual([3]);
+  });
+});

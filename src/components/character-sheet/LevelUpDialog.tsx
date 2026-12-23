@@ -4,6 +4,7 @@ import { ExpertiseChoicePicker } from '@/components/character-sheet/ExpertiseCho
 import { FightingStylePicker } from '@/components/character-sheet/FightingStylePicker';
 import { SubclassPicker } from '@/components/character-sheet/SubclassPicker';
 import { ChoicePicker } from '@/components/character-builder/ChoicePicker';
+import { getProficientSkills } from '@/lib/proficient-skills';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { RollingNumber } from '@/components/ui/rolling-number';
@@ -453,13 +454,7 @@ export function LevelUpDialog({
   }, [standaloneChoices, mergedDecisions]);
 
   // Skills the character is already proficient in, so new skill picks aren't wasted on them
-  const proficientSkills = useMemo(() => {
-    const out = new Set<SkillId>();
-    for (const [skillId, skill] of Object.entries(resolvedSkills ?? {})) {
-      if (skill.proficient) out.add(skillId as SkillId);
-    }
-    return out;
-  }, [resolvedSkills]);
+  const proficientSkills = useMemo(() => getProficientSkills(resolvedSkills), [resolvedSkills]);
 
   // Also counts skills picked by other choices in this dialog, so two picks can't take the same skill
   const proficientSkillsFor = (choiceKey: ChoiceKey): ReadonlySet<SkillId> => {

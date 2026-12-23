@@ -209,3 +209,51 @@ describe('resolveBundleRef', () => {
     expect(result.contents[0].quantity).toBe(2);
   });
 });
+
+describe('Bard starting equipment (SRD 5.2.1 Option A)', () => {
+  it('bard-loadout holds Leather Armor, 2 Daggers and an Entertainer’s Pack, plus one instrument slot', () => {
+    const bundle = requireBundleDef('bard-loadout');
+    expect(bundle.contents).toEqual([
+      { itemId: 'leather', quantity: 1 },
+      { itemId: 'dagger', quantity: 2 },
+      { itemId: 'entertainers-pack', quantity: 1 },
+    ]);
+    expect(bundle.slots).toEqual([{ slotKey: 'instrument', quantity: 1, filter: { kind: 'instrument' } }]);
+  });
+
+  it('the instrument slot offers the ten SRD musical instruments', () => {
+    expect(getItemsForSlot({ kind: 'instrument' }).map((i) => i.id)).toEqual([
+      'bagpipes',
+      'drum',
+      'dulcimer',
+      'flute',
+      'horn',
+      'lute',
+      'lyre',
+      'panflute',
+      'shawm',
+      'viol',
+    ]);
+  });
+
+  it('the Entertainer’s Pack resolves to its SRD contents and every item exists', () => {
+    const { contents, kind } = resolveBundleRef('entertainers-pack');
+    expect(kind).toBe('pack');
+    expect(contents.map((c) => c.itemId)).toEqual([
+      'backpack',
+      'bedroll',
+      'bell',
+      'bullseye-lantern',
+      'costume',
+      'mirror',
+      'oil-flasks-2',
+      'rations-1',
+      'tinderbox',
+      'waterskin',
+    ]);
+    for (const c of contents) expect(getItemDef(c.itemId)).toBeDefined();
+    // 3 costumes, 8 flasks of oil (4 × 2), 9 days of rations
+    const qty = Object.fromEntries(contents.map((c) => [c.itemId, c.quantity]));
+    expect([qty.costume, qty['oil-flasks-2'] * 2, qty['rations-1']]).toEqual([3, 8, 9]);
+  });
+});

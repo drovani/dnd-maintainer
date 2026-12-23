@@ -100,7 +100,7 @@ export function resolveAc(
   bundles: readonly GrantBundle[],
   dexModifier: number,
   equippedArmor?: { readonly totalBase: number | null; readonly shieldBonus: number } | null,
-  bardicDieSize?: 6 | 8 | 10 | 12 | null,
+  chaModifier: number = 0,
   conModifier: number = 0,
   wisModifier: number = 0
 ): ResolvedArmorClass {
@@ -126,10 +126,20 @@ export function resolveAc(
         calculations.push({ mode: 'natural', baseValue: calc.baseAc, source });
         break;
       case 'unarmored': {
+        // Dazzling Footwork only works while wearing no armor and wielding no Shield.
+        // (Barbarian/Monk armor restrictions are not enforced here yet.)
+        if (
+          calc.formula === 'dance' &&
+          equippedArmor != null &&
+          (equippedArmor.totalBase != null || equippedArmor.shieldBonus > 0)
+        ) {
+          break;
+        }
         let baseValue = 10 + dexModifier;
         switch (calc.formula) {
           case 'dance':
-            if (bardicDieSize != null) baseValue += bardicDieSize;
+            // College of Dance (2024) Dazzling Footwork Unarmored Defense: 10 + DEX + CHA
+            baseValue += chaModifier;
             break;
           case 'barbarian':
             // Barbarian Unarmored Defense: 10 + DEX + CON

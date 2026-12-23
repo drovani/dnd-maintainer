@@ -11,6 +11,7 @@ import { FightingStylePicker } from '@/components/character-sheet/FightingStyleP
 import { DamageTypePicker } from '@/components/character-sheet/DamageTypePicker';
 import { SubclassPicker } from '@/components/character-sheet/SubclassPicker';
 import { ChoicePicker } from '@/components/character-builder/ChoicePicker';
+import { getProficientSkills } from '@/lib/proficient-skills';
 import { useCharacterContext } from '@/hooks/useCharacterContext';
 import { collectBundles } from '@/lib/sources';
 import { featPrerequisiteContext, getUnmetFeatPrerequisites } from '@/lib/sources/feat-prerequisites';
@@ -125,6 +126,7 @@ function PendingChoiceRow({
       onDecide={onDecide}
       onClear={onClear}
       allDecisions={decisions}
+      proficientSkills={getProficientSkills(resolved?.skills)}
       takenOptionIds={
         choice.type === 'feature-choice'
           ? takenFeatureOptionIds(choice.options, featureIdsOutsideChoice(bundles, choice.choiceKey))
