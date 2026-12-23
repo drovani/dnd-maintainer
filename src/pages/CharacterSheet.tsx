@@ -8,11 +8,13 @@ import { CharacterSheetHeader } from '@/components/character-sheet/CharacterShee
 import { CombatPanel } from '@/components/character-sheet/CombatPanel';
 import { ConditionsPanel } from '@/components/character-sheet/ConditionsPanel';
 import { EquipmentPanel } from '@/components/character-sheet/EquipmentPanel';
+import { WeaponMasteryPanel } from '@/components/character-sheet/WeaponMasteryPanel';
 import { FeaturesPanel } from '@/components/character-sheet/FeaturesPanel';
 import { HitDicePanel } from '@/components/character-sheet/HitDicePanel';
 import { PendingChoicesPanel } from '@/components/character-sheet/PendingChoicesPanel';
 import { PersonalityPanel } from '@/components/character-sheet/PersonalityPanel';
 import { ProficienciesPanel } from '@/components/character-sheet/ProficienciesPanel';
+import { ResistancesPanel } from '@/components/character-sheet/ResistancesPanel';
 import { ResourcePoolsPanel } from '@/components/character-sheet/ResourcePoolsPanel';
 import { SavingThrowsPanel } from '@/components/character-sheet/SavingThrowsPanel';
 import { SkillsPanel } from '@/components/character-sheet/SkillsPanel';
@@ -29,6 +31,7 @@ import { useCharacter, useCharacterMutations } from '@/hooks/useCharacters';
 import { useCharacterBuildLevels, useCharacterItems } from '@/hooks/useCharacterBuild';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { CharacterProvider, useCharacterContext } from '@/hooks/useCharacterContext';
+import { formatCharacterJson, stripJsonSuffix } from '@/lib/character-json';
 import type { PersistedItem } from '@/lib/resolver/index';
 import type { SourceTag } from '@/types/sources';
 import { getProficiencyBonus } from '@/lib/dnd-helpers';
@@ -137,7 +140,12 @@ function CharacterSheetInner({
 
   const handleLongRest = () => {
     if (!resolved) return;
-    handleUpdate(buildRestUpdate('long', character, resolved));
+    // 2024 rules: a Long Rest also removes one Exhaustion level.
+    const exhaustion = character.exhaustion_level ?? 0;
+    handleUpdate({
+      ...buildRestUpdate('long', character, resolved),
+      ...(exhaustion > 0 ? { exhaustion_level: (exhaustion - 1) as typeof exhaustion } : {}),
+    });
   };
 
   const handleArchive = () => {
@@ -191,11 +199,15 @@ function CharacterSheetInner({
     setExportingPdf(true);
     try {
       const featSources = collectFeatSources(bundles, build?.choices ?? {});
-      const { missingFields } = await exportCharacterPdf(resolved, character, tg, featSources);
+      const { missingFields, overflowingFields } = await exportCharacterPdf(resolved, character, tg, featSources);
+      const overflowed = overflowingFields.includes('classFeatures');
+      if (overflowed) {
+        toast.warning(tc('characterSheet.export.classFeaturesOverflow'));
+      }
       if (missingFields.length > 0) {
         toast.warning(tc('characterSheet.export.successWithMissing', { count: missingFields.length }));
         logger.warn('PDF template missing mapped fields:', missingFields);
-      } else {
+      } else if (!overflowed) {
         toast.success(tc('characterSheet.export.success'));
       }
     } catch (err: unknown) {
@@ -310,6 +322,7 @@ function CharacterSheetInner({
             />
 
             <ConditionsPanel character={character} onUpdate={handleUpdate} />
+            {resolved && <ResistancesPanel resolved={resolved} character={character} onUpdate={handleUpdate} />}
 
             {resolved && (
               <>
@@ -335,6 +348,12 @@ function CharacterSheetInner({
           {/* Right Column: Equipment, Spells & Personality */}
           <div className="sheet-area-right">
             {itemsData.length > 0 && <EquipmentPanel itemsData={itemsData} />}
+            {/* Fall back to the saved column when the build can't resolve, as the PDF export does. */}
+            <WeaponMasteryPanel
+              masteries={
+                resolved?.weaponMasteries.length ? resolved.weaponMasteries : (character.weapon_masteries ?? [])
+              }
+            />
             {hasSpells && <SpellcastingPanel spellcasting={resolved.spellcasting!} />}
             <PersonalityPanel character={character} onEdit={() => setEditSection('personality')} />
           </div>
@@ -407,9 +426,34 @@ function CharacterSheetInner({
   );
 }
 
+/** Raw JSON of the character for debugging. No translated UI: the page is only the JSON text. */
+function CharacterJsonView({ items }: { readonly items: readonly unknown[] }) {
+  const { character, rows, resolved, buildError } = useCharacterContext();
+  // CharacterProvider keeps the data it mounted with, so freeze the items and the time at mount
+  // too; a background refetch must not mix newer items into an older snapshot.
+  const [snapshot] = useState(() => ({ items, exportedAt: new Date() }));
+  const text = useMemo(
+    () =>
+      formatCharacterJson({
+        character,
+        buildLevels: rows,
+        items: snapshot.items,
+        resolved,
+        buildError,
+        exportedAt: snapshot.exportedAt,
+        appVersion: __APP_VERSION__,
+      }),
+    [character, rows, snapshot, resolved, buildError]
+  );
+  return <pre className="p-4 text-xs whitespace-pre-wrap break-all font-mono">{text}</pre>;
+}
+
 export default function CharacterSheet() {
   const { t: tc } = useTranslation('common');
-  const { characterSlug } = useParams<{ campaignSlug: string; characterSlug: string }>();
+  const { characterSlug: rawSlug } = useParams<{ campaignSlug: string; characterSlug: string }>();
+  // Hidden debug view (#321): `<character url>.json` shows the stored and resolved data as JSON.
+  const jsonSlug = stripJsonSuffix(rawSlug);
+  const characterSlug = jsonSlug ?? rawSlug;
 
   const { data: character, isLoading: characterLoading, error } = useCharacter(characterSlug);
   const { data: buildRows = [], isLoading: rowsLoading, error: rowsError } = useCharacterBuildLevels(character?.id);
@@ -468,7 +512,11 @@ export default function CharacterSheet() {
       initialPersistedItems={isFinalized ? persistedItems : undefined}
       useDBInventory={isFinalized}
     >
-      <CharacterSheetInner character={character} itemsData={itemsData} characterId={character.id} />
+      {jsonSlug ? (
+        <CharacterJsonView items={itemsData} />
+      ) : (
+        <CharacterSheetInner character={character} itemsData={itemsData} characterId={character.id} />
+      )}
     </CharacterProvider>
   );
 }

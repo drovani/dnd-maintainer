@@ -264,6 +264,31 @@ describe('ExpertiseChoicePicker', () => {
     expect(container.querySelector(`[id="expertise-${L1_KEY}-skill-arcana"]`)).not.toBeInTheDocument();
   });
 
+  it('restricted from list: only skills that are both listed and proficient appear (Wizard Scholar)', () => {
+    const resolvedSkills = skillsWithProficient(['arcana', 'history', 'stealth']);
+    const { container } = render(
+      <ExpertiseChoicePicker
+        choice={makeChoice(L1_KEY, {
+          count: 1,
+          from: ['arcana', 'history', 'investigation', 'medicine', 'nature', 'religion'],
+          fromTools: [],
+        })}
+        currentDecision={undefined}
+        allDecisions={{}}
+        allExpertiseChoiceKeys={[L1_KEY]}
+        resolvedSkills={resolvedSkills}
+        onDecide={mockOnDecide}
+        onClear={mockOnClear}
+      />
+    );
+    expect(container.querySelector(`[id="expertise-${L1_KEY}-skill-arcana"]`)).toBeInTheDocument();
+    expect(container.querySelector(`[id="expertise-${L1_KEY}-skill-history"]`)).toBeInTheDocument();
+    // listed but not proficient
+    expect(container.querySelector(`[id="expertise-${L1_KEY}-skill-medicine"]`)).not.toBeInTheDocument();
+    // proficient but not listed
+    expect(container.querySelector(`[id="expertise-${L1_KEY}-skill-stealth"]`)).not.toBeInTheDocument();
+  });
+
   it('cross-choice dedupe: L1 picker is unaffected by L6 decisions', () => {
     const resolvedSkills = skillsWithProficient(['stealth', 'sleightofhand', 'perception']);
     const l6Decision: ChoiceDecision = { type: 'expertise-choice', skills: ['perception'], tools: [] };

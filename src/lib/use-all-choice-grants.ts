@@ -226,8 +226,12 @@ export function collectChoiceGrantsFromGrants(
             from: grant.from,
           });
         } else {
+          // Compile-time exhaustiveness: a new proficiency-choice category must be handled here.
+          // At runtime (bad data only) just skip it here: resolveProficiencies throws for the same
+          // grant, so the character shows a build error rather than silently dropping the choice.
+          const _exhaustive: never = grant;
           logger.warn(
-            `collectChoiceGrantsFromGrants: unhandled proficiency-choice category "${grant.category}" — no PendingChoice emitted`
+            `collectChoiceGrantsFromGrants: unhandled proficiency-choice grant ${JSON.stringify(_exhaustive)} — no PendingChoice emitted`
           );
         }
         break;

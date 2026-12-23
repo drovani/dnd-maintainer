@@ -302,10 +302,6 @@ export function resolveProficiencies(
       case 'saving-throw':
         // Handled in resolveSavingThrows()
         break;
-      case 'armor':
-      case 'weapon':
-        // TODO: implement armor/weapon choice handling
-        break;
       default: {
         throw new Error(
           `Unhandled proficiency choice category: ${(grant satisfies never as { category: string }).category}`

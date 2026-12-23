@@ -31,6 +31,23 @@ describe('resolveCharacter', () => {
     expect(result.resistances[0].sources[0]).toEqual({ origin: 'species', id: 'tiefling' });
   });
 
+  it('merges two grants of the same resistance into one entry with both sources', () => {
+    const land = { origin: 'subclass', id: 'circleland', classId: 'druid', level: 3 } as const;
+    const bundles: readonly GrantBundle[] = [
+      { source: { origin: 'species', id: 'tiefling' }, grants: [{ type: 'resistance', damageType: 'fire' }] },
+      {
+        source: land,
+        grants: [
+          { type: 'resistance', damageType: 'fire' },
+          { type: 'resistance', damageType: 'cold' },
+        ],
+      },
+    ];
+    const result = resolveCharacter({ ...baseInput, bundles });
+    expect(result.resistances.map((r) => r.value)).toEqual(['fire', 'cold']);
+    expect(result.resistances[0].sources).toEqual([{ origin: 'species', id: 'tiefling' }, land]);
+  });
+
   it('returns a valid ResolvedCharacter for empty input', () => {
     const result = resolveCharacter(baseInput);
 
@@ -1784,7 +1801,7 @@ describe('Weapon mastery resolver', () => {
     // Primal Knowledge feature present; Rage pool scales to 3 at L3.
     expect(result.features.map((f) => f.feature.id)).toContain('barbarian-primal-knowledge');
     const ragePool = result.resourcePools.find((p) => p.poolId === 'rage');
-    expect(ragePool).toMatchObject({ max: 3, regen: 'long-rest' });
+    expect(ragePool).toMatchObject({ max: 3, regen: { mode: 'compound', shortRestAmount: 1 } });
   });
 
   it('L19 Barbarian gains an Epic Boon feature and only four ASIs (no spurious 5th)', () => {
@@ -1811,7 +1828,16 @@ describe('Weapon mastery resolver', () => {
       choices: barbarianL19Build.choices,
       levels: barbarianL19Build.levels,
     });
-    expect(result.features.map((f) => f.feature.id)).toContain('barbarian-epic-boon');
+    // L19 is now an Epic Boon feat-choice rather than a flat feature (#302).
+    expect(result.pendingChoices).toContainEqual(
+      expect.objectContaining({
+        type: 'feat-choice',
+        choiceKey: 'feat-choice:class:barbarian:19',
+        category: 'epicBoon',
+      })
+    );
+    // Every barbarian level adds a d12 Hit Die (#304).
+    expect(result.hitDie).toEqual([{ die: 12, count: 19 }]);
     const asiKeys = result.pendingChoices.filter((c) => c.type === 'asi').map((c) => c.choiceKey);
     // Four class ASIs (L4/8/12/16) — the old L19 ASI is now the Epic Boon.
     expect(asiKeys).toContain('asi:class:barbarian:3');
@@ -2207,22 +2233,21 @@ describe('bardicInspiration resolver integration', () => {
     expect(result.bardicInspiration?.dieSize).toBe(8);
   });
 
-  it('College of Dance L3 unarmored: armorClass includes dieSize bonus', () => {
-    // DEX 14 → mod +2, dieSize 6 (bard L3) → dance AC = 10 + 2 + 6 = 18
+  it('College of Dance L3 unarmored: armorClass is 10 + DEX + CHA (2024 Dazzling Footwork)', () => {
+    // DEX 14 (+2), CHA 16 (+3) → dance AC = 15
     const bundles = [...bardClassBundles(3), danceSubclassBundle];
     const result = resolveCharacter({
       ...baseInput,
-      baseAbilities: { str: 10, dex: 14, con: 10, int: 10, wis: 10, cha: 10 },
+      baseAbilities: { str: 10, dex: 14, con: 10, int: 10, wis: 10, cha: 16 },
       level: 3,
       bundles,
       hpRolls: [null, null, null],
     });
     expect(result.bardicInspiration?.dieSize).toBe(6);
-    expect(result.armorClass.effective).toBe(18);
+    expect(result.armorClass.effective).toBe(15);
   });
 
-  it('College of Dance L3 with body armor: armorClass does NOT include dieSize bonus when armor wins', () => {
-    // DEX +2, dieSize 6 → dance = 18; plate armor (20) > dance (18) → armored wins
+  it('College of Dance L3: the best of the armored and dance calculations applies', () => {
     const armorBundle: GrantBundle = {
       source: { origin: 'class', id: 'fighter' as ClassId, level: 1 },
       grants: [{ type: 'armor-class', calculation: { mode: 'armored' } }],
@@ -2230,17 +2255,14 @@ describe('bardicInspiration resolver integration', () => {
     const bundles = [...bardClassBundles(3), danceSubclassBundle, armorBundle];
     const result = resolveCharacter({
       ...baseInput,
-      baseAbilities: { str: 10, dex: 14, con: 10, int: 10, wis: 10, cha: 10 },
+      baseAbilities: { str: 10, dex: 14, con: 10, int: 10, wis: 10, cha: 16 },
       level: 3,
       bundles,
       hpRolls: [null, null, null],
       equippedItemIds: [],
     });
-    // Without actual plate equipped, armored falls back to 10 + dex = 12, dance wins (18)
-    // To test armor winning we pass equippedArmorAc via the resolver's equipment path;
-    // instead assert effective matches max(armored, dance) using 10+dex for unequipped armored
     expect(result.armorClass.calculations.length).toBeGreaterThanOrEqual(2);
-    expect(result.armorClass.effective).toBe(18); // dance (18) > unequipped armored (12)
+    expect(result.armorClass.effective).toBe(15); // dance (15) > unequipped armored (12)
   });
 });
 
@@ -2476,7 +2498,6 @@ describe('Monk L6 + Warrior of Mercy integration', () => {
   const subclassKey = createChoiceKey('subclass', 'class', 'monk', 0);
   const asiKey = createChoiceKey('asi', 'class', 'monk', 0);
 
-  // WIS 16 → mod +3; PB at L6 = 3; physicians-touch DC = 8 + 3 + 3 = 14
   const monkL6Build: CharacterBuild = {
     speciesId: 'human',
     backgroundId: null,
@@ -2517,12 +2538,11 @@ describe('Monk L6 + Warrior of Mercy integration', () => {
     expect(focusPool[0].regen).toBe('short-rest');
   });
 
-  it('features contains warriorofmercy-physicians-touch with saveDC = 8 + PB(3) + wisMod(3) = 14', () => {
+  it('features contains warriorofmercy-physicians-touch with no save DC (2024: Poisoned, no save)', () => {
     const result = resolveCharacter(input);
     const physicians = result.features.find((f) => f.feature.id === 'warriorofmercy-physicians-touch');
     expect(physicians).toBeDefined();
-    // WIS 16 → mod +3; PB at L6 = 3; DC = 8 + 3 + 3 = 14
-    expect(physicians!.saveDC).toBe(14);
+    expect(physicians!.saveDC).toBeUndefined();
   });
 });
 describe('Psi Warrior Fighter L7 integration', () => {
@@ -3566,5 +3586,125 @@ describe('duplicate picks across choice grants', () => {
       },
     });
     expect(fixed.pendingChoices.filter((c) => c.type === 'expertise-choice')).toHaveLength(0);
+  });
+});
+
+describe('Hit Dice pool scales with class level (#304)', () => {
+  const resolveLevels = (levels: CharacterBuild['levels']) => {
+    const build: CharacterBuild = {
+      speciesId: 'human',
+      backgroundId: 'soldier',
+      baseAbilities: { str: 15, dex: 13, con: 14, int: 8, wis: 10, cha: 12 },
+      abilityMethod: 'standard-array',
+      choices: { 'fighting-style-choice:class:fighter:0': { type: 'fighting-style-choice', styles: ['defense'] } },
+      levels,
+      feats: [],
+      activeItems: [],
+    };
+    const { bundles } = collectBundles(build);
+    return resolveCharacter({
+      baseAbilities: build.baseAbilities,
+      level: levels.length,
+      bundles,
+      choices: build.choices,
+      levels,
+    });
+  };
+
+  it.each([1, 2, 5, 20])('a level-%i Fighter has that many d10 Hit Dice', (n) => {
+    const levels = Array.from({ length: n }, (_, i) => ({
+      classId: 'fighter' as const,
+      classLevel: i + 1,
+      hpRoll: null,
+    }));
+    expect(resolveLevels(levels).hitDie).toEqual([{ die: 10, count: n }]);
+  });
+
+  it('a multiclass character gets one Hit Die per level of each class', () => {
+    const result = resolveLevels([
+      { classId: 'fighter', classLevel: 1, hpRoll: null },
+      { classId: 'fighter', classLevel: 2, hpRoll: null },
+      { classId: 'wizard', classLevel: 1, hpRoll: null },
+      { classId: 'fighter', classLevel: 3, hpRoll: null },
+      { classId: 'wizard', classLevel: 2, hpRoll: null },
+    ]);
+    expect(result.hitDie).toEqual(
+      expect.arrayContaining([
+        { die: 10, count: 3 },
+        { die: 6, count: 2 },
+      ])
+    );
+    expect(result.hitDie).toHaveLength(2);
+  });
+});
+
+describe('ASI / feat either-or pairing needs both grants (#302)', () => {
+  it('a stale ASI decision with no live ASI grant does not hide the Epic Boon feat-choice', () => {
+    const levels = Array.from({ length: 19 }, (_, i) => ({
+      classId: 'barbarian' as const,
+      classLevel: i + 1,
+      hpRoll: null,
+    }));
+    const build: CharacterBuild = {
+      speciesId: 'human',
+      backgroundId: 'soldier',
+      baseAbilities: { str: 15, dex: 13, con: 14, int: 8, wis: 10, cha: 12 },
+      abilityMethod: 'standard-array',
+      // Saved under a key whose ASI grant no longer exists.
+      choices: { 'asi:class:barbarian:19': { type: 'asi', allocation: { str: 2 } } },
+      levels,
+      feats: [],
+      activeItems: [],
+    };
+    const { bundles } = collectBundles(build);
+    const result = resolveCharacter({
+      baseAbilities: build.baseAbilities,
+      level: 19,
+      bundles,
+      choices: build.choices,
+      levels,
+    });
+    expect(result.pendingChoices.map((c) => c.choiceKey)).toContain('feat-choice:class:barbarian:19');
+  });
+});
+
+describe('Fiend Warlock Dark One’s Own Luck pool (SRD 5.2.1)', () => {
+  const subclassKey = createChoiceKey('subclass', 'class', 'warlock', 0);
+
+  function resolveFiendL6(cha: number) {
+    const build: CharacterBuild = {
+      speciesId: 'human',
+      backgroundId: null,
+      baseAbilities: { str: 10, dex: 14, con: 12, int: 10, wis: 10, cha },
+      abilityMethod: 'standard-array',
+      levels: Array.from({ length: 6 }, (_, i) => ({
+        classId: 'warlock' as ClassId,
+        classLevel: i + 1,
+        hpRoll: i === 0 ? null : 5,
+      })),
+      choices: {
+        [subclassKey]: { type: 'subclass' as const, subclassId: 'fiendpatron' as SubclassId },
+      } as Readonly<Record<ChoiceKey, ChoiceDecision>>,
+      feats: [],
+      activeItems: [],
+    };
+    const { bundles } = collectBundles(build);
+    return resolveCharacter({
+      baseAbilities: build.baseAbilities,
+      level: 6,
+      bundles,
+      choices: build.choices,
+      levels: build.levels,
+    });
+  }
+
+  it('uses equal the Charisma modifier and recover on a Long Rest', () => {
+    const pool = resolveFiendL6(16).resourcePools.find((p) => p.poolId === 'dark-ones-own-luck');
+    expect(pool).toMatchObject({ max: 3, regen: 'long-rest' });
+  });
+
+  it('has a minimum of one use when the Charisma modifier is zero or negative', () => {
+    const pool = resolveFiendL6(8).resourcePools.find((p) => p.poolId === 'dark-ones-own-luck');
+    expect(pool).toMatchObject({ max: 1 });
   });
 });

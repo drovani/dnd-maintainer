@@ -11,6 +11,7 @@ import { FightingStylePicker } from '@/components/character-sheet/FightingStyleP
 import { DamageTypePicker } from '@/components/character-sheet/DamageTypePicker';
 import { SubclassPicker } from '@/components/character-sheet/SubclassPicker';
 import { ChoicePicker } from '@/components/character-builder/ChoicePicker';
+import { getProficientSkills } from '@/lib/proficient-skills';
 import { useCharacterContext } from '@/hooks/useCharacterContext';
 import { collectBundles } from '@/lib/sources';
 import { featPrerequisiteContext, getUnmetFeatPrerequisites } from '@/lib/sources/feat-prerequisites';
@@ -23,7 +24,8 @@ import { countPickableSpells } from '@/lib/sources/spells';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-function PendingChoiceRow({
+/** Renders the right picker for any pending choice; ChoicePicker is the fallback. */
+export function PendingChoiceRow({
   choice,
   currentDecision,
   onDecide,
@@ -125,6 +127,7 @@ function PendingChoiceRow({
       onDecide={onDecide}
       onClear={onClear}
       allDecisions={decisions}
+      proficientSkills={getProficientSkills(resolved?.skills)}
       takenOptionIds={
         choice.type === 'feature-choice'
           ? takenFeatureOptionIds(choice.options, featureIdsOutsideChoice(bundles, choice.choiceKey))
@@ -153,7 +156,7 @@ export function isUnfillableChoice(
   );
 }
 
-function UnfillableChoicesNote({ choices }: { readonly choices: readonly PendingChoice[] }) {
+export function UnfillableChoicesNote({ choices }: { readonly choices: readonly PendingChoice[] }) {
   const { t } = useTranslation('common');
   return (
     <div className="space-y-1" data-testid="unfillable-choices">

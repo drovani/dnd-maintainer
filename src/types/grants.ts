@@ -17,7 +17,7 @@ import type { SpellDef } from '@/types/spells';
 
 // Supporting types
 
-export type UnarmoredFormula = 'barbarian' | 'monk' | 'dance';
+export type UnarmoredFormula = 'barbarian' | 'monk' | 'dance' | 'draconic';
 
 export type AcCalculation =
   | { readonly mode: 'armored' }
@@ -53,6 +53,12 @@ export interface FeatureDef {
    * and exposes it on `ResolvedFeature.saveDC`. Used for features that force targets to make saves.
    */
   readonly saveDC?: { readonly dcAbility: AbilityKey };
+  /**
+   * The feature works inside the Paladin's Aura of Protection (Aura of Protection itself, Aura of
+   * Courage, oath auras). The resolver exposes the aura's current size on `ResolvedFeature.auraRadiusFt`:
+   * a 10-foot Emanation, or 30 feet once the character has Aura Expansion (Paladin 18).
+   */
+  readonly inAuraOfProtection?: boolean;
 }
 
 // Grant variants
@@ -61,6 +67,14 @@ export interface AbilityBonusGrant {
   readonly type: 'ability-bonus';
   readonly ability: AbilityKey;
   readonly bonus: number;
+  /**
+   * Raised score ceiling for this bonus. Omitted means the standard maximum of 20.
+   * A capstone such as Barbarian Primal Champion ("Strength and Constitution scores
+   * increase by 4, to a maximum of 25") sets `maxScore: 25`. Bonuses with a higher
+   * ceiling apply after the standard ones, so the normal 20 cap still holds for
+   * everything else.
+   */
+  readonly maxScore?: number;
 }
 
 export interface AbilityChoiceGrant {
@@ -79,21 +93,13 @@ export type ProficiencyGrant =
   | { readonly type: 'proficiency'; readonly category: 'saving-throw'; readonly id: AbilityKey }
   | { readonly type: 'proficiency'; readonly category: 'language'; readonly id: LanguageId };
 
+/**
+ * A choice of proficiencies. Armor and weapon choices are deliberately not part of this union:
+ * no 2024 source grants one, and the resolver, decision types and pickers have no handling for
+ * them. Add a variant here only together with that handling (#277), so a new source can't
+ * declare a choice that silently resolves to nothing.
+ */
 export type ProficiencyChoiceGrant =
-  | {
-      readonly type: 'proficiency-choice';
-      readonly category: 'armor';
-      readonly key: ChoiceKey;
-      readonly count: number;
-      readonly from: readonly ArmorProficiencyId[] | null;
-    }
-  | {
-      readonly type: 'proficiency-choice';
-      readonly category: 'weapon';
-      readonly key: ChoiceKey;
-      readonly count: number;
-      readonly from: readonly WeaponProficiencyId[] | null;
-    }
   | {
       readonly type: 'proficiency-choice';
       readonly category: 'tool';
@@ -147,9 +153,10 @@ export type SpeedMode = 'walk' | 'fly' | 'swim' | 'climb' | 'burrow';
  * Environment condition that gates a speed (descriptive, not runtime-evaluated).
  * The label is carried through to the resolved speed so the UI can show e.g.
  * "Fly 30 ft (while not in an enclosed space)" without modeling enclosed-space detection.
- * - `'not-enclosed'`: Circle of the Sea L10 Stormborn fly speed.
+ * - `'not-enclosed'`: a fly speed usable only outside enclosed spaces.
+ * - `'wrath-of-the-sea'`: Circle of the Sea L10 Stormborn fly speed, only while Wrath of the Sea is active.
  */
-export type SpeedCondition = 'not-enclosed';
+export type SpeedCondition = 'not-enclosed' | 'wrath-of-the-sea';
 
 export interface SpeedGrant {
   readonly type: 'speed';
@@ -177,6 +184,8 @@ export interface HpBonusGrant {
 export interface ResistanceGrant {
   readonly type: 'resistance';
   readonly damageType: DamageTypeId;
+  // Optional level gate, as on SpellGrant (e.g. Circle of the Land's Nature's Ward at druid L10).
+  readonly minClassLevel?: number;
 }
 
 export interface ArmorClassGrant {
@@ -264,7 +273,7 @@ export interface DamageTypeChoiceGrant {
   /**
    * When a decision is recorded, the chosen damage type expands into a feature grant
    * with id `${featureIdPrefix}-${chosenDamageType}`. One i18n entry must exist per
-   * variant (e.g. `zealot-divine-fury-radiant`, `zealot-divine-fury-necrotic`).
+   * variant (e.g. `<prefix>-radiant`, `<prefix>-necrotic`). No shipped source uses this grant today.
    */
   readonly featureIdPrefix: string;
 }
@@ -323,8 +332,8 @@ export type ResourcePoolMax =
       readonly steps: readonly { readonly minLevel: number; readonly value: number }[];
     }
   /**
-   * The max equals the character's Proficiency Bonus — e.g. the 2024 Paladin's
-   * Channel Divinity uses (PB per rest). PB is derived from the character's level
+   * The max equals the character's Proficiency Bonus — e.g. the Warlock's
+   * Eldritch Hex or the War Domain's War Priest uses. PB is derived from the character's level
    * in the named class (`getProficiencyBonus`). Like `class-level`/`level-steps`,
    * this keys on a single class's level, so it is correct for single-class
    * characters; multiclass PB (which scales with total character level) is a
@@ -337,7 +346,17 @@ export type ResourcePoolMax =
    * single class's level (same single-class assumption as the other level-keyed
    * modes). The resolver clamps the result at 0.
    */
-  | { readonly mode: 'class-level-plus'; readonly classId: ClassId; readonly offset: number };
+  | { readonly mode: 'class-level-plus'; readonly classId: ClassId; readonly offset: number }
+  /**
+   * The max equals an ability modifier, with a floor — e.g. War Priest (Wisdom modifier,
+   * minimum once). `classId` names the class that owns the pool (used for die-size steps).
+   */
+  | {
+      readonly mode: 'ability-modifier';
+      readonly classId: ClassId;
+      readonly ability: AbilityKey;
+      readonly minimum: number;
+    };
 
 /**
  * Die sizes that scale with character level — currently only the Psi Warrior /

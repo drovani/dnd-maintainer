@@ -51,6 +51,11 @@ export function FeaturesPanel({ features }: { features: ResolvedCharacter['featu
                 })}
               </div>
             )}
+            {resolvedFeature.auraRadiusFt !== undefined && (
+              <div className="text-xs font-semibold text-foreground mt-1">
+                {tc('characterSheet.fields.auraRadius', { radius: resolvedFeature.auraRadiusFt })}
+              </div>
+            )}
           </div>
         ))}
       </div>

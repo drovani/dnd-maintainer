@@ -172,6 +172,10 @@
       "remaining": "remaining",
       "fromSource": "from {{source}}"
     },
+    "otherChoices": {
+      "title": "Other choices",
+      "description": "These choices aren't on any step above. Make them to finish the character."
+    },
     "finalizeBlockers": {
       "title": "Before you can finalize:",
       "missingName": "Character name is required",
@@ -362,7 +366,8 @@
         "armorLight": "light armor",
         "armorMedium": "medium armor",
         "armorHeavy": "heavy armor",
-        "armorShield": "a shield"
+        "armorShield": "a shield",
+        "instrument": "a musical instrument"
       },
       "sections": {
         "loadout": "Loadout",
@@ -420,9 +425,16 @@
       "attacks": "Attacks",
       "resourcePools": "Resource Pools",
       "conditions": "Conditions",
+      "resistances": "Damage Resistances",
       "saveDC": "Save DC",
       "hitDice": "Hit Dice",
+      "weaponMasteries": "Weapon Masteries",
       "spellSlots": "Spell Slots"
+    },
+    "resistances": {
+      "none": "None",
+      "fiendishResilienceHint": "Choose a damage type other than Force when you finish a Short or Long Rest. You keep that Resistance until you choose another.",
+      "clear": "Clear"
     },
     "hitDice": {
       "dieLabel": "d{{die}} × {{count}}",
@@ -453,7 +465,8 @@
       "proficiencyBonus": "Proficiency Bonus",
       "speed": "Speed",
       "speedConditions": {
-        "not-enclosed": "while not in an enclosed space"
+        "not-enclosed": "while not in an enclosed space",
+        "wrath-of-the-sea": "while Wrath of the Sea is active"
       },
       "speedModes": {
         "fly": "Fly",
@@ -479,7 +492,8 @@
       "speedFt": "{{value}} ft",
       "qtyAndWeight": "Qty: {{qty}} | Wt: {{weight}}",
       "size": "Size",
-      "saveDC": "DC {{dc}} ({{ability}})"
+      "saveDC": "DC {{dc}} ({{ability}})",
+      "auraRadius": "Aura of Protection: {{radius}}-foot Emanation"
     },
     "personality": {
       "traits": "Traits",
@@ -640,6 +654,7 @@
       "heroicInspiration": "Heroic Inspiration",
       "exhaustionLevel": "Exhaustion",
       "exhaustionPenalty": "-{{penalty}} to d20 rolls",
+      "exhaustionSpeedPenalty": "-{{penalty}} ft. Speed",
       "speedZero": "Speed: 0 ft",
       "dead": "Dead",
       "decrement": "Decrease exhaustion",
@@ -651,7 +666,8 @@
       "successWithMissing": "PDF exported, but {{count}} template field(s) did not match and were skipped.",
       "noTemplate": "No fillable PDF template found. Add one at public/assets/character-sheet.pdf (see the README there).",
       "failed": "PDF export failed.",
-      "notReady": "Character data is still loading — try again in a moment."
+      "notReady": "Character data is still loading — try again in a moment.",
+      "classFeaturesOverflow": "Some class features don't fit the sheet's Class Features box and will be cut off. Check the printed sheet against the Features panel."
     }
   },
   "characterList": {

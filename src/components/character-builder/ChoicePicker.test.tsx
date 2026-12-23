@@ -831,6 +831,105 @@ describe('ChoicePicker saving-throw-choice', () => {
 });
 
 // ---------------------------------------------------------------------------
+// ChoicePicker — ability-choice branch (#278: no choice type may render as unsupported)
+// ---------------------------------------------------------------------------
+
+const ABILITY_CHOICE: PendingChoice & { type: 'ability-choice' } = {
+  type: 'ability-choice',
+  choiceKey: 'ability-choice:feat:alert:0' as ChoiceKey,
+  source: { origin: 'feat', id: 'alert' } as PendingChoice['source'],
+  count: 1,
+  bonus: 1,
+  from: ['str', 'dex'],
+};
+
+describe('ChoicePicker ability-choice', () => {
+  it('renders the ability pool with its prompt and no unsupported message', () => {
+    render(<ChoicePicker choice={ABILITY_CHOICE} currentDecision={undefined} onDecide={vi.fn()} onClear={vi.fn()} />);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+    expect(screen.getByText('abilityChoice')).toBeInTheDocument();
+    expect(screen.queryByText('unsupported')).not.toBeInTheDocument();
+  });
+
+  it('selecting an ability calls onDecide with an ability-choice decision', () => {
+    const onDecide = vi.fn();
+    render(<ChoicePicker choice={ABILITY_CHOICE} currentDecision={undefined} onDecide={onDecide} onClear={vi.fn()} />);
+    fireEvent.click(screen.getAllByRole('checkbox')[1]);
+    expect(onDecide).toHaveBeenCalledWith(ABILITY_CHOICE.choiceKey, { type: 'ability-choice', abilities: ['dex'] });
+  });
+
+  it('shows an existing ability-choice decision as checked', () => {
+    render(
+      <ChoicePicker
+        choice={ABILITY_CHOICE}
+        currentDecision={{ type: 'ability-choice', abilities: ['str'] }}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+      />
+    );
+    expect(screen.getAllByRole('checkbox')[0]).toBeChecked();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ChoicePicker — skill-choice: already-proficient skills (#308 Lore Bonus Proficiencies)
+// ---------------------------------------------------------------------------
+
+describe('ChoicePicker skill-choice with proficientSkills', () => {
+  const LORE_CHOICE: PendingChoice & { type: 'skill-choice' } = {
+    type: 'skill-choice',
+    category: 'skill',
+    choiceKey: 'skill-choice:subclass:collegelore:0' as ChoiceKey,
+    source: { origin: 'subclass', id: 'collegelore', classId: 'bard', level: 3 },
+    count: 2,
+    from: ['arcana', 'history', 'insight'],
+  };
+
+  it('disables a skill the character already has, and labels it', () => {
+    render(
+      <ChoicePicker
+        choice={LORE_CHOICE}
+        currentDecision={undefined}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        proficientSkills={new Set(['history'] as const)}
+      />
+    );
+    const boxes = screen.getAllByRole('checkbox');
+    expect(boxes[0]).not.toHaveAttribute('aria-disabled', 'true');
+    expect(boxes[1]).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByText('alreadyProficient')).toBeInTheDocument();
+  });
+
+  it('leaves every skill open when blocking known ones would leave too few to finish', () => {
+    render(
+      <ChoicePicker
+        choice={LORE_CHOICE}
+        currentDecision={undefined}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        proficientSkills={new Set(['history', 'insight'] as const)}
+      />
+    );
+    for (const box of screen.getAllByRole('checkbox')) expect(box).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('keeps a skill picked under this same choice enabled so it can be unchecked', () => {
+    render(
+      <ChoicePicker
+        choice={LORE_CHOICE}
+        currentDecision={{ type: 'skill-choice', skills: ['history'] }}
+        onDecide={vi.fn()}
+        onClear={vi.fn()}
+        proficientSkills={new Set(['history'] as const)}
+      />
+    );
+    expect(screen.getAllByRole('checkbox')[1]).not.toHaveAttribute('aria-disabled', 'true');
+    expect(screen.queryByText('alreadyProficient')).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Guards against wasted picks: repeated feat options, abilities at 20, known skills
 // ---------------------------------------------------------------------------
 

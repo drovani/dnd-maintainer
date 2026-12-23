@@ -49,7 +49,7 @@
     "@cucumber/messages": "34.2.1",
     "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.3.5",
-    "@tanstack/devtools-vite": "^0.7.0",
+    "@tanstack/devtools-vite": "^0.8.7",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
@@ -76,6 +76,6 @@
     "vitest": "^5.1.2"
   },
   "allowScripts": {
-    "esbuild@0.28.0": true
+    "esbuild@0.28.1": true
   }
 }

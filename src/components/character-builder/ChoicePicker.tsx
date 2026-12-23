@@ -19,6 +19,7 @@ import { getItemDef, getItemNameKey, WEAPON_CATALOG } from '@/lib/sources/items'
 import { getBundleDef, getBundleNameKey, getItemsForSlot, resolveBundleRef } from '@/lib/sources/bundles';
 import { FEAT_SOURCES } from '@/lib/sources';
 import type { FeatSource } from '@/lib/sources';
+import type { FeatCategory } from '@/types/sources';
 import { getSpellsForList } from '@/lib/sources/spells';
 import type { SpellId } from '@/types/spells';
 import type { ChoiceDecision, ChoiceKey } from '@/types/choices';
@@ -118,9 +119,11 @@ export function ChoicePicker({
     const pool: readonly SkillId[] = rawPool.filter(isSkillId);
     const current = currentDecision?.type === 'skill-choice' ? currentDecision.skills : [];
     const atMax = current.length >= choice.count;
-    // Dim skills already proficient, unless that would leave too few to fill the pick
-    const freshCount = pool.filter((id) => !proficientSkills?.has(id)).length;
-    const blockProficient = proficientSkills !== undefined && freshCount >= choice.count;
+    // A proficiency you already have can't be gained twice, so those skills are greyed out,
+    // unless that would leave too few to finish the choice; then every skill stays open.
+    const stillNeeded = choice.count - current.length;
+    const openSkills = pool.filter((id) => !current.includes(id) && !(proficientSkills?.has(id) ?? false)).length;
+    const blockProficient = openSkills >= stillNeeded;
 
     return (
       <div className="space-y-2">
@@ -135,8 +138,8 @@ export function ChoicePicker({
         <div className="space-y-1">
           {pool.map((skillId) => {
             const isSelected = current.includes(skillId);
-            const alreadyProficient = blockProficient && (proficientSkills?.has(skillId) ?? false);
-            const isDisabled = (atMax || alreadyProficient) && !isSelected;
+            const alreadyProficient = blockProficient && !isSelected && (proficientSkills?.has(skillId) ?? false);
+            const isDisabled = (atMax && !isSelected) || alreadyProficient;
             return (
               <div
                 key={skillId}
@@ -443,7 +446,12 @@ export function ChoicePicker({
     // Compute the pool: explicit `from` list takes priority; otherwise filter by category.
     // Union with currentFeatId for no-data-loss (keep current selection visible even if its
     // book is now disabled).
-    const basePool: readonly FeatId[] = from ?? featSource.filter((f) => f.category === category).map((f) => f.id);
+    // An Epic Boon slot (level 19) accepts "an Epic Boon feat or another feat of your choice for
+    // which you qualify" (SRD 5.2.1). Like the ASI slots, it offers General feats alongside the
+    // boons; Origin and Fighting Style feats are not offered and prerequisites are not checked.
+    const poolCategories: readonly FeatCategory[] = category === 'epicBoon' ? ['epicBoon', 'general'] : [category];
+    const basePool: readonly FeatId[] =
+      from ?? featSource.filter((f) => poolCategories.includes(f.category)).map((f) => f.id);
     const pool: readonly FeatId[] =
       currentFeatId && !basePool.includes(currentFeatId) ? [...basePool, currentFeatId] : basePool;
 
@@ -792,12 +800,27 @@ export function ChoicePicker({
     );
   }
 
-  // Unsupported choice types
-  return (
-    <p className="text-sm text-muted-foreground italic">
-      {tc('characterBuilder.pendingChoices.unsupported', { type: choice.type })}
-    </p>
-  );
+  // These types have dedicated pickers (AsiAllocator, SubclassPicker, FightingStylePicker,
+  // DamageTypePicker, ExpertiseChoicePicker) that PendingChoiceRow dispatches to before falling
+  // back here. Listing them keeps the dispatch exhaustive: adding a PendingChoice type fails
+  // typecheck until it is handled here or by a dedicated picker.
+  switch (choice.type) {
+    case 'asi':
+    case 'subclass':
+    case 'fighting-style-choice':
+    case 'damage-choice':
+    case 'expertise-choice':
+      return (
+        <p className="text-sm text-muted-foreground italic">
+          {tc('characterBuilder.pendingChoices.unsupported', { type: choice.type })}
+        </p>
+      );
+    default: {
+      const unhandled: never = choice;
+      logger.error('ChoicePicker received an unknown choice type', unhandled);
+      return null;
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1045,7 +1068,9 @@ function getSlotLabelKey(
   | 'characterBuilder.equipment.slotLabels.armorLight'
   | 'characterBuilder.equipment.slotLabels.armorMedium'
   | 'characterBuilder.equipment.slotLabels.armorHeavy'
-  | 'characterBuilder.equipment.slotLabels.armorShield' {
+  | 'characterBuilder.equipment.slotLabels.armorShield'
+  | 'characterBuilder.equipment.slotLabels.instrument' {
+  if (filter.kind === 'instrument') return 'characterBuilder.equipment.slotLabels.instrument';
   if (filter.kind === 'weapon') {
     if (filter.category === 'martial' && filter.range === 'melee')
       return 'characterBuilder.equipment.slotLabels.weaponMartialMelee';

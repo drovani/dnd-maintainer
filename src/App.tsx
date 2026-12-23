@@ -11,6 +11,7 @@ import SessionDetail from '@/pages/SessionDetail';
 import NotesPage from '@/pages/NotesPage';
 import ExportData from '@/pages/ExportData';
 import SettingsTheme from '@/pages/SettingsTheme';
+import { CHARACTER_ROUTE } from '@/lib/character-json';
 
 export default function App() {
   return (
@@ -22,7 +23,8 @@ export default function App() {
           <Route path="/campaign/:campaignSlug/characters" element={<CharacterList />} />
           <Route path="/campaign/:campaignSlug/character/new" element={<CharacterBuilder />} />
           <Route path="/campaign/:campaignSlug/character/:characterSlug/edit" element={<CharacterBuilder />} />
-          <Route path="/campaign/:campaignSlug/character/:characterSlug" element={<CharacterSheet />} />
+          {/* Also serves the hidden `<slug>.json` debug view (#321); see CHARACTER_ROUTE. */}
+          <Route path={CHARACTER_ROUTE} element={<CharacterSheet />} />
           <Route path="/campaign/:campaignSlug/sessions" element={<SessionList />} />
           <Route path="/campaign/:campaignSlug/session/:sessionSlug" element={<SessionDetail />} />
           <Route path="/campaign/:campaignSlug/notes" element={<NotesPage />} />

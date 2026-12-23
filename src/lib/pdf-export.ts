@@ -34,6 +34,8 @@ export interface FillResult {
   readonly bytes: Uint8Array;
   /** PDF field names that were mapped but not present/fillable in the template. */
   readonly missingFields: readonly string[];
+  /** Semantic fields whose text is estimated to be clipped on the printed sheet. */
+  readonly overflowingFields: readonly string[];
 }
 
 /**
@@ -89,8 +91,21 @@ export async function fillCharacterPdf(
     }
   }
 
+  // If the template can't take the second Class Features column, whatever was split into it
+  // is lost too, so report the overflow even when the two-column estimate said it fit.
+  const overflowingFields = [...values.overflowing];
+  const col2Field = TEXT_FIELD_NAMES.classFeatures2;
+  if (
+    values.text.classFeatures2 &&
+    col2Field &&
+    missingFields.includes(col2Field) &&
+    !overflowingFields.includes('classFeatures')
+  ) {
+    overflowingFields.push('classFeatures');
+  }
+
   const bytes = await pdfDoc.save();
-  return { bytes, missingFields };
+  return { bytes, missingFields, overflowingFields };
 }
 
 /** Trigger a browser download of `bytes` as `filename`. */
@@ -126,7 +141,7 @@ export async function exportCharacterPdf(
   t: GamedataT,
   featSources: ReadonlyMap<string, FeatGrantInfo>,
   opts: ExportOptions = {}
-): Promise<{ missingFields: readonly string[] }> {
+): Promise<Pick<FillResult, 'missingFields' | 'overflowingFields'>> {
   const templateUrl = opts.templateUrl ?? DEFAULT_TEMPLATE_URL;
 
   let response: Response;
@@ -140,7 +155,13 @@ export async function exportCharacterPdf(
   }
 
   const templateBytes = await response.arrayBuffer();
-  const { bytes, missingFields } = await fillCharacterPdf(templateBytes, resolved, character, t, featSources);
+  const { bytes, missingFields, overflowingFields } = await fillCharacterPdf(
+    templateBytes,
+    resolved,
+    character,
+    t,
+    featSources
+  );
   downloadPdf(bytes, `${opts.filename ?? characterDisplayName(character)}.pdf`);
-  return { missingFields };
+  return { missingFields, overflowingFields };
 }

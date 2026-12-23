@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, onTestFinished } from 'vitest';
 import type { FeatSource, ItemSource } from '@/types/sources';
 
 const mockFeatSources = vi.hoisted<{ value: readonly FeatSource[] | null }>(() => ({ value: null }));
@@ -58,6 +58,34 @@ const humanFighterL1Build: CharacterBuild = {
   activeItems: [],
 };
 
+/**
+ * No shipped subclass uses a build-time damage-choice any more (Zealot Divine Fury is now chosen
+ * per hit, #305). These tests keep the generic damage-choice expansion covered by temporarily
+ * giving the Zealot its old L3 damage-choice grant.
+ */
+function useZealotDamageChoiceFixture(): void {
+  const original = SUBCLASS_SOURCES.zealot;
+  SUBCLASS_SOURCES.zealot = {
+    features: [
+      {
+        classLevel: 3,
+        grants: [
+          {
+            type: 'damage-choice',
+            key: createChoiceKey('damage-choice', 'class', 'barbarian', 0),
+            count: 1,
+            from: ['radiant', 'necrotic'],
+            featureIdPrefix: 'zealot-divine-fury',
+          },
+        ],
+      },
+    ],
+  };
+  onTestFinished(() => {
+    SUBCLASS_SOURCES.zealot = original;
+  });
+}
+
 describe('getSpeciesSource', () => {
   it('returns a SpeciesSource for human with correct fields', () => {
     const source = getSpeciesSource('human' as SpeciesId);
@@ -80,8 +108,8 @@ describe('getClassSource', () => {
 
   it('fighter level 1 has correct grant count', () => {
     const source = getClassSource('fighter' as Parameters<typeof getClassSource>[0]);
-    // 1 hit-die + 4 armor + 2 weapon + 2 saving-throw + 1 skill-choice + 1 armor-class + 1 fighting-style-choice + 1 weapon-mastery-choice + 1 feature + 4 bundle-choice = 18
-    expect(source?.levels[0].grants).toHaveLength(18);
+    // 1 hit-die + 4 armor + 2 weapon + 2 saving-throw + 1 skill-choice + 1 armor-class + 1 fighting-style-choice + 1 weapon-mastery-choice + 1 feature + 4 bundle-choice + 1 second-wind pool = 19
+    expect(source?.levels[0].grants).toHaveLength(19);
   });
 });
 
@@ -263,7 +291,7 @@ describe('collectBundles', () => {
     expect(subclassBundles).toHaveLength(1);
     const subclassBundle = subclassBundles[0];
     expect(subclassBundle.source.origin === 'subclass' && subclassBundle.source.id).toBe('champion');
-    expect(subclassBundle.grants).toHaveLength(1);
+    expect(subclassBundle.grants).toHaveLength(2);
     const grant = subclassBundle.grants[0];
     expect(grant.type).toBe('feature');
     if (grant.type === 'feature') {
@@ -332,6 +360,7 @@ describe('collectBundles', () => {
   });
 
   it('damage-choice: expands chosen damage type into a feature grant with id `${prefix}-${type}`', () => {
+    useZealotDamageChoiceFixture();
     const subclassKey = createChoiceKey('subclass', 'class', 'barbarian', 0);
     const damageKey = createChoiceKey('damage-choice', 'class', 'barbarian', 0);
     const zealotL3Build: CharacterBuild = {
@@ -359,6 +388,7 @@ describe('collectBundles', () => {
   });
 
   it('damage-choice: emits no expansion when the decision is missing', () => {
+    useZealotDamageChoiceFixture();
     const subclassKey = createChoiceKey('subclass', 'class', 'barbarian', 0);
     const zealotL3BuildNoDecision: CharacterBuild = {
       speciesId: 'human' as SpeciesId,
@@ -494,6 +524,7 @@ describe('collectBundles', () => {
   });
 
   it('damage-choice: ignores decisions for damage types outside the grant.from list', () => {
+    useZealotDamageChoiceFixture();
     const subclassKey = createChoiceKey('subclass', 'class', 'barbarian', 0);
     const damageKey = createChoiceKey('damage-choice', 'class', 'barbarian', 0);
     const zealotL3BuildInvalid: CharacterBuild = {
@@ -1409,6 +1440,12 @@ describe('gateGrantsByMinClassLevel (issue #189)', () => {
     ];
     expect(gateGrantsByMinClassLevel(bundles, new Map([['druid', 3]])).bundles[0].grants).toHaveLength(0);
     expect(gateGrantsByMinClassLevel(bundles, new Map([['druid', 5]])).bundles[0].grants).toHaveLength(1);
+  });
+
+  it("gates a resistance grant the same way (Nature's Ward at druid 10)", () => {
+    const bundles = [bundleWith(druidSubclassSource, [{ type: 'resistance', damageType: 'fire', minClassLevel: 10 }])];
+    expect(gateGrantsByMinClassLevel(bundles, new Map([['druid', 9]])).bundles[0].grants).toHaveLength(0);
+    expect(gateGrantsByMinClassLevel(bundles, new Map([['druid', 10]])).bundles[0].grants).toHaveLength(1);
   });
 
   it('leaves grants without minClassLevel untouched (identity-preserving)', () => {

@@ -6,36 +6,17 @@ import type { CharacterBuild } from '@/types/choices';
 import type { ClassId, SpeciesId, BackgroundId } from '@/lib/dnd-helpers';
 import { resolveCharacter } from '@/lib/resolver';
 
-describe('assassin skill-expertise grant', () => {
-  it('assassin level 9 has exactly 2 grants: feature and skill-expertise: deception', () => {
-    const source = getSubclassSource('assassin');
-    const level9 = source?.features.find((f) => f.classLevel === 9);
-    expect(level9).toBeDefined();
-    expect(level9!.grants).toHaveLength(2);
-    expect(level9!.grants).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          type: 'feature',
-          feature: expect.objectContaining({ id: 'assassin-infiltration-expertise' }),
-        }),
-        expect.objectContaining({ type: 'skill-expertise', skill: 'deception' }),
-      ])
-    );
+describe('2024 Rogue subclasses grant no level 9 skill Expertise', () => {
+  it('assassin level 9 grants only Infiltration Expertise (the 2014 Deception Expertise is gone)', () => {
+    const level9 = getSubclassSource('assassin')?.features.find((f) => f.classLevel === 9);
+    expect(level9!.grants).toEqual([{ type: 'feature', feature: { id: 'assassin-infiltration-expertise' } }]);
   });
 });
 
-describe('thief skill-expertise grant', () => {
-  it('thief level 9 has exactly 2 grants: feature and skill-expertise: stealth', () => {
-    const source = getSubclassSource('thief');
-    const level9 = source?.features.find((f) => f.classLevel === 9);
-    expect(level9).toBeDefined();
-    expect(level9!.grants).toHaveLength(2);
-    expect(level9!.grants).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ type: 'feature', feature: expect.objectContaining({ id: 'thief-supreme-sneak' }) }),
-        expect.objectContaining({ type: 'skill-expertise', skill: 'stealth' }),
-      ])
-    );
+describe('thief level grants', () => {
+  it('thief level 9 grants only Supreme Sneak (SRD 5.2.1: a Stealth Attack option, no Stealth Expertise)', () => {
+    const level9 = getSubclassSource('thief')?.features.find((f) => f.classLevel === 9);
+    expect(level9!.grants).toEqual([{ type: 'feature', feature: { id: 'thief-supreme-sneak' } }]);
   });
 
   it('thief level 3 has Second-Story Work walk-equivalent climb grant (2024 PHB)', () => {
@@ -64,40 +45,28 @@ describe('getSubclassSource — Champion', () => {
     expect(source?.features).toHaveLength(5);
   });
 
-  it('champion level 3 feature grants champion-improved-critical', () => {
-    const source = getSubclassSource('champion');
-    const level3Feature = source?.features.find((f) => f.classLevel === 3);
-    expect(level3Feature).toBeDefined();
-    expect(level3Feature?.grants).toHaveLength(1);
-    const grant = level3Feature?.grants[0];
-    expect(grant?.type).toBe('feature');
-    if (grant?.type === 'feature') {
-      expect(grant.feature.id).toBe('champion-improved-critical');
-    }
+  it('champion level 3 grants Improved Critical and Remarkable Athlete (SRD 5.2.1)', () => {
+    const level3Feature = getSubclassSource('champion')?.features.find((f) => f.classLevel === 3);
+    expect(level3Feature?.grants).toEqual([
+      { type: 'feature', feature: { id: 'champion-improved-critical' } },
+      { type: 'feature', feature: { id: 'champion-remarkable-athlete' } },
+    ]);
   });
 
-  it('champion level 7 feature grants remarkable athlete with ability-check-bonus', () => {
-    const source = getSubclassSource('champion');
-    const level7Feature = source?.features.find((f) => f.classLevel === 7);
-    expect(level7Feature).toBeDefined();
-    expect(level7Feature?.grants).toHaveLength(2);
-    expect(level7Feature?.grants[0]).toMatchObject({ type: 'feature', feature: { id: 'champion-remarkable-athlete' } });
-    expect(level7Feature?.grants[1]).toMatchObject({
-      type: 'ability-check-bonus',
-      abilities: ['str', 'dex', 'con'],
-      value: 'half-proficiency',
-      onlyWhenNotProficient: true,
-      featureId: 'champion-remarkable-athlete',
-    });
+  it('champion Remarkable Athlete no longer grants the 2014 half-proficiency check bonus', () => {
+    const grants = getSubclassSource('champion')?.features.flatMap((f) => f.grants) ?? [];
+    expect(grants.some((g) => g.type === 'ability-check-bonus')).toBe(false);
   });
 
-  it('champion level 10 grants a fighting-style-choice', () => {
-    const source = getSubclassSource('champion');
-    const level10Feature = source?.features.find((f) => f.classLevel === 10);
-    expect(level10Feature).toBeDefined();
-    expect(level10Feature?.grants).toHaveLength(1);
-    const grant = level10Feature?.grants[0];
-    expect(grant?.type).toBe('fighting-style-choice');
+  it('champion level 7 grants Additional Fighting Style with a fighting-style-choice (SRD 5.2.1)', () => {
+    const level7Feature = getSubclassSource('champion')?.features.find((f) => f.classLevel === 7);
+    expect(level7Feature?.grants.map((g) => g.type)).toEqual(['feature', 'fighting-style-choice']);
+    expect(level7Feature?.grants[0]).toMatchObject({ feature: { id: 'champion-additional-fighting-style' } });
+  });
+
+  it('champion level 10 grants Heroic Warrior', () => {
+    const level10Feature = getSubclassSource('champion')?.features.find((f) => f.classLevel === 10);
+    expect(level10Feature?.grants).toEqual([{ type: 'feature', feature: { id: 'champion-heroic-warrior' } }]);
   });
 
   it('champion feature classLevels are 3, 7, 10, 15, 18', () => {
@@ -107,401 +76,146 @@ describe('getSubclassSource — Champion', () => {
   });
 });
 
-describe('getSubclassSource — Berserker', () => {
-  it('returns defined for berserker', () => {
-    expect(getSubclassSource('berserker')).toBeDefined();
+// Barbarian Path features (#305). Berserker from SRD 5.2.1; the other three paths are PHB-only.
+const featureLevels = (id: Parameters<typeof getSubclassSource>[0]) => {
+  const out: Record<string, number> = {};
+  for (const f of getSubclassSource(id)?.features ?? []) {
+    for (const g of f.grants) {
+      if (g.type === 'feature') out[g.feature.id] = f.classLevel;
+      if (g.type === 'spell') out[`spell:${g.spellId}`] = f.classLevel;
+    }
+  }
+  return out;
+};
+
+describe('Barbarian subclasses — 2024 feature levels', () => {
+  it.each([
+    [
+      'berserker',
+      {
+        'berserker-frenzy': 3,
+        'berserker-mindless-rage': 6,
+        'berserker-retaliation': 10,
+        'berserker-intimidating-presence': 14,
+      },
+    ],
+    [
+      'wildheart',
+      {
+        'wildheart-animal-speaker': 3,
+        'spell:beast-sense': 3,
+        'spell:speak-with-animals': 3,
+        'wildheart-rage-of-the-wilds': 3,
+        'wildheart-aspect-of-the-wilds': 6,
+        'wildheart-nature-speaker': 10,
+        'spell:commune-with-nature': 10,
+        'wildheart-power-of-the-wilds': 14,
+      },
+    ],
+    [
+      'worldtree',
+      {
+        'worldtree-vitality-of-the-tree': 3,
+        'worldtree-branches-of-the-tree': 6,
+        'worldtree-battering-roots': 10,
+        'worldtree-travel-along-the-tree': 14,
+      },
+    ],
+    [
+      'zealot',
+      {
+        'zealot-divine-fury': 3,
+        'zealot-warrior-of-the-gods': 3,
+        'zealot-fanatical-focus': 6,
+        'zealot-zealous-presence': 10,
+        'zealot-rage-of-the-gods': 14,
+      },
+    ],
+  ] as const)('%s', (id, expected) => {
+    expect(featureLevels(id)).toEqual(expected);
   });
 
-  it('berserker has 3 feature levels (L3, L6, L10)', () => {
-    const source = getSubclassSource('berserker');
-    expect(source?.features).toHaveLength(3);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10]);
+  it('Zealot Divine Fury no longer asks for a one-time damage type', () => {
+    const grants = getSubclassSource('zealot')?.features.flatMap((f) => f.grants) ?? [];
+    expect(grants.some((g) => g.type === 'damage-choice')).toBe(false);
   });
 
-  it('berserker level 3 grants 2 features: frenzy and mindless-rage', () => {
-    const source = getSubclassSource('berserker');
-    const level3 = source?.features.find((f) => f.classLevel === 3);
-    expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(2);
-    expect(level3?.grants).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ type: 'feature', feature: expect.objectContaining({ id: 'berserker-frenzy' }) }),
-        expect.objectContaining({
-          type: 'feature',
-          feature: expect.objectContaining({ id: 'berserker-mindless-rage' }),
-        }),
-      ])
-    );
-  });
-
-  it('berserker level 6 grants retaliation feature', () => {
-    const source = getSubclassSource('berserker');
-    const level6 = source?.features.find((f) => f.classLevel === 6);
-    expect(level6).toBeDefined();
-    expect(level6?.grants).toHaveLength(1);
-    expect(level6?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'berserker-retaliation' },
-    });
-  });
-
-  it('berserker level 10 grants intimidating-presence feature', () => {
-    const source = getSubclassSource('berserker');
-    const level10 = source?.features.find((f) => f.classLevel === 10);
-    expect(level10).toBeDefined();
-    expect(level10?.grants).toHaveLength(1);
-    expect(level10?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'berserker-intimidating-presence' },
-    });
-  });
-});
-
-describe('getSubclassSource — Wild Heart', () => {
-  it('returns defined for wildheart', () => {
-    expect(getSubclassSource('wildheart')).toBeDefined();
-  });
-
-  it('wildheart has 3 feature levels (L3, L6, L10)', () => {
-    const source = getSubclassSource('wildheart');
-    expect(source?.features).toHaveLength(3);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10]);
-  });
-
-  it('wildheart level 3 grants 2 grants: speak-with-animals spell and rage-of-the-wilds', () => {
-    const source = getSubclassSource('wildheart');
-    const level3 = source?.features.find((f) => f.classLevel === 3);
-    expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(2);
-    expect(level3?.grants).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          type: 'spell',
-          spellId: 'speak-with-animals',
-          alwaysPrepared: true,
-        }),
-        expect.objectContaining({
-          type: 'feature',
-          feature: expect.objectContaining({ id: 'wildheart-rage-of-the-wilds' }),
-        }),
-      ])
-    );
-  });
-
-  it('wildheart level 6 grants aspect-of-the-wilds feature', () => {
-    const source = getSubclassSource('wildheart');
-    const level6 = source?.features.find((f) => f.classLevel === 6);
-    expect(level6).toBeDefined();
-    expect(level6?.grants).toHaveLength(1);
-    expect(level6?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'wildheart-aspect-of-the-wilds' },
-    });
-  });
-
-  it('wildheart level 10 grants commune-with-nature spell (always prepared)', () => {
-    const source = getSubclassSource('wildheart');
-    const level10 = source?.features.find((f) => f.classLevel === 10);
-    expect(level10).toBeDefined();
-    expect(level10?.grants).toHaveLength(1);
-    expect(level10?.grants[0]).toMatchObject({
-      type: 'spell',
-      spellId: 'commune-with-nature',
-      alwaysPrepared: true,
-    });
+  it('Wild Heart ritual spells are always prepared', () => {
+    const spells = getSubclassSource('wildheart')?.features.flatMap((f) => f.grants.filter((g) => g.type === 'spell'));
+    expect(spells?.every((g) => g.type === 'spell' && g.alwaysPrepared)).toBe(true);
   });
 });
 
-describe('getSubclassSource — World Tree', () => {
-  it('returns defined for worldtree', () => {
-    expect(getSubclassSource('worldtree')).toBeDefined();
+// Bard Colleges (#308). Lore from SRD 5.2.1; Dance, Glamour and Valor are PHB-only.
+describe('Bard Colleges — 2024 feature levels', () => {
+  it.each([
+    [
+      'collegedance',
+      {
+        'collegedance-dazzling-footwork': 3,
+        'collegedance-inspiring-movement': 6,
+        'collegedance-tandem-footwork': 6,
+        'collegedance-leading-evasion': 14,
+      },
+    ],
+    [
+      'collegeglamour',
+      {
+        'collegeglamour-beguiling-magic': 3,
+        'spell:charm-person': 3,
+        'spell:mirror-image': 3,
+        'collegeglamour-mantle-of-inspiration': 3,
+        'collegeglamour-mantle-of-majesty': 6,
+        'spell:command': 6,
+        'collegeglamour-unbreakable-majesty': 14,
+      },
+    ],
+    [
+      'collegelore',
+      {
+        'collegelore-cutting-words': 3,
+        'collegelore-magical-discoveries': 6,
+        'collegelore-peerless-skill': 14,
+      },
+    ],
+    [
+      'collegevalor',
+      {
+        'collegevalor-combat-inspiration': 3,
+        'collegevalor-martial-training': 3,
+        'collegevalor-extra-attack': 6,
+        'collegevalor-battle-magic': 14,
+      },
+    ],
+  ] as const)('%s', (id, expected) => {
+    expect(featureLevels(id)).toEqual(expected);
   });
 
-  it('worldtree has 3 feature levels (L3, L6, L10)', () => {
-    const source = getSubclassSource('worldtree');
-    expect(source?.features).toHaveLength(3);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10]);
+  it('College of Dance L3 uses the dance unarmored AC formula', () => {
+    const l3 = getSubclassSource('collegedance')?.features.find((f) => f.classLevel === 3);
+    expect(l3?.grants).toContainEqual({ type: 'armor-class', calculation: { mode: 'unarmored', formula: 'dance' } });
   });
 
-  it('worldtree level 3 grants vitality-of-the-tree feature', () => {
-    const source = getSubclassSource('worldtree');
-    const level3 = source?.features.find((f) => f.classLevel === 3);
-    expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(1);
-    expect(level3?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'worldtree-vitality-of-the-tree' },
+  it('College of Lore L3 Bonus Proficiencies is a 3-skill choice with a subclass-origin key', () => {
+    const l3 = getSubclassSource('collegelore')?.features.find((f) => f.classLevel === 3);
+    expect(l3?.grants).toContainEqual({
+      type: 'proficiency-choice',
+      category: 'skill',
+      key: createChoiceKey('skill-choice', 'subclass', 'collegelore', 0),
+      count: 3,
+      from: null,
     });
   });
 
-  it('worldtree level 6 grants branches-of-the-tree feature', () => {
-    const source = getSubclassSource('worldtree');
-    const level6 = source?.features.find((f) => f.classLevel === 6);
-    expect(level6).toBeDefined();
-    expect(level6?.grants).toHaveLength(1);
-    expect(level6?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'worldtree-branches-of-the-tree' },
-    });
-  });
-
-  it('worldtree level 10 grants battering-roots feature', () => {
-    const source = getSubclassSource('worldtree');
-    const level10 = source?.features.find((f) => f.classLevel === 10);
-    expect(level10).toBeDefined();
-    expect(level10?.grants).toHaveLength(1);
-    expect(level10?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'worldtree-battering-roots' },
-    });
-  });
-});
-
-describe('getSubclassSource — Zealot', () => {
-  it('returns defined for zealot', () => {
-    expect(getSubclassSource('zealot')).toBeDefined();
-  });
-
-  it('zealot has 3 feature levels (L3, L6, L10)', () => {
-    const source = getSubclassSource('zealot');
-    expect(source?.features).toHaveLength(3);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10]);
-  });
-
-  it('zealot level 3 grants a damage-choice for Divine Fury and the Warrior of the Gods feature', () => {
-    const source = getSubclassSource('zealot');
-    const level3 = source?.features.find((f) => f.classLevel === 3);
-    expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(2);
-    expect(level3?.grants).toEqual(
+  it('College of Valor L3 Martial Training grants Medium armor, Shields and Martial weapons', () => {
+    const l3 = getSubclassSource('collegevalor')?.features.find((f) => f.classLevel === 3);
+    expect(l3?.grants).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({
-          type: 'damage-choice',
-          count: 1,
-          from: ['radiant', 'necrotic'],
-          featureIdPrefix: 'zealot-divine-fury',
-        }),
-        expect.objectContaining({
-          type: 'feature',
-          feature: expect.objectContaining({ id: 'zealot-warrior-of-the-gods' }),
-        }),
+        { type: 'proficiency', category: 'armor', id: 'medium' },
+        { type: 'proficiency', category: 'armor', id: 'shields' },
+        { type: 'proficiency', category: 'weapon', id: 'martial' },
       ])
     );
-  });
-
-  it('zealot level 6 grants fanatical-focus feature', () => {
-    const source = getSubclassSource('zealot');
-    const level6 = source?.features.find((f) => f.classLevel === 6);
-    expect(level6).toBeDefined();
-    expect(level6?.grants).toHaveLength(1);
-    expect(level6?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'zealot-fanatical-focus' },
-    });
-  });
-
-  it('zealot level 10 grants zealous-presence feature', () => {
-    const source = getSubclassSource('zealot');
-    const level10 = source?.features.find((f) => f.classLevel === 10);
-    expect(level10).toBeDefined();
-    expect(level10?.grants).toHaveLength(1);
-    expect(level10?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'zealot-zealous-presence' },
-    });
-  });
-});
-
-describe('getSubclassSource — College of Dance', () => {
-  it('returns defined for collegedance', () => {
-    expect(getSubclassSource('collegedance')).toBeDefined();
-  });
-
-  it('collegedance has 2 feature levels (L3, L6)', () => {
-    const source = getSubclassSource('collegedance');
-    expect(source?.features).toHaveLength(2);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6]);
-  });
-
-  it('collegedance level 3 grants 4 items: armor-class + 3 features (inspirational-dance, unarmored-defense, frolicking-steps)', () => {
-    const source = getSubclassSource('collegedance');
-    const level3 = source?.features.find((f) => f.classLevel === 3);
-    expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(4);
-    expect(level3?.grants).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          type: 'armor-class',
-          calculation: { mode: 'unarmored', formula: 'dance' },
-        }),
-        expect.objectContaining({
-          type: 'feature',
-          feature: expect.objectContaining({ id: 'collegedance-inspirational-dance' }),
-        }),
-        expect.objectContaining({
-          type: 'feature',
-          feature: expect.objectContaining({ id: 'collegedance-unarmored-defense' }),
-        }),
-        expect.objectContaining({
-          type: 'feature',
-          feature: expect.objectContaining({ id: 'collegedance-frolicking-steps' }),
-        }),
-      ])
-    );
-  });
-
-  it('collegedance level 3 armor-class grant has dance unarmored formula', () => {
-    const source = getSubclassSource('collegedance');
-    const level3 = source?.features.find((f) => f.classLevel === 3);
-    const acGrant = level3?.grants.find((g) => g.type === 'armor-class');
-    expect(acGrant).toBeDefined();
-    expect(acGrant).toMatchObject({ type: 'armor-class', calculation: { mode: 'unarmored', formula: 'dance' } });
-  });
-
-  it('collegedance level 6 grants dance-of-victory feature', () => {
-    const source = getSubclassSource('collegedance');
-    const level6 = source?.features.find((f) => f.classLevel === 6);
-    expect(level6).toBeDefined();
-    expect(level6?.grants).toHaveLength(1);
-    expect(level6?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'collegedance-dance-of-victory' },
-    });
-  });
-});
-
-describe('getSubclassSource — College of Glamour', () => {
-  it('returns defined for collegeglamour', () => {
-    expect(getSubclassSource('collegeglamour')).toBeDefined();
-  });
-
-  it('collegeglamour has 2 feature levels (L3, L6)', () => {
-    const source = getSubclassSource('collegeglamour');
-    expect(source?.features).toHaveLength(2);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6]);
-  });
-
-  it('collegeglamour level 3 grants 2 features: mantle-of-inspiration and enthralling-performance', () => {
-    const source = getSubclassSource('collegeglamour');
-    const level3 = source?.features.find((f) => f.classLevel === 3);
-    expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(2);
-    expect(level3?.grants).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          type: 'feature',
-          feature: expect.objectContaining({ id: 'collegeglamour-mantle-of-inspiration' }),
-        }),
-        expect.objectContaining({
-          type: 'feature',
-          feature: expect.objectContaining({ id: 'collegeglamour-enthralling-performance' }),
-        }),
-      ])
-    );
-  });
-
-  it('collegeglamour level 6 grants mantle-of-majesty feature', () => {
-    const source = getSubclassSource('collegeglamour');
-    const level6 = source?.features.find((f) => f.classLevel === 6);
-    expect(level6).toBeDefined();
-    expect(level6?.grants).toHaveLength(1);
-    expect(level6?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'collegeglamour-mantle-of-majesty' },
-    });
-  });
-});
-
-describe('getSubclassSource — College of Lore', () => {
-  it('returns defined for collegelore', () => {
-    expect(getSubclassSource('collegelore')).toBeDefined();
-  });
-
-  it('collegelore has 2 feature levels (L3, L6)', () => {
-    const source = getSubclassSource('collegelore');
-    expect(source?.features).toHaveLength(2);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6]);
-  });
-
-  it('collegelore level 3 grants 2 items: skill proficiency-choice and cutting-words feature', () => {
-    const source = getSubclassSource('collegelore');
-    const level3 = source?.features.find((f) => f.classLevel === 3);
-    expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(2);
-    expect(level3?.grants).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          type: 'proficiency-choice',
-          category: 'skill',
-          count: 3,
-          from: null,
-        }),
-        expect.objectContaining({
-          type: 'feature',
-          feature: expect.objectContaining({ id: 'collegelore-cutting-words' }),
-        }),
-      ])
-    );
-  });
-
-  it('collegelore level 3 proficiency-choice key has subclass origin', () => {
-    const source = getSubclassSource('collegelore');
-    const level3 = source?.features.find((f) => f.classLevel === 3);
-    const profChoice = level3?.grants.find((g) => g.type === 'proficiency-choice');
-    expect(profChoice).toBeDefined();
-    expect((profChoice as { key: string }).key).toBe(createChoiceKey('skill-choice', 'subclass', 'collegelore', 0));
-  });
-
-  it('collegelore level 6 grants magical-secrets feature', () => {
-    const source = getSubclassSource('collegelore');
-    const level6 = source?.features.find((f) => f.classLevel === 6);
-    expect(level6).toBeDefined();
-    expect(level6?.grants).toHaveLength(1);
-    expect(level6?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'collegelore-magical-secrets' },
-    });
-  });
-});
-
-describe('getSubclassSource — College of Valor', () => {
-  it('returns defined for collegevalor', () => {
-    expect(getSubclassSource('collegevalor')).toBeDefined();
-  });
-
-  it('collegevalor has 2 feature levels (L3, L6)', () => {
-    const source = getSubclassSource('collegevalor');
-    expect(source?.features).toHaveLength(2);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6]);
-  });
-
-  it('collegevalor level 3 grants 4 items: medium armor, shields, martial weapons proficiencies and combat-inspiration', () => {
-    const source = getSubclassSource('collegevalor');
-    const level3 = source?.features.find((f) => f.classLevel === 3);
-    expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(4);
-    expect(level3?.grants).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ type: 'proficiency', category: 'armor', id: 'medium' }),
-        expect.objectContaining({ type: 'proficiency', category: 'armor', id: 'shields' }),
-        expect.objectContaining({ type: 'proficiency', category: 'weapon', id: 'martial' }),
-        expect.objectContaining({
-          type: 'feature',
-          feature: expect.objectContaining({ id: 'collegevalor-combat-inspiration' }),
-        }),
-      ])
-    );
-  });
-
-  it('collegevalor level 6 grants extra-attack feature', () => {
-    const source = getSubclassSource('collegevalor');
-    const level6 = source?.features.find((f) => f.classLevel === 6);
-    expect(level6).toBeDefined();
-    expect(level6?.grants).toHaveLength(1);
-    expect(level6?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'collegevalor-extra-attack' },
-    });
   });
 });
 
@@ -510,20 +224,19 @@ describe('getSubclassSource — Life Domain', () => {
     expect(getSubclassSource('lifedomain')).toBeDefined();
   });
 
-  it('lifedomain has 5 feature levels (L3, L5, L6, L7, L9)', () => {
+  it('lifedomain has 6 feature levels (L3, L5, L6, L7, L9, L17)', () => {
     const source = getSubclassSource('lifedomain');
-    expect(source?.features).toHaveLength(5);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 6, 7, 9]);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 6, 7, 9, 17]);
   });
 
-  it('lifedomain level 3 grants heavy armor, disciple-of-life, preserve-life, and 4 domain spell grants', () => {
+  it('lifedomain level 3 grants disciple-of-life, preserve-life, and 4 domain spells (no Heavy armor in 2024)', () => {
     const source = getSubclassSource('lifedomain');
     const level3 = source?.features.find((f) => f.classLevel === 3);
     expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(7);
+    expect(level3?.grants).toHaveLength(6);
+    expect(level3?.grants.some((g) => g.type === 'proficiency')).toBe(false);
     expect(level3?.grants).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ type: 'proficiency', category: 'armor', id: 'heavy' }),
         expect.objectContaining({
           type: 'feature',
           feature: expect.objectContaining({ id: 'lifedomain-disciple-of-life' }),
@@ -605,20 +318,19 @@ describe('getSubclassSource — Light Domain', () => {
     expect(getSubclassSource('lightdomain')).toBeDefined();
   });
 
-  it('lightdomain has 5 feature levels (L3, L5, L6, L7, L9)', () => {
+  it('lightdomain has 6 feature levels (L3, L5, L6, L7, L9, L17)', () => {
     const source = getSubclassSource('lightdomain');
-    expect(source?.features).toHaveLength(5);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 6, 7, 9]);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 6, 7, 9, 17]);
   });
 
-  it('lightdomain level 3 grants light cantrip, warding-flare, radiance-of-the-dawn, and 4 domain spell grants', () => {
+  it('lightdomain level 3 grants warding-flare, radiance-of-the-dawn, and 4 domain spells (no bonus Light cantrip in 2024)', () => {
     const source = getSubclassSource('lightdomain');
     const level3 = source?.features.find((f) => f.classLevel === 3);
     expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(7);
+    expect(level3?.grants).toHaveLength(6);
+    expect(level3?.grants.some((g) => g.type === 'spell' && g.spellId === 'light')).toBe(false);
     expect(level3?.grants).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ type: 'spell', spellId: 'light', alwaysPrepared: false }),
         expect.objectContaining({
           type: 'feature',
           feature: expect.objectContaining({ id: 'lightdomain-warding-flare' }),
@@ -709,10 +421,9 @@ describe('getSubclassSource — Trickery Domain', () => {
     expect(getSubclassSource('trickerydomain')).toBeDefined();
   });
 
-  it('trickerydomain has 5 feature levels (L3, L5, L6, L7, L9)', () => {
+  it('trickerydomain has 6 feature levels (L3, L5, L6, L7, L9, L17)', () => {
     const source = getSubclassSource('trickerydomain');
-    expect(source?.features).toHaveLength(5);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 6, 7, 9]);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 6, 7, 9, 17]);
   });
 
   it('trickerydomain level 3 grants blessing-of-the-trickster, invoke-duplicity, and 4 domain spell grants', () => {
@@ -803,27 +514,25 @@ describe('getSubclassSource — War Domain', () => {
     expect(getSubclassSource('wardomain')).toBeDefined();
   });
 
-  it('wardomain has 5 feature levels (L3, L5, L6, L7, L9)', () => {
+  it('wardomain has 6 feature levels (L3, L5, L6, L7, L9, L17)', () => {
     const source = getSubclassSource('wardomain');
-    expect(source?.features).toHaveLength(5);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 6, 7, 9]);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 6, 7, 9, 17]);
   });
 
-  it('wardomain level 3 grants heavy armor, martial weapons, war-priest + its PB pool, guided-strike, and 4 domain spell grants', () => {
+  it('wardomain level 3 grants war-priest + its WIS-mod pool, guided-strike, and 4 domain spells (no armor/weapon training in 2024)', () => {
     const source = getSubclassSource('wardomain');
     const level3 = source?.features.find((f) => f.classLevel === 3);
     expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(9);
+    expect(level3?.grants).toHaveLength(7);
+    expect(level3?.grants.some((g) => g.type === 'proficiency')).toBe(false);
     expect(level3?.grants).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ type: 'proficiency', category: 'armor', id: 'heavy' }),
-        expect.objectContaining({ type: 'proficiency', category: 'weapon', id: 'martial' }),
         expect.objectContaining({ type: 'feature', feature: expect.objectContaining({ id: 'wardomain-war-priest' }) }),
         expect.objectContaining({
           type: 'resource-pool',
           poolId: 'war-priest',
-          max: { mode: 'proficiency-bonus', classId: 'cleric' },
-          regen: 'long-rest',
+          max: { mode: 'ability-modifier', classId: 'cleric', ability: 'wis', minimum: 1 },
+          regen: 'short-rest',
         }),
         expect.objectContaining({
           type: 'feature',
@@ -902,10 +611,10 @@ describe('getSubclassSource — Circle of the Land', () => {
     expect(getSubclassSource('circleland')).toBeDefined();
   });
 
-  it('circleland has 3 feature levels (L3, L6, L10)', () => {
+  it('circleland has 4 feature levels (L3, L6, L10, L14)', () => {
     const source = getSubclassSource('circleland');
-    expect(source?.features).toHaveLength(3);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10]);
+    expect(source?.features).toHaveLength(4);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10, 14]);
   });
 
   it('circleland level 3 grants lands-aid and terrain feature-choice (2024 PHB — no bonus-cantrip)', () => {
@@ -958,17 +667,22 @@ describe('getSubclassSource — Circle of the Moon', () => {
     expect(getSubclassSource('circlemoon')).toBeDefined();
   });
 
-  it('circlemoon has 3 feature levels (L3, L6, L10)', () => {
+  it('circlemoon has 4 feature levels (L3, L6, L10, L14)', () => {
     const source = getSubclassSource('circlemoon');
-    expect(source?.features).toHaveLength(3);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10]);
+    expect(source?.features).toHaveLength(4);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10, 14]);
   });
 
-  it('circlemoon level 3 grants 2 features: circle-forms and improved-wild-shape', () => {
+  it('circlemoon level 3 grants circle-forms, circle-spells and the catalogued circle spells', () => {
     const source = getSubclassSource('circlemoon');
     const level3 = source?.features.find((f) => f.classLevel === 3);
-    expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(2);
+    expect(level3?.grants).toContainEqual({ type: 'spell', spellId: 'starry-wisp', alwaysPrepared: false });
+    expect(level3?.grants).toContainEqual({
+      type: 'spell',
+      spellId: 'mass-cure-wounds',
+      alwaysPrepared: true,
+      minClassLevel: 9,
+    });
     expect(level3?.grants).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -977,7 +691,7 @@ describe('getSubclassSource — Circle of the Moon', () => {
         }),
         expect.objectContaining({
           type: 'feature',
-          feature: expect.objectContaining({ id: 'circlemoon-improved-wild-shape' }),
+          feature: expect.objectContaining({ id: 'circlemoon-circle-spells' }),
         }),
       ])
     );
@@ -994,15 +708,18 @@ describe('getSubclassSource — Circle of the Moon', () => {
     });
   });
 
-  it('circlemoon level 10 grants elemental-wild-shape feature', () => {
+  it('circlemoon level 10 grants moonlight-step with a WIS-modifier pool', () => {
     const source = getSubclassSource('circlemoon');
     const level10 = source?.features.find((f) => f.classLevel === 10);
-    expect(level10).toBeDefined();
-    expect(level10?.grants).toHaveLength(1);
-    expect(level10?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'circlemoon-elemental-wild-shape' },
-    });
+    expect(level10?.grants).toEqual([
+      { type: 'feature', feature: { id: 'circlemoon-moonlight-step' } },
+      {
+        type: 'resource-pool',
+        poolId: 'moonlight-step',
+        max: { mode: 'ability-modifier', classId: 'druid', ability: 'wis', minimum: 1 },
+        regen: 'long-rest',
+      },
+    ]);
   });
 });
 
@@ -1011,21 +728,19 @@ describe('getSubclassSource — Circle of the Sea', () => {
     expect(getSubclassSource('circlesea')).toBeDefined();
   });
 
-  it('circlesea has 3 feature levels (L3, L6, L10)', () => {
+  it('circlesea has 4 feature levels (L3, L6, L10, L14)', () => {
     const source = getSubclassSource('circlesea');
-    expect(source?.features).toHaveLength(3);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10]);
+    expect(source?.features).toHaveLength(4);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10, 14]);
   });
 
-  it('circlesea level 3 grants 1 feature: wrath-of-the-sea', () => {
+  it('circlesea level 3 grants circle-spells and wrath-of-the-sea', () => {
     const source = getSubclassSource('circlesea');
     const level3 = source?.features.find((f) => f.classLevel === 3);
-    expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(1);
-    expect(level3?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'circlesea-wrath-of-the-sea' },
-    });
+    const features = level3?.grants.filter((g) => g.type === 'feature').map((g) => g.feature.id);
+    expect(features).toEqual(['circlesea-circle-spells', 'circlesea-wrath-of-the-sea']);
+    const spells = level3?.grants.filter((g) => g.type === 'spell').map((g) => g.spellId);
+    expect(spells).toEqual(['ray-of-frost', 'fog-cloud', 'lightning-bolt', 'ice-storm', 'hold-monster']);
   });
 
   it('circlesea level 6 grants 2 items: walk-equivalent swim speed grant and aquatic-affinity feature', () => {
@@ -1052,7 +767,12 @@ describe('getSubclassSource — Circle of the Sea', () => {
     expect(level10?.grants).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ type: 'feature', feature: expect.objectContaining({ id: 'circlesea-stormborn' }) }),
-        expect.objectContaining({ type: 'speed', mode: 'fly', value: 30, condition: 'not-enclosed' }),
+        expect.objectContaining({
+          type: 'speed',
+          mode: 'fly',
+          value: 'walk-equivalent',
+          condition: 'wrath-of-the-sea',
+        }),
       ])
     );
   });
@@ -1063,17 +783,18 @@ describe('getSubclassSource — Circle of Stars', () => {
     expect(getSubclassSource('circlestars')).toBeDefined();
   });
 
-  it('circlestars has 3 feature levels (L3, L6, L10)', () => {
+  it('circlestars has 4 feature levels (L3, L6, L10, L14)', () => {
     const source = getSubclassSource('circlestars');
-    expect(source?.features).toHaveLength(3);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10]);
+    expect(source?.features).toHaveLength(4);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10, 14]);
   });
 
-  it('circlestars level 3 grants 2 features: star-map and starry-form', () => {
+  it('circlestars level 3 grants star-map, starry-form, Guidance and Guiding Bolt', () => {
     const source = getSubclassSource('circlestars');
     const level3 = source?.features.find((f) => f.classLevel === 3);
-    expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(2);
+    expect(level3?.grants).toHaveLength(4);
+    expect(level3?.grants).toContainEqual({ type: 'spell', spellId: 'guidance', alwaysPrepared: false });
+    expect(level3?.grants).toContainEqual({ type: 'spell', spellId: 'guiding-bolt', alwaysPrepared: true });
     expect(level3?.grants).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -1088,7 +809,7 @@ describe('getSubclassSource — Circle of Stars', () => {
     );
   });
 
-  it('circlestars level 6 grants cosmic-omen feature + its once-per-rest Reaction pool', () => {
+  it('circlestars level 6 grants cosmic-omen feature + its WIS-modifier Reaction pool', () => {
     const source = getSubclassSource('circlestars');
     const level6 = source?.features.find((f) => f.classLevel === 6);
     expect(level6).toBeDefined();
@@ -1102,7 +823,7 @@ describe('getSubclassSource — Circle of Stars', () => {
         expect.objectContaining({
           type: 'resource-pool',
           poolId: 'cosmic-omen-use',
-          max: { mode: 'fixed', value: 1 },
+          max: { mode: 'ability-modifier', classId: 'druid', ability: 'wis', minimum: 1 },
           regen: 'long-rest',
         }),
       ])
@@ -1240,10 +961,10 @@ describe('getSubclassSource — Warrior of Mercy', () => {
     expect(getSubclassSource('warriorofmercy')).toBeDefined();
   });
 
-  it('warriorofmercy has 2 feature levels (L3, L6)', () => {
+  it('warriorofmercy has 4 feature levels (L3, L6, L11, L17)', () => {
     const source = getSubclassSource('warriorofmercy');
-    expect(source?.features).toHaveLength(2);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6]);
+    expect(source?.features).toHaveLength(4);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 11, 17]);
   });
 
   it('warriorofmercy level 3 grants Implements of Mercy proficiencies plus hand-of-healing and hand-of-harm', () => {
@@ -1276,10 +997,8 @@ describe('getSubclassSource — Warrior of Mercy', () => {
     const level6 = source?.features.find((f) => f.classLevel === 6);
     expect(level6).toBeDefined();
     expect(level6?.grants).toHaveLength(1);
-    expect(level6?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'warriorofmercy-physicians-touch', saveDC: { dcAbility: 'wis' } },
-    });
+    // 2024: Hand of Harm's Poisoned rider has no saving throw, so no save DC.
+    expect(level6?.grants[0]).toEqual({ type: 'feature', feature: { id: 'warriorofmercy-physicians-touch' } });
   });
 });
 
@@ -1288,10 +1007,10 @@ describe('getSubclassSource — Warrior of Shadow', () => {
     expect(getSubclassSource('warriorofshadow')).toBeDefined();
   });
 
-  it('warriorofshadow has 2 feature levels (L3, L6)', () => {
+  it('warriorofshadow has 4 feature levels (L3, L6, L11, L17)', () => {
     const source = getSubclassSource('warriorofshadow');
-    expect(source?.features).toHaveLength(2);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6]);
+    expect(source?.features).toHaveLength(4);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 11, 17]);
   });
 
   it('warriorofshadow level 3 grants 1 feature: shadow-arts', () => {
@@ -1322,10 +1041,10 @@ describe('getSubclassSource — Warrior of the Elements', () => {
     expect(getSubclassSource('warriorofelements')).toBeDefined();
   });
 
-  it('warriorofelements has 2 feature levels (L3, L6)', () => {
+  it('warriorofelements has 4 feature levels (L3, L6, L11, L17)', () => {
     const source = getSubclassSource('warriorofelements');
-    expect(source?.features).toHaveLength(2);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6]);
+    expect(source?.features).toHaveLength(4);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 11, 17]);
   });
 
   it('warriorofelements level 3 grants 2 features: elemental-attunement and manipulate-elements', () => {
@@ -1364,10 +1083,10 @@ describe('getSubclassSource — Warrior of the Open Hand', () => {
     expect(getSubclassSource('warrioropenhand')).toBeDefined();
   });
 
-  it('warrioropenhand has 2 feature levels (L3, L6)', () => {
+  it('warrioropenhand has 4 feature levels (L3, L6, L11, L17)', () => {
     const source = getSubclassSource('warrioropenhand');
-    expect(source?.features).toHaveLength(2);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6]);
+    expect(source?.features).toHaveLength(4);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 11, 17]);
   });
 
   it('warrioropenhand level 3 grants 1 feature: open-hand-technique', () => {
@@ -1381,15 +1100,28 @@ describe('getSubclassSource — Warrior of the Open Hand', () => {
     });
   });
 
-  it('warrioropenhand level 6 grants wholeness-of-body feature', () => {
+  it('warrioropenhand level 6 grants wholeness-of-body with a WIS-modifier pool (SRD 5.2.1)', () => {
     const source = getSubclassSource('warrioropenhand');
     const level6 = source?.features.find((f) => f.classLevel === 6);
-    expect(level6).toBeDefined();
-    expect(level6?.grants).toHaveLength(1);
-    expect(level6?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'warrioropenhand-wholeness-of-body' },
-    });
+    expect(level6?.grants).toEqual([
+      { type: 'feature', feature: { id: 'warrioropenhand-wholeness-of-body' } },
+      {
+        type: 'resource-pool',
+        poolId: 'wholeness-of-body',
+        max: { mode: 'ability-modifier', classId: 'monk', ability: 'wis', minimum: 1 },
+        regen: 'long-rest',
+      },
+    ]);
+  });
+
+  it('warrioropenhand gains Fleet Step at 11 and Quivering Palm at 17', () => {
+    const source = getSubclassSource('warrioropenhand');
+    expect(source?.features.find((f) => f.classLevel === 11)?.grants).toEqual([
+      { type: 'feature', feature: { id: 'warrioropenhand-fleet-step' } },
+    ]);
+    expect(source?.features.find((f) => f.classLevel === 17)?.grants).toEqual([
+      { type: 'feature', feature: { id: 'warrioropenhand-quivering-palm', saveDC: { dcAbility: 'wis' } } },
+    ]);
   });
 });
 
@@ -1904,10 +1636,10 @@ describe('getSubclassSource — Beast Master', () => {
     expect(getSubclassSource('beastmaster')).toBeDefined();
   });
 
-  it('beastmaster has 2 feature levels (L3, L7)', () => {
+  it('beastmaster has 4 feature levels (L3, L7, L11, L15)', () => {
     const source = getSubclassSource('beastmaster');
-    expect(source?.features).toHaveLength(2);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 7]);
+    expect(source?.features).toHaveLength(4);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 7, 11, 15]);
   });
 
   it('beastmaster level 3 grants 1 feature: primal-companion', () => {
@@ -1938,10 +1670,10 @@ describe('getSubclassSource — Fey Wanderer', () => {
     expect(getSubclassSource('feywanderer')).toBeDefined();
   });
 
-  it('feywanderer has 6 feature levels (L3, L5, L7, L9, L13, L17)', () => {
+  it('feywanderer has 8 feature levels (L3, L5, L7, L9, L11, L13, L15, L17)', () => {
     const source = getSubclassSource('feywanderer');
-    expect(source?.features).toHaveLength(6);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 7, 9, 13, 17]);
+    expect(source?.features).toHaveLength(8);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 7, 9, 11, 13, 15, 17]);
   });
 
   it('feywanderer level 3 grants 4 items: dreadful-strikes, skill proficiency-choice, otherworldly-glamour, charm-person', () => {
@@ -2047,17 +1779,23 @@ describe('getSubclassSource — Gloom Stalker', () => {
     expect(getSubclassSource('gloomstalker')).toBeDefined();
   });
 
-  it('gloomstalker has 6 feature levels (L3, L5, L7, L9, L13, L17)', () => {
+  it('gloomstalker has 8 feature levels (L3, L5, L7, L9, L11, L13, L15, L17)', () => {
     const source = getSubclassSource('gloomstalker');
-    expect(source?.features).toHaveLength(6);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 7, 9, 13, 17]);
+    expect(source?.features).toHaveLength(8);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 7, 9, 11, 13, 15, 17]);
   });
 
-  it('gloomstalker level 3 grants 3 items: dread-ambusher, umbral-sight, disguise-self', () => {
+  it('gloomstalker level 3 grants dread-ambusher (with its Dreadful Strike pool), umbral-sight, disguise-self', () => {
     const source = getSubclassSource('gloomstalker');
     const level3 = source?.features.find((f) => f.classLevel === 3);
     expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(3);
+    expect(level3?.grants).toHaveLength(4);
+    expect(level3?.grants).toContainEqual({
+      type: 'resource-pool',
+      poolId: 'dreadful-strike',
+      max: { mode: 'ability-modifier', classId: 'ranger', ability: 'wis', minimum: 1 },
+      regen: 'long-rest',
+    });
     expect(level3?.grants).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -2136,10 +1874,10 @@ describe('getSubclassSource — Hunter', () => {
     expect(getSubclassSource('hunter')).toBeDefined();
   });
 
-  it('hunter has 2 feature levels (L3, L7)', () => {
+  it('hunter has 4 feature levels (L3, L7, L11, L15)', () => {
     const source = getSubclassSource('hunter');
-    expect(source?.features).toHaveLength(2);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 7]);
+    expect(source?.features).toHaveLength(4);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 7, 11, 15]);
   });
 
   it('hunter level 3 grants 2 items: hunters-lore and hunters-prey feature-choice', () => {
@@ -2207,10 +1945,10 @@ describe('getSubclassSource — Soulknife', () => {
     expect(getSubclassSource('soulknife')).toBeDefined();
   });
 
-  it('soulknife has 2 feature levels (L3, L9)', () => {
+  it('soulknife has 4 feature levels (L3, L9, L13, L17)', () => {
     const source = getSubclassSource('soulknife');
-    expect(source?.features).toHaveLength(2);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 9]);
+    expect(source?.features).toHaveLength(4);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 9, 13, 17]);
   });
 
   it('soulknife level 3 grants psionic-power, the rogue-keyed psionic-energy pool, and psychic-blades', () => {
@@ -2512,33 +2250,18 @@ describe('getSubclassSource — Draconic Sorcery', () => {
     expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 6, 7, 9, 14, 18]);
   });
 
-  it('draconicsorcery level 3 grants 8 items: hp-bonus, armor-class, draconic language, 10-option feature-choice, 4 spell grants (no inert stubs)', () => {
+  it('draconicsorcery level 3 grants Draconic Resilience (HP, 10 + DEX + CHA AC) and 4 spells; no Dragon Ancestor (SRD 5.2.1)', () => {
     const source = getSubclassSource('draconicsorcery');
     const level3 = source?.features.find((f) => f.classLevel === 3);
     expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(8);
-    expect(level3?.grants).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ type: 'hp-bonus', perLevel: 1 }),
-        expect.objectContaining({ type: 'armor-class', calculation: { mode: 'natural', baseAc: 13 } }),
-        expect.objectContaining({ type: 'proficiency', category: 'language', id: 'draconic' }),
-        expect.objectContaining({ type: 'feature-choice' }),
-        expect.objectContaining({ type: 'spell', spellId: 'alter-self', alwaysPrepared: true }),
-        expect.objectContaining({ type: 'spell', spellId: 'chromatic-orb', alwaysPrepared: true }),
-        expect.objectContaining({ type: 'spell', spellId: 'command', alwaysPrepared: true }),
-        expect.objectContaining({ type: 'spell', spellId: 'dragons-breath', alwaysPrepared: true }),
-      ])
-    );
-    // no inert feature stubs
-    expect(level3?.grants.some((g) => g.type === 'feature' && g.feature.id === 'draconicsorcery-dragon-ancestor')).toBe(
-      false
-    );
-    expect(level3?.grants.some((g) => g.type === 'feature' && g.feature.id === 'draconicsorcery-subclass-spells')).toBe(
-      false
-    );
-    // feature-choice has 10 options
-    const choice = level3?.grants.find((g) => g.type === 'feature-choice');
-    expect(choice?.type === 'feature-choice' && choice.options).toHaveLength(10);
+    expect(level3?.grants).toEqual([
+      { type: 'hp-bonus', perLevel: 1 },
+      { type: 'armor-class', calculation: { mode: 'unarmored', formula: 'draconic' } },
+      { type: 'spell', spellId: 'alter-self', alwaysPrepared: true },
+      { type: 'spell', spellId: 'chromatic-orb', alwaysPrepared: true },
+      { type: 'spell', spellId: 'command', alwaysPrepared: true },
+      { type: 'spell', spellId: 'dragons-breath', alwaysPrepared: true },
+    ]);
   });
 
   it('draconicsorcery level 5 has fear and fly spell grants', () => {
@@ -2580,15 +2303,26 @@ describe('getSubclassSource — Draconic Sorcery', () => {
     );
   });
 
-  it('draconicsorcery level 6 grants 1 feature: elemental-affinity', () => {
+  it('draconicsorcery level 6 grants Elemental Affinity and its 5-type choice, each granting that Resistance', () => {
     const source = getSubclassSource('draconicsorcery');
     const level6 = source?.features.find((f) => f.classLevel === 6);
     expect(level6).toBeDefined();
-    expect(level6?.grants).toHaveLength(1);
+    expect(level6?.grants).toHaveLength(2);
     expect(level6?.grants[0]).toMatchObject({
       type: 'feature',
       feature: { id: 'draconicsorcery-elemental-affinity' },
     });
+    const choice = level6?.grants[1];
+    expect(choice?.type).toBe('feature-choice');
+    if (choice?.type !== 'feature-choice') return;
+    expect(choice.key).toBe(createChoiceKey('feature-choice', 'subclass', 'draconicsorcery', 1));
+    expect(choice.options.map((o) => [o.optionId, o.featureId, o.grants])).toEqual(
+      (['acid', 'cold', 'fire', 'lightning', 'poison'] as const).map((t) => [
+        t,
+        `draconicsorcery-elemental-affinity-${t}`,
+        [{ type: 'resistance', damageType: t }],
+      ])
+    );
   });
 
   it('draconicsorcery level 14 grants dragon-wings feature', () => {
@@ -2976,7 +2710,7 @@ describe('getSubclassSource — Fiend Patron', () => {
     );
   });
 
-  it('fiendpatron level 6 grants dark-ones-own-luck feature + its PB pool (short/long-rest regen)', () => {
+  it('fiendpatron level 6 grants dark-ones-own-luck feature + its CHA-modifier pool (long-rest regen)', () => {
     const source = getSubclassSource('fiendpatron');
     const level6 = source?.features.find((f) => f.classLevel === 6);
     expect(level6).toBeDefined();
@@ -2990,8 +2724,8 @@ describe('getSubclassSource — Fiend Patron', () => {
         expect.objectContaining({
           type: 'resource-pool',
           poolId: 'dark-ones-own-luck',
-          max: { mode: 'proficiency-bonus', classId: 'warlock' },
-          regen: 'short-rest',
+          max: { mode: 'ability-modifier', classId: 'warlock', ability: 'cha', minimum: 1 },
+          regen: 'long-rest',
         }),
       ])
     );
@@ -3041,7 +2775,7 @@ describe('getSubclassSource — Fiend Patron', () => {
     expect(level14?.grants).toHaveLength(1);
     expect(level14?.grants[0]).toMatchObject({
       type: 'feature',
-      feature: { id: 'fiendpatron-hurl-through-hell' },
+      feature: { id: 'fiendpatron-hurl-through-hell', saveDC: { dcAbility: 'cha' } },
     });
   });
 });
@@ -3739,7 +3473,7 @@ describe('Cleric Light Domain resolver integration', () => {
     };
   }
 
-  it('Cleric L3 Light Domain: light is in spellcasting.cantrips (not alwaysPreparedSpells)', () => {
+  it('Cleric L3 Light Domain: no free Light cantrip (2024)', () => {
     const build = makeLightDomainBuild(3);
     const { bundles, expandedFeats } = collectBundles(build);
     const resolved = resolveCharacter({
@@ -3750,8 +3484,26 @@ describe('Cleric Light Domain resolver integration', () => {
       expandedFeats,
     });
     expect(resolved.spellcasting).not.toBeNull();
-    expect(resolved.spellcasting!.cantrips).toContain('light');
+    expect(resolved.spellcasting!.cantrips).not.toContain('light');
     expect(resolved.spellcasting!.alwaysPreparedSpells).not.toContain('light');
+  });
+
+  it('Cleric L17 War Domain: Avatar of Battle grants B/P/S resistance', () => {
+    const build: CharacterBuild = {
+      ...makeLightDomainBuild(17),
+      choices: { [subclassKey]: { type: 'subclass' as const, subclassId: 'wardomain' as SubclassId } },
+    };
+    const { bundles, expandedFeats } = collectBundles(build);
+    const resolved = resolveCharacter({
+      baseAbilities: build.baseAbilities,
+      level: 17,
+      bundles,
+      choices: build.choices,
+      expandedFeats,
+    });
+    expect(resolved.resistances.map((r) => r.value)).toEqual(
+      expect.arrayContaining(['bludgeoning', 'piercing', 'slashing'])
+    );
   });
 
   it('Cleric L3 Light Domain: L3 leveled domain spells are in alwaysPreparedSpells', () => {
@@ -4084,88 +3836,191 @@ describe('Sorcerer resource pool resolver integration', () => {
   });
 });
 
-describe('Sorcerer Draconic Sorcery Dragon Ancestor resolver integration', () => {
+describe('Sorcerer Draconic Sorcery resolver integration (SRD 5.2.1)', () => {
   const subclassKey = createChoiceKey('subclass', 'class', 'sorcerer', 0);
-  const dragonAncestorKey = createChoiceKey('feature-choice', 'subclass', 'draconicsorcery', 0);
+  const affinityKey = createChoiceKey('feature-choice', 'subclass', 'draconicsorcery', 1);
+  const oldDragonAncestorKey = createChoiceKey('feature-choice', 'subclass', 'draconicsorcery', 0);
 
-  const baseBuild: CharacterBuild = {
-    speciesId: 'human' as SpeciesId,
-    backgroundId: 'acolyte' as BackgroundId,
-    baseAbilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 16 },
-    abilityMethod: 'standard-array',
-    levels: [
-      { classId: 'sorcerer' as ClassId, classLevel: 1, hpRoll: null },
-      { classId: 'sorcerer' as ClassId, classLevel: 2, hpRoll: 4 },
-      { classId: 'sorcerer' as ClassId, classLevel: 3, hpRoll: 4 },
-    ],
-    choices: {
-      [subclassKey]: { type: 'subclass' as const, subclassId: 'draconicsorcery' as SubclassId },
-    },
-    feats: [],
-    activeItems: [],
-  };
-
-  it('Draconic L3 undecided: emits a pending feature-choice for dragon ancestor (subclass origin)', () => {
-    const { bundles, expandedFeats } = collectBundles(baseBuild);
-    const resolved = resolveCharacter({
-      baseAbilities: baseBuild.baseAbilities,
-      level: 3,
-      bundles,
-      choices: baseBuild.choices,
-      expandedFeats,
-    });
-    const pending = resolved.pendingChoices.find(
-      (c) => c.type === 'feature-choice' && c.choiceKey === dragonAncestorKey
-    );
-    expect(pending).toBeDefined();
-    if (pending?.type === 'feature-choice') {
-      expect(pending.options).toHaveLength(10);
-      const optionIds = pending.options.map((o) => o.optionId);
-      expect(optionIds).toContain('red');
-      expect(optionIds).toContain('gold');
-      expect(optionIds).toContain('silver');
-    }
-  });
-
-  it('Draconic L3 with red dragon choice: no pending dragon-ancestor feature-choice', () => {
-    const build: CharacterBuild = {
-      ...baseBuild,
+  function buildAt(level: number, extraChoices: CharacterBuild['choices'] = {}): CharacterBuild {
+    return {
+      speciesId: 'human' as SpeciesId,
+      backgroundId: 'acolyte' as BackgroundId,
+      baseAbilities: { str: 10, dex: 14, con: 10, int: 10, wis: 10, cha: 16 },
+      abilityMethod: 'standard-array',
+      levels: Array.from({ length: level }, (_, i) => ({
+        classId: 'sorcerer' as ClassId,
+        classLevel: i + 1,
+        hpRoll: i === 0 ? null : 4,
+      })),
       choices: {
-        ...baseBuild.choices,
-        [dragonAncestorKey]: { type: 'feature-choice' as const, optionId: 'red' },
+        [subclassKey]: { type: 'subclass' as const, subclassId: 'draconicsorcery' as SubclassId },
+        ...extraChoices,
       },
+      feats: [],
+      activeItems: [],
     };
+  }
+
+  function resolve(build: CharacterBuild) {
     const { bundles, expandedFeats } = collectBundles(build);
-    const resolved = resolveCharacter({
+    return resolveCharacter({
       baseAbilities: build.baseAbilities,
-      level: 3,
+      level: build.levels.length,
       bundles,
       choices: build.choices,
+      levels: build.levels,
       expandedFeats,
     });
-    const pending = resolved.pendingChoices.find(
-      (c) => c.type === 'feature-choice' && c.choiceKey === dragonAncestorKey
-    );
-    expect(pending).toBeUndefined();
+  }
+
+  it('L3: unarmored AC is 10 + DEX + CHA and nothing Draconic is pending', () => {
+    const resolved = resolve(buildAt(3));
+    // DEX 14 (+2), CHA 16 (+3)
+    expect(resolved.armorClass.effective).toBe(15);
+    expect(
+      resolved.pendingChoices.filter((c) => c.type === 'feature-choice' && c.source.origin === 'subclass')
+    ).toEqual([]);
   });
 
-  it('Draconic L3 with red dragon choice: result.features contains draconicsorcery-dragon-ancestor-red', () => {
-    const build: CharacterBuild = {
-      ...baseBuild,
-      choices: {
-        ...baseBuild.choices,
-        [dragonAncestorKey]: { type: 'feature-choice' as const, optionId: 'red' },
-      },
-    };
-    const { bundles, expandedFeats } = collectBundles(build);
-    const resolved = resolveCharacter({
-      baseAbilities: build.baseAbilities,
-      level: 3,
-      bundles,
-      choices: build.choices,
-      expandedFeats,
+  it('L3: a decision saved for the removed Dragon Ancestor choice grants nothing', () => {
+    const resolved = resolve(
+      buildAt(3, { [oldDragonAncestorKey]: { type: 'feature-choice' as const, optionId: 'red' } })
+    );
+    expect(resolved.features.map((f) => f.feature.id)).not.toContain('draconicsorcery-dragon-ancestor-red');
+    expect(resolved.resistances).toEqual([]);
+  });
+
+  it('L6 undecided: emits a pending Elemental Affinity choice with the five dragon damage types', () => {
+    const pending = resolve(buildAt(6)).pendingChoices.find((c) => c.choiceKey === affinityKey);
+    expect(pending?.type === 'feature-choice' && pending.options.map((o) => o.optionId)).toEqual([
+      'acid',
+      'cold',
+      'fire',
+      'lightning',
+      'poison',
+    ]);
+  });
+
+  it('L6 with Fire chosen: Fire Resistance from the subclass, feature listed, nothing pending', () => {
+    const resolved = resolve(buildAt(6, { [affinityKey]: { type: 'feature-choice' as const, optionId: 'fire' } }));
+    expect(resolved.resistances).toEqual([
+      { value: 'fire', sources: [expect.objectContaining({ origin: 'subclass', id: 'draconicsorcery' })] },
+    ]);
+    expect(resolved.features.map((f) => f.feature.id)).toContain('draconicsorcery-elemental-affinity-fire');
+    expect(resolved.pendingChoices.find((c) => c.choiceKey === affinityKey)).toBeUndefined();
+  });
+});
+
+describe('Druid circles — level 14 milestones (#273)', () => {
+  it.each([
+    ['circleland', 'circleland-natures-sanctuary'],
+    ['circlemoon', 'circlemoon-lunar-form'],
+    ['circlesea', 'circlesea-oceanic-gift'],
+    ['circlestars', 'circlestars-full-of-stars'],
+  ] as const)('%s grants %s at druid level 14', (subclassId, featureId) => {
+    const level14 = getSubclassSource(subclassId)?.features.find((f) => f.classLevel === 14);
+    expect(level14?.grants).toEqual([{ type: 'feature', feature: { id: featureId } }]);
+  });
+
+  it.each([
+    ['arid', 'fire'],
+    ['polar', 'cold'],
+    ['temperate', 'lightning'],
+    ['tropical', 'poison'],
+  ])("Circle of the Land %s grants %s Resistance from druid level 10 (Nature's Ward)", (land, damageType) => {
+    const level3 = getSubclassSource('circleland')?.features.find((f) => f.classLevel === 3);
+    const choice = level3?.grants.find((g) => g.type === 'feature-choice');
+    const option = choice?.type === 'feature-choice' ? choice.options.find((o) => o.optionId === land) : undefined;
+    expect(option?.grants).toContainEqual({ type: 'resistance', damageType, minClassLevel: 10 });
+  });
+});
+
+describe('Monk Warriors — level 11 and 17 milestones (#273)', () => {
+  it('warriorofmercy grants its 11 and 17 features with use pools', () => {
+    const source = getSubclassSource('warriorofmercy');
+    expect(source?.features.find((f) => f.classLevel === 11)?.grants).toContainEqual({
+      type: 'resource-pool',
+      poolId: 'flurry-of-healing-and-harm',
+      max: { mode: 'ability-modifier', classId: 'monk', ability: 'wis', minimum: 1 },
+      regen: 'long-rest',
     });
-    const featureIds = resolved.features.map((f) => f.feature.id);
-    expect(featureIds).toContain('draconicsorcery-dragon-ancestor-red');
+    expect(source?.features.find((f) => f.classLevel === 17)?.grants).toEqual([
+      { type: 'feature', feature: { id: 'warriorofmercy-hand-of-ultimate-mercy' } },
+      { type: 'resource-pool', poolId: 'hand-of-ultimate-mercy', max: { mode: 'fixed', value: 1 }, regen: 'long-rest' },
+    ]);
+  });
+
+  it.each([
+    ['warriorofshadow', 'warriorofshadow-improved-shadow-step', 'warriorofshadow-cloak-of-shadows'],
+    ['warriorofelements', 'warriorofelements-stride-of-the-elements', 'warriorofelements-elemental-epitome'],
+  ] as const)('%s grants %s at 11 and %s at 17', (subclassId, l11, l17) => {
+    const source = getSubclassSource(subclassId);
+    expect(source?.features.find((f) => f.classLevel === 11)?.grants).toEqual([
+      { type: 'feature', feature: { id: l11 } },
+    ]);
+    expect(source?.features.find((f) => f.classLevel === 17)?.grants).toEqual([
+      { type: 'feature', feature: { id: l17 } },
+    ]);
+  });
+});
+
+describe('Ranger subclasses — level 11 and 15 milestones (#273)', () => {
+  it.each([
+    ['beastmaster', 'beastmaster-bestial-fury', 'beastmaster-share-spells'],
+    ['feywanderer', 'feywanderer-fey-reinforcements', 'feywanderer-misty-wanderer'],
+    ['gloomstalker', 'gloomstalker-stalkers-flurry', 'gloomstalker-shadowy-dodge'],
+    ['hunter', 'hunter-superior-hunters-prey', 'hunter-superior-hunters-defense'],
+  ] as const)('%s grants %s at 11 and %s at 15', (subclassId, l11, l15) => {
+    const source = getSubclassSource(subclassId);
+    const ids = (level: number) =>
+      source?.features
+        .find((f) => f.classLevel === level)
+        ?.grants.filter((g) => g.type === 'feature')
+        .map((g) => g.feature.id);
+    expect(ids(11)).toEqual([l11]);
+    expect(ids(15)).toEqual([l15]);
+  });
+
+  it('Fey Wanderer pools: Fey Reinforcements once per Long Rest, Misty Wanderer WIS-modifier uses', () => {
+    const source = getSubclassSource('feywanderer');
+    expect(source?.features.find((f) => f.classLevel === 11)?.grants).toContainEqual({
+      type: 'resource-pool',
+      poolId: 'fey-reinforcements',
+      max: { mode: 'fixed', value: 1 },
+      regen: 'long-rest',
+    });
+    expect(source?.features.find((f) => f.classLevel === 15)?.grants).toContainEqual({
+      type: 'resource-pool',
+      poolId: 'misty-wanderer',
+      max: { mode: 'ability-modifier', classId: 'ranger', ability: 'wis', minimum: 1 },
+      regen: 'long-rest',
+    });
+  });
+});
+
+describe('Rogue subclasses — level 13 and 17 milestones (#273)', () => {
+  it.each([
+    ['thief', 'thief-use-magic-device', 'thief-thiefs-reflexes'],
+    ['assassin', 'assassin-envenom-weapons', 'assassin-death-strike'],
+    ['arcanetrickster', 'arcanetrickster-versatile-trickster', 'arcanetrickster-spell-thief'],
+    ['soulknife', 'soulknife-psychic-veil', 'soulknife-rend-mind'],
+  ] as const)('%s grants %s at 13 and %s at 17', (subclassId, l13, l17) => {
+    const source = getSubclassSource(subclassId);
+    const ids = (level: number) =>
+      source?.features
+        .find((f) => f.classLevel === level)
+        ?.grants.filter((g) => g.type === 'feature')
+        .map((g) => g.feature.id);
+    expect(ids(13)).toEqual([l13]);
+    expect(ids(17)).toEqual([l17]);
+  });
+
+  it.each([
+    ['assassin', 17, 'assassin-death-strike', 'dex'],
+    ['soulknife', 17, 'soulknife-rend-mind', 'dex'],
+    ['arcanetrickster', 17, 'arcanetrickster-spell-thief', 'int'],
+  ] as const)('%s level %i feature %s shows a save DC keyed on %s', (subclassId, level, featureId, dcAbility) => {
+    const grants = getSubclassSource(subclassId)?.features.find((f) => f.classLevel === level)?.grants;
+    expect(grants).toContainEqual({ type: 'feature', feature: { id: featureId, saveDC: { dcAbility } } });
   });
 });
