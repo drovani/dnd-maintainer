@@ -48,7 +48,9 @@ export function resolveSpellcasting(
       if (!getSpellDef(grant.spellId)) {
         logger.warn(`always-prepared spell grant references uncatalogued spell "${grant.spellId}"`);
       }
-      alwaysPreparedSpells.push(grant.spellId);
+      // The same spell can come from several sources (e.g. Ranger Favored Enemy and Oath of
+      // Vengeance both grant Hunter's Mark); list it once.
+      if (!alwaysPreparedSpells.includes(grant.spellId)) alwaysPreparedSpells.push(grant.spellId);
     } else {
       const def = getSpellDef(grant.spellId);
       if (!def) {
@@ -68,6 +70,9 @@ export function resolveSpellcasting(
   let cantripsKnown = 0;
   const spellsKnownMap = new Map<SpellLevel, number>();
   for (const { grant } of spellChoiceGrants) {
+    // Always-prepared picks (e.g. Magic Initiate's level 1 spell) land in alwaysPreparedSpells,
+    // not knownSpells, so they don't count toward the known-spells target.
+    if (grant.alwaysPrepared && grant.spellLevel > 0) continue;
     if (grant.spellLevel === 0) {
       cantripsKnown += grant.count;
     } else {

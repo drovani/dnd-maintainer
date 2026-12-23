@@ -280,7 +280,7 @@ describe('resolveResourcePools', () => {
     });
   });
 
-  describe('proficiency-bonus max (Paladin Channel Divinity)', () => {
+  describe('proficiency-bonus max', () => {
     const CD_GRANT: GrantBundle['grants'][number] = {
       type: 'resource-pool',
       poolId: 'channel-divinity',
@@ -329,5 +329,34 @@ describe('resolveResourcePools', () => {
     ]);
     const pools = resolveResourcePools(bundles);
     expect(pools[0].source).toEqual({ origin: 'class', id: 'monk', level: 2 });
+  });
+});
+
+describe('ability-modifier pool max (War Priest)', () => {
+  const bundles: readonly GrantBundle[] = [
+    {
+      source: { origin: 'subclass', id: 'wardomain', classId: 'cleric', level: 3 },
+      grants: [
+        {
+          type: 'resource-pool',
+          poolId: 'war-priest',
+          max: { mode: 'ability-modifier', classId: 'cleric', ability: 'wis', minimum: 1 },
+          regen: 'short-rest',
+        },
+      ],
+    },
+  ];
+
+  it.each([
+    [4, 4],
+    [1, 1],
+    [0, 1],
+    [-1, 1],
+  ])('WIS modifier %i gives %i uses', (wis, expected) => {
+    expect(resolveResourcePools(bundles, { wis })[0].max).toBe(expected);
+  });
+
+  it('defaults to the minimum when no modifiers are passed', () => {
+    expect(resolveResourcePools(bundles)[0].max).toBe(1);
   });
 });

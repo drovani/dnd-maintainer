@@ -178,9 +178,9 @@ describe('resolveSpellcasting', () => {
   describe('half caster (paladin) spell slots', () => {
     const abilities = makeAbilities({ cha: 12 });
 
-    it('level 1: empty slots (not yet a caster)', () => {
+    it('level 1: two 1st-level slots (2024 half casters cast from level 1)', () => {
       const result = resolveSpellcasting(makePaladinBundles(1), abilities, 2, 1);
-      expect(result!.slots).toEqual([]);
+      expect(result!.slots).toEqual([2]);
     });
 
     it('level 5: [4, 2]', () => {
@@ -783,5 +783,29 @@ describe('preparedCount follows the casting class level in a multiclass build', 
     const bundles = [...classBundles('cleric', 1, 'wis'), ...classBundles('fighter', 9, 'str', 99)];
     const result = resolveSpellcasting(bundles, makeAbilities({ wis: 16 }), 4, 10);
     expect(result!.preparedCount).toBe(4);
+  });
+});
+
+describe('resolveSpellcasting — always-prepared dedupe', () => {
+  it('lists a spell granted by two sources once', () => {
+    const result = resolveSpellcasting(
+      [
+        {
+          source: { origin: 'class', id: 'ranger', level: 1 },
+          grants: [
+            { type: 'spellcasting', ability: 'wis', source: 'class' },
+            { type: 'spell', spellId: 'hunters-mark', alwaysPrepared: true },
+          ],
+        },
+        {
+          source: { origin: 'subclass', id: 'oathofvengeance', classId: 'paladin', level: 3 },
+          grants: [{ type: 'spell', spellId: 'hunters-mark', alwaysPrepared: true }],
+        },
+      ],
+      makeAbilities(),
+      2,
+      1
+    );
+    expect(result?.alwaysPreparedSpells).toEqual(['hunters-mark']);
   });
 });

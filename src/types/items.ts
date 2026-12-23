@@ -13,6 +13,10 @@ export type SlotFilter =
   | {
       readonly kind: 'armor';
       readonly category: ArmorCategory;
+    }
+  | {
+      /** Any musical instrument (gear flagged `instrument`). */
+      readonly kind: 'instrument';
     };
 
 export interface BundleSlot {
@@ -85,6 +89,8 @@ export interface GearDef {
   readonly id: string;
   readonly weight: number;
   readonly costGp: number;
+  /** Musical instruments, offered by `{ kind: 'instrument' }` bundle slots. */
+  readonly instrument?: true;
 }
 
 export interface PackDef {

@@ -154,6 +154,7 @@
       "skillChoice": "Choose {{count}} skill(s)",
       "languageChoice": "Choose {{count}} language(s)",
       "savingThrowChoice": "Choose {{count}} saving throw(s)",
+      "abilityChoice": "Choose {{count}} ability score(s) to increase by {{bonus}}",
       "toolChoice": "Choose {{count}} tool",
       "toolChoice_other": "Choose {{count}} tools",
       "expertiseChoice": "Choose {{count}} expertise",
@@ -170,6 +171,10 @@
       "unsupported": "Choice not yet supported: {{type}}",
       "remaining": "remaining",
       "fromSource": "from {{source}}"
+    },
+    "otherChoices": {
+      "title": "Other choices",
+      "description": "These choices aren't on any step above. Make them to finish the character."
     },
     "finalizeBlockers": {
       "title": "Before you can finalize:",
@@ -237,6 +242,13 @@
       "disabledSourceBook": "This option is from a source book not enabled for this campaign.",
       "alreadyGranted": "Already granted by another source",
       "alreadyKnown": "Already known",
+      "requiresLevel": "Requires level {{level}}",
+      "requiresAbility": "Requires {{abilities, list(type: disjunction)}} {{minimum}}+",
+      "requiresArmorTraining": "Requires {{armor}} armor training",
+      "requiresShieldTraining": "Requires Shield training",
+      "requiresSpellcasting": "Requires Spellcasting or Pact Magic",
+      "alreadyProficient": "Already proficient",
+      "abilityAtMax": "Already 20",
       "duplicatePick": "Also chosen under another pick. Uncheck it and choose a different spell."
     },
     "abilities": {
@@ -354,7 +366,8 @@
         "armorLight": "light armor",
         "armorMedium": "medium armor",
         "armorHeavy": "heavy armor",
-        "armorShield": "a shield"
+        "armorShield": "a shield",
+        "instrument": "a musical instrument"
       },
       "sections": {
         "loadout": "Loadout",
@@ -412,9 +425,15 @@
       "attacks": "Attacks",
       "resourcePools": "Resource Pools",
       "conditions": "Conditions",
+      "resistances": "Damage Resistances",
       "saveDC": "Save DC",
       "hitDice": "Hit Dice",
       "spellSlots": "Spell Slots"
+    },
+    "resistances": {
+      "none": "None",
+      "fiendishResilienceHint": "Choose a damage type other than Force when you finish a Short or Long Rest. You keep that Resistance until you choose another.",
+      "clear": "Clear"
     },
     "hitDice": {
       "dieLabel": "d{{die}} × {{count}}",
@@ -445,7 +464,8 @@
       "proficiencyBonus": "Proficiency Bonus",
       "speed": "Speed",
       "speedConditions": {
-        "not-enclosed": "while not in an enclosed space"
+        "not-enclosed": "while not in an enclosed space",
+        "wrath-of-the-sea": "while Wrath of the Sea is active"
       },
       "speedModes": {
         "fly": "Fly",
@@ -469,7 +489,8 @@
       "speedFt": "{{value}} ft",
       "qtyAndWeight": "Qty: {{qty}} | Wt: {{weight}}",
       "size": "Size",
-      "saveDC": "DC {{dc}} ({{ability}})"
+      "saveDC": "DC {{dc}} ({{ability}})",
+      "auraRadius": "Aura of Protection: {{radius}}-foot Emanation"
     },
     "personality": {
       "traits": "Traits",
@@ -539,7 +560,10 @@
       "abilities": "Complete the character builder to see ability scores.",
       "skills": "Complete the character builder to see skills.",
       "savingThrows": "Complete the character builder to see saving throws.",
-      "combat": "Complete the character builder to see combat stats."
+      "combat": "Complete the character builder to see combat stats.",
+      "personality": "No personality details yet. Use the edit button to add traits, ideals, bonds, and flaws.",
+      "backstory": "No backstory yet. Use the edit button to add one.",
+      "appearance": "No appearance description yet. Use the edit button to add one."
     },
     "buildError": {
       "abilities": "Unable to compute ability scores: {{message}}",

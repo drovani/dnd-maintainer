@@ -28,6 +28,7 @@ import { CLASS_SOURCES } from '@/lib/sources/classes';
 import { SUBCLASS_SOURCES, SUBCLASS_IDS, SUBCLASS_IDS_BY_CLASS, isSubclassId } from '@/lib/sources/subclasses';
 import { BACKGROUND_SOURCES } from '@/lib/sources/backgrounds';
 import { FEAT_SOURCES } from '@/lib/sources/feats';
+import { featInstanceId, rekeyFeatGrants } from '@/lib/sources/feat-instances';
 import { ITEM_SOURCES } from '@/lib/sources/items';
 import { FIGHTING_STYLE_SOURCES, getFightingStyleSource } from '@/lib/sources/fighting-styles';
 import { getSpellsForList } from '@/lib/sources/spells';
@@ -123,7 +124,7 @@ export function gateGrantsByMinClassLevel(
       }
       return classLevel >= min;
     });
-    return kept.length === bundle.grants.length ? bundle : { source: bundle.source, grants: kept };
+    return kept.length === bundle.grants.length ? bundle : { ...bundle, grants: kept };
   });
   return { bundles: gated, warnings };
 }
@@ -237,38 +238,8 @@ export function collectBundles(build: CharacterBuild): CollectBundlesResult {
     }
   }
 
-  // Spell-choice decisions — expand chosen spellIds into individual spell grants so the
-  // resolver's collectGrantsByType('spell') loop picks them up.
-  const allSpellChoiceGrants: { grant: SpellChoiceGrant; source: SourceTag }[] = [];
-  for (const bundle of bundles) {
-    for (const grant of bundle.grants) {
-      if (grant.type === 'spell-choice') {
-        allSpellChoiceGrants.push({ grant: grant as SpellChoiceGrant, source: bundle.source });
-      }
-    }
-  }
-
-  for (const { grant, source } of allSpellChoiceGrants) {
-    const decision = build.choices[grant.key];
-    if (decision?.type === 'spell-choice') {
-      const pool = getSpellsForList(grant.spellList, grant.spellLevel);
-      for (const spellId of decision.spellIds) {
-        if (!pool.some((s) => s.id === spellId)) {
-          const msg = `spell-choice "${grant.key}" decision references spell "${spellId}" not in ${grant.spellList} list at level ${grant.spellLevel}`;
-          warnings.push(msg);
-          logger.warn(msg);
-          continue;
-        }
-        bundles.push({
-          source,
-          grants: [{ type: 'spell', spellId, alwaysPrepared: false }],
-        });
-      }
-    }
-  }
-
   // Damage-type choices — expand chosen damage type into a feature grant whose id
-  // is `${featureIdPrefix}-${chosenDamageType}` (e.g. zealot-divine-fury-radiant).
+  // is `${featureIdPrefix}-${chosenDamageType}` (no shipped source uses damage-choice today).
   const allDamageChoiceGrants: { grant: DamageTypeChoiceGrant; source: SourceTag }[] = [];
   for (const bundle of bundles) {
     for (const grant of bundle.grants) {
@@ -375,20 +346,37 @@ export function collectBundles(build: CharacterBuild): CollectBundlesResult {
     }
   }
 
-  for (const { grant } of allFeatChoiceGrants) {
+  // Expand in the order the feats were acquired (species first, then levels in the order they
+  // were taken), not in bundle order, which groups levels by class. The first copy of a
+  // repeatable feat keeps the plain keys, so this order decides which copy that is, and it
+  // must agree with the level-up dialog, which treats the newest pick as the later copy.
+  const acquiredAt = (source: SourceTag): number => {
+    if (source.origin !== 'class' && source.origin !== 'subclass') return -1;
+    const classId = source.origin === 'class' ? source.id : source.classId;
+    const position = build.levels.findIndex((l) => l.classId === classId && l.classLevel === source.level);
+    return position === -1 ? Number.MAX_SAFE_INTEGER : position;
+  };
+  const orderedFeatChoiceGrants = [...allFeatChoiceGrants].sort((a, b) => acquiredAt(a.source) - acquiredAt(b.source));
+
+  for (const { grant } of orderedFeatChoiceGrants) {
     const decision = build.choices[grant.key];
     if (decision?.type === 'feat-choice') {
-      if (expandedFeats.has(decision.featId)) continue; // already expanded by background or build.feats pass
       const featSource = getFeatSource(decision.featId);
-      if (featSource) {
-        const tag: SourceTag = { origin: 'feat', id: decision.featId };
-        bundles.push({ source: tag, grants: featSource.grants });
-        expandedFeats.add(decision.featId);
-      } else {
-        const msg = `No source data found for feat-choice decision "${decision.featId}" — feat grants will be empty`;
-        warnings.push(msg);
-        logger.warn(msg);
+      const alreadyExpanded = expandedFeats.has(decision.featId);
+      // A pick that can't be honoured (an unknown feat, or a non-repeatable feat the character
+      // already has) is not expanded. With no bundle carrying its key, the resolver reports the
+      // feat-choice as pending, so the user is asked to pick again instead of shown a warning.
+      if (!featSource || (alreadyExpanded && !featSource.repeatable)) {
+        logger.debug(`feat-choice "${grant.key}" pick "${decision.featId}" not honoured — left pending`);
+        continue;
       }
+      const tag: SourceTag = { origin: 'feat', id: decision.featId };
+      // Later copies of a repeatable feat get their own sub-choice keys (see feat-instances.ts).
+      const grants = alreadyExpanded
+        ? rekeyFeatGrants(featSource.grants, decision.featId, featInstanceId(decision.featId, grant.key))
+        : featSource.grants;
+      bundles.push({ source: tag, grants, fromChoice: grant.key });
+      expandedFeats.add(decision.featId);
     }
   }
 
@@ -425,8 +413,17 @@ export function collectBundles(build: CharacterBuild): CollectBundlesResult {
     }
   }
 
+  // Features the character has so far, so an option whose feature is already on the character
+  // (Magic Initiate Cleric from Acolyte, or from an earlier copy of the feat) isn't granted twice.
+  const ownedFeatureIds = new Set<string>();
+  for (const bundle of bundles) {
+    for (const grant of bundle.grants) {
+      if (grant.type === 'feature') ownedFeatureIds.add(grant.feature.id);
+    }
+  }
+
   for (const { grant, source } of allFeatureChoiceGrants) {
-    // ClassStep handles 'class' and 'subclass' origins; OriginStep handles 'feat'.
+    // ClassStep handles 'class' and 'subclass' origins; OriginStep handles every 'feat'.
     // Any other origin (e.g. 'item') would produce an invisible pending choice;
     // surface as a warning so the CharacterBuilder amber banner shows it instead of failing silently.
     if (source.origin !== 'class' && source.origin !== 'feat' && source.origin !== 'subclass') {
@@ -436,17 +433,50 @@ export function collectBundles(build: CharacterBuild): CollectBundlesResult {
     }
 
     const decision = build.choices[grant.key];
-    if (decision?.type === 'feature-choice') {
-      const option = grant.options.find((o) => o.optionId === decision.optionId);
-      if (option) {
+    if (decision?.type !== 'feature-choice') continue;
+    const option = grant.options.find((o) => o.optionId === decision.optionId);
+    // A pick that can't be honoured (an option that no longer exists, or one whose feature the
+    // character already has) is not expanded. The resolver then reports the choice as pending
+    // and the picker shows which options are available.
+    if (!option || ownedFeatureIds.has(option.featureId)) {
+      logger.debug(`feature-choice "${grant.key}" pick "${decision.optionId}" not honoured — left pending`);
+      continue;
+    }
+    bundles.push({
+      source,
+      grants: [{ type: 'feature', feature: { id: option.featureId } }, ...option.grants],
+      fromChoice: grant.key,
+    });
+    ownedFeatureIds.add(option.featureId);
+  }
+
+  // Spell-choice decisions — expand chosen spellIds into individual spell grants so the
+  // resolver's collectGrantsByType('spell') loop picks them up. Runs after the background, feat
+  // and feature-choice passes so spell picks they grant (e.g. Magic Initiate) are expanded too.
+  const allSpellChoiceGrants: { grant: SpellChoiceGrant; source: SourceTag }[] = [];
+  for (const bundle of bundles) {
+    for (const grant of bundle.grants) {
+      if (grant.type === 'spell-choice') {
+        allSpellChoiceGrants.push({ grant: grant as SpellChoiceGrant, source: bundle.source });
+      }
+    }
+  }
+
+  for (const { grant, source } of allSpellChoiceGrants) {
+    const decision = build.choices[grant.key];
+    if (decision?.type === 'spell-choice') {
+      const pool = getSpellsForList(grant.spellList, grant.spellLevel);
+      for (const spellId of decision.spellIds) {
+        if (!pool.some((s) => s.id === spellId)) {
+          const msg = `spell-choice "${grant.key}" decision references spell "${spellId}" not in ${grant.spellList} list at level ${grant.spellLevel}`;
+          warnings.push(msg);
+          logger.warn(msg);
+          continue;
+        }
         bundles.push({
           source,
-          grants: [{ type: 'feature', feature: { id: option.featureId } }, ...option.grants],
+          grants: [{ type: 'spell', spellId, alwaysPrepared: grant.alwaysPrepared ?? false }],
         });
-      } else {
-        const msg = `feature-choice "${grant.key}" decision references unknown option "${decision.optionId}"`;
-        warnings.push(msg);
-        logger.warn(msg);
       }
     }
   }
