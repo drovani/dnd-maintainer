@@ -264,11 +264,28 @@ export function getPactMagicSlots(level: number): { readonly count: number; read
   return PACT_MAGIC_PROGRESSION[level] ?? { count: 0, slotLevel: 0 };
 }
 
-const PREPARED_CASTER_CLASSES: ReadonlySet<string> = new Set(['cleric', 'druid', 'wizard', 'paladin', 'ranger']);
+// 2024 PHB / SRD 5.2.1 "Prepared Spells" column of each spellcasting class table, levels 1–20.
+// In 2024 every caster prepares a fixed number of spells per level; the count no longer
+// depends on the spellcasting ability modifier.
+const FULL_CASTER_PREPARED = [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22] as const;
+const HALF_CASTER_PREPARED = [2, 3, 4, 5, 6, 6, 7, 7, 9, 9, 10, 10, 11, 11, 12, 12, 14, 14, 15, 15] as const;
+const PREPARED_SPELLS_BY_CLASS: Readonly<Partial<Record<ClassId, readonly number[]>>> = {
+  bard: FULL_CASTER_PREPARED,
+  cleric: FULL_CASTER_PREPARED,
+  druid: FULL_CASTER_PREPARED,
+  sorcerer: [2, 4, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22],
+  wizard: [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 18, 19, 21, 22, 23, 24, 25],
+  paladin: HALF_CASTER_PREPARED,
+  ranger: HALF_CASTER_PREPARED,
+  warlock: [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15],
+};
 
-export function getPreparedSpellCount(classId: string, classLevel: number, abilityMod: number): number {
-  if (!PREPARED_CASTER_CLASSES.has(classId)) return 0;
-  return Math.max(1, classLevel + abilityMod);
+/** Number of level 1+ spells a class prepares at `classLevel` (2024 class tables). 0 for non-casters. */
+export function getPreparedSpellCount(classId: ClassId, classLevel: number): number {
+  const table = PREPARED_SPELLS_BY_CLASS[classId];
+  const level = Math.floor(classLevel);
+  if (!table || level < 1) return 0;
+  return table[Math.min(level, 20) - 1];
 }
 
 export interface DndSpecies {
