@@ -17,6 +17,7 @@ import {
   STANDARD_ARRAY,
 } from '@/lib/dnd-helpers';
 import type { AbilityKey } from '@/lib/dnd-helpers';
+import { STANDARD_ABILITY_MAX, standardAbilityTotal } from '@/lib/resolver/abilities';
 import type { AbilityScores } from '@/types/database';
 import { Check, ChevronDown, ChevronUp, Dices, TrendingDown, TrendingUp } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -210,8 +211,9 @@ export function AbilitiesStep() {
     const cur = backgroundAsiAllocation[ability] ?? 0;
     if (backgroundAsiPointsUsed >= backgroundAsiGrant.points) return false;
     if (cur >= BACKGROUND_ASI_PER_ABILITY_MAX) return false;
-    const currentTotal = context.resolved?.abilities[ability].total ?? 10;
-    if (currentTotal + 1 > 20) return false;
+    const resolvedAbility = context.resolved?.abilities[ability];
+    const currentTotal = resolvedAbility ? standardAbilityTotal(resolvedAbility) : 10;
+    if (currentTotal + 1 > STANDARD_ABILITY_MAX) return false;
     return true;
   };
 

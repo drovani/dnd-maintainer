@@ -1,6 +1,7 @@
 import type { GrantBundle } from '@/types/sources';
 import type { ResolvedResourcePool } from '@/types/resolved';
 import type { PsionicDieSize } from '@/types/grants';
+import type { AbilityKey } from '@/types/database';
 import { collectGrantsByType, getClassLevel } from '@/lib/resolver/helpers';
 import { getProficiencyBonus } from '@/lib/dnd-helpers';
 import { getLogger } from '@/lib/logger';
@@ -23,13 +24,18 @@ function stepValueForLevel(
   return value;
 }
 
-export function resolveResourcePools(bundles: readonly GrantBundle[]): readonly ResolvedResourcePool[] {
+export function resolveResourcePools(
+  bundles: readonly GrantBundle[],
+  abilityModifiers: Readonly<Partial<Record<AbilityKey, number>>> = {}
+): readonly ResolvedResourcePool[] {
   const pools: ResolvedResourcePool[] = [];
   for (const { grant, source } of collectGrantsByType(bundles, 'resource-pool')) {
     const { max: maxSpec } = grant;
     let max: number;
     if (maxSpec.mode === 'fixed') {
       max = maxSpec.value;
+    } else if (maxSpec.mode === 'ability-modifier') {
+      max = Math.max(maxSpec.minimum, abilityModifiers[maxSpec.ability] ?? 0);
     } else {
       // class-level, level-steps, and proficiency-bonus all key off the character's level in the named class.
       const level = getClassLevel(bundles, maxSpec.classId);

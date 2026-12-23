@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { AbilityKey } from '@/lib/dnd-helpers';
+import { STANDARD_ABILITY_MAX, standardAbilityTotal } from '@/lib/resolver/abilities';
 import type { PendingChoice, ResolvedCharacter } from '@/types/resolved';
 import type { ChoiceKey, ChoiceDecision } from '@/types/choices';
 import { useTranslation } from 'react-i18next';
@@ -45,9 +46,11 @@ export function AsiAllocator({ choice, abilities, currentDecision, onDecide, onC
 
   const increment = (ability: AbilityKey) => {
     const current = allocation[ability] ?? 0;
-    const currentTotal = abilities[ability].total;
+    // Compare against the standard-capped part of the score so raised-ceiling capstones
+    // (Primal Champion, Body and Mind) don't block a legal allocation.
+    const currentTotal = standardAbilityTotal(abilities[ability]);
     if (pointsRemaining <= 0) return;
-    if (currentTotal + current + 1 > 20) return;
+    if (currentTotal + current + 1 > STANDARD_ABILITY_MAX) return;
     applyChange({ ...allocation, [ability]: current + 1 });
   };
 
