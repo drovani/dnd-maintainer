@@ -642,10 +642,10 @@ describe('getSubclassSource — Circle of the Land', () => {
     expect(getSubclassSource('circleland')).toBeDefined();
   });
 
-  it('circleland has 3 feature levels (L3, L6, L10)', () => {
+  it('circleland has 4 feature levels (L3, L6, L10, L14)', () => {
     const source = getSubclassSource('circleland');
-    expect(source?.features).toHaveLength(3);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10]);
+    expect(source?.features).toHaveLength(4);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10, 14]);
   });
 
   it('circleland level 3 grants lands-aid and terrain feature-choice (2024 PHB — no bonus-cantrip)', () => {
@@ -698,17 +698,22 @@ describe('getSubclassSource — Circle of the Moon', () => {
     expect(getSubclassSource('circlemoon')).toBeDefined();
   });
 
-  it('circlemoon has 3 feature levels (L3, L6, L10)', () => {
+  it('circlemoon has 4 feature levels (L3, L6, L10, L14)', () => {
     const source = getSubclassSource('circlemoon');
-    expect(source?.features).toHaveLength(3);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10]);
+    expect(source?.features).toHaveLength(4);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10, 14]);
   });
 
-  it('circlemoon level 3 grants 2 features: circle-forms and improved-wild-shape', () => {
+  it('circlemoon level 3 grants circle-forms, circle-spells and the catalogued circle spells', () => {
     const source = getSubclassSource('circlemoon');
     const level3 = source?.features.find((f) => f.classLevel === 3);
-    expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(2);
+    expect(level3?.grants).toContainEqual({ type: 'spell', spellId: 'starry-wisp', alwaysPrepared: false });
+    expect(level3?.grants).toContainEqual({
+      type: 'spell',
+      spellId: 'mass-cure-wounds',
+      alwaysPrepared: true,
+      minClassLevel: 9,
+    });
     expect(level3?.grants).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -717,7 +722,7 @@ describe('getSubclassSource — Circle of the Moon', () => {
         }),
         expect.objectContaining({
           type: 'feature',
-          feature: expect.objectContaining({ id: 'circlemoon-improved-wild-shape' }),
+          feature: expect.objectContaining({ id: 'circlemoon-circle-spells' }),
         }),
       ])
     );
@@ -734,15 +739,18 @@ describe('getSubclassSource — Circle of the Moon', () => {
     });
   });
 
-  it('circlemoon level 10 grants elemental-wild-shape feature', () => {
+  it('circlemoon level 10 grants moonlight-step with a WIS-modifier pool', () => {
     const source = getSubclassSource('circlemoon');
     const level10 = source?.features.find((f) => f.classLevel === 10);
-    expect(level10).toBeDefined();
-    expect(level10?.grants).toHaveLength(1);
-    expect(level10?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'circlemoon-elemental-wild-shape' },
-    });
+    expect(level10?.grants).toEqual([
+      { type: 'feature', feature: { id: 'circlemoon-moonlight-step' } },
+      {
+        type: 'resource-pool',
+        poolId: 'moonlight-step',
+        max: { mode: 'ability-modifier', classId: 'druid', ability: 'wis', minimum: 1 },
+        regen: 'long-rest',
+      },
+    ]);
   });
 });
 
@@ -751,21 +759,19 @@ describe('getSubclassSource — Circle of the Sea', () => {
     expect(getSubclassSource('circlesea')).toBeDefined();
   });
 
-  it('circlesea has 3 feature levels (L3, L6, L10)', () => {
+  it('circlesea has 4 feature levels (L3, L6, L10, L14)', () => {
     const source = getSubclassSource('circlesea');
-    expect(source?.features).toHaveLength(3);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10]);
+    expect(source?.features).toHaveLength(4);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10, 14]);
   });
 
-  it('circlesea level 3 grants 1 feature: wrath-of-the-sea', () => {
+  it('circlesea level 3 grants circle-spells and wrath-of-the-sea', () => {
     const source = getSubclassSource('circlesea');
     const level3 = source?.features.find((f) => f.classLevel === 3);
-    expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(1);
-    expect(level3?.grants[0]).toMatchObject({
-      type: 'feature',
-      feature: { id: 'circlesea-wrath-of-the-sea' },
-    });
+    const features = level3?.grants.filter((g) => g.type === 'feature').map((g) => g.feature.id);
+    expect(features).toEqual(['circlesea-circle-spells', 'circlesea-wrath-of-the-sea']);
+    const spells = level3?.grants.filter((g) => g.type === 'spell').map((g) => g.spellId);
+    expect(spells).toEqual(['ray-of-frost', 'fog-cloud', 'lightning-bolt', 'ice-storm', 'hold-monster']);
   });
 
   it('circlesea level 6 grants 2 items: walk-equivalent swim speed grant and aquatic-affinity feature', () => {
@@ -792,7 +798,12 @@ describe('getSubclassSource — Circle of the Sea', () => {
     expect(level10?.grants).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ type: 'feature', feature: expect.objectContaining({ id: 'circlesea-stormborn' }) }),
-        expect.objectContaining({ type: 'speed', mode: 'fly', value: 30, condition: 'not-enclosed' }),
+        expect.objectContaining({
+          type: 'speed',
+          mode: 'fly',
+          value: 'walk-equivalent',
+          condition: 'wrath-of-the-sea',
+        }),
       ])
     );
   });
@@ -803,17 +814,18 @@ describe('getSubclassSource — Circle of Stars', () => {
     expect(getSubclassSource('circlestars')).toBeDefined();
   });
 
-  it('circlestars has 3 feature levels (L3, L6, L10)', () => {
+  it('circlestars has 4 feature levels (L3, L6, L10, L14)', () => {
     const source = getSubclassSource('circlestars');
-    expect(source?.features).toHaveLength(3);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10]);
+    expect(source?.features).toHaveLength(4);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 6, 10, 14]);
   });
 
-  it('circlestars level 3 grants 2 features: star-map and starry-form', () => {
+  it('circlestars level 3 grants star-map, starry-form, Guidance and Guiding Bolt', () => {
     const source = getSubclassSource('circlestars');
     const level3 = source?.features.find((f) => f.classLevel === 3);
-    expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(2);
+    expect(level3?.grants).toHaveLength(4);
+    expect(level3?.grants).toContainEqual({ type: 'spell', spellId: 'guidance', alwaysPrepared: false });
+    expect(level3?.grants).toContainEqual({ type: 'spell', spellId: 'guiding-bolt', alwaysPrepared: true });
     expect(level3?.grants).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -828,7 +840,7 @@ describe('getSubclassSource — Circle of Stars', () => {
     );
   });
 
-  it('circlestars level 6 grants cosmic-omen feature + its once-per-rest Reaction pool', () => {
+  it('circlestars level 6 grants cosmic-omen feature + its WIS-modifier Reaction pool', () => {
     const source = getSubclassSource('circlestars');
     const level6 = source?.features.find((f) => f.classLevel === 6);
     expect(level6).toBeDefined();
@@ -842,7 +854,7 @@ describe('getSubclassSource — Circle of Stars', () => {
         expect.objectContaining({
           type: 'resource-pool',
           poolId: 'cosmic-omen-use',
-          max: { mode: 'fixed', value: 1 },
+          max: { mode: 'ability-modifier', classId: 'druid', ability: 'wis', minimum: 1 },
           regen: 'long-rest',
         }),
       ])
@@ -3925,5 +3937,29 @@ describe('Sorcerer Draconic Sorcery Dragon Ancestor resolver integration', () =>
     });
     const featureIds = resolved.features.map((f) => f.feature.id);
     expect(featureIds).toContain('draconicsorcery-dragon-ancestor-red');
+  });
+});
+
+describe('Druid circles — level 14 milestones (#273)', () => {
+  it.each([
+    ['circleland', 'circleland-natures-sanctuary'],
+    ['circlemoon', 'circlemoon-lunar-form'],
+    ['circlesea', 'circlesea-oceanic-gift'],
+    ['circlestars', 'circlestars-full-of-stars'],
+  ] as const)('%s grants %s at druid level 14', (subclassId, featureId) => {
+    const level14 = getSubclassSource(subclassId)?.features.find((f) => f.classLevel === 14);
+    expect(level14?.grants).toEqual([{ type: 'feature', feature: { id: featureId } }]);
+  });
+
+  it.each([
+    ['arid', 'fire'],
+    ['polar', 'cold'],
+    ['temperate', 'lightning'],
+    ['tropical', 'poison'],
+  ])("Circle of the Land %s grants %s Resistance from druid level 10 (Nature's Ward)", (land, damageType) => {
+    const level3 = getSubclassSource('circleland')?.features.find((f) => f.classLevel === 3);
+    const choice = level3?.grants.find((g) => g.type === 'feature-choice');
+    const option = choice?.type === 'feature-choice' ? choice.options.find((o) => o.optionId === land) : undefined;
+    expect(option?.grants).toContainEqual({ type: 'resistance', damageType, minClassLevel: 10 });
   });
 });

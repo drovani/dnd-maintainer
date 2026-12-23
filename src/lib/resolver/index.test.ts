@@ -31,6 +31,23 @@ describe('resolveCharacter', () => {
     expect(result.resistances[0].sources[0]).toEqual({ origin: 'species', id: 'tiefling' });
   });
 
+  it('merges two grants of the same resistance into one entry with both sources', () => {
+    const land = { origin: 'subclass', id: 'circleland', classId: 'druid', level: 3 } as const;
+    const bundles: readonly GrantBundle[] = [
+      { source: { origin: 'species', id: 'tiefling' }, grants: [{ type: 'resistance', damageType: 'fire' }] },
+      {
+        source: land,
+        grants: [
+          { type: 'resistance', damageType: 'fire' },
+          { type: 'resistance', damageType: 'cold' },
+        ],
+      },
+    ];
+    const result = resolveCharacter({ ...baseInput, bundles });
+    expect(result.resistances.map((r) => r.value)).toEqual(['fire', 'cold']);
+    expect(result.resistances[0].sources).toEqual([{ origin: 'species', id: 'tiefling' }, land]);
+  });
+
   it('returns a valid ResolvedCharacter for empty input', () => {
     const result = resolveCharacter(baseInput);
 

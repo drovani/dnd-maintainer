@@ -446,6 +446,8 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
                   { type: 'spell', spellId: 'blight', alwaysPrepared: true, minClassLevel: 7 },
                   // L9: spell level 5
                   { type: 'spell', spellId: 'wall-of-stone', alwaysPrepared: true, minClassLevel: 9 },
+                  // L10 Nature's Ward: Resistance to this land's damage type.
+                  { type: 'resistance', damageType: 'fire', minClassLevel: 10 },
                 ],
               },
               {
@@ -463,6 +465,8 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
                   { type: 'spell', spellId: 'ice-storm', alwaysPrepared: true, minClassLevel: 7 },
                   // L9: spell level 5
                   { type: 'spell', spellId: 'cone-of-cold', alwaysPrepared: true, minClassLevel: 9 },
+                  // L10 Nature's Ward: Resistance to this land's damage type.
+                  { type: 'resistance', damageType: 'cold', minClassLevel: 10 },
                 ],
               },
               {
@@ -480,6 +484,8 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
                   { type: 'spell', spellId: 'freedom-of-movement', alwaysPrepared: true, minClassLevel: 7 },
                   // L9: spell level 5
                   { type: 'spell', spellId: 'tree-stride', alwaysPrepared: true, minClassLevel: 9 },
+                  // L10 Nature's Ward: Resistance to this land's damage type.
+                  { type: 'resistance', damageType: 'lightning', minClassLevel: 10 },
                 ],
               },
               {
@@ -497,6 +503,8 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
                   { type: 'spell', spellId: 'polymorph', alwaysPrepared: true, minClassLevel: 7 },
                   // L9: spell level 5
                   { type: 'spell', spellId: 'insect-plague', alwaysPrepared: true, minClassLevel: 9 },
+                  // L10 Nature's Ward: Resistance to this land's damage type.
+                  { type: 'resistance', damageType: 'poison', minClassLevel: 10 },
                 ],
               },
             ],
@@ -509,7 +517,13 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       },
       {
         classLevel: 10,
+        // The land-specific Resistance is granted by the chosen land option (minClassLevel 10).
+        // Immunity to the Poisoned condition has no grant type yet, so it is description-only.
         grants: [{ type: 'feature', feature: { id: 'circleland-natures-ward' } }],
+      },
+      {
+        classLevel: 14,
+        grants: [{ type: 'feature', feature: { id: 'circleland-natures-sanctuary' } }],
       },
     ] satisfies readonly SubclassFeature[],
   },
@@ -518,26 +532,43 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          // Circle Forms: Wild Shape up to CR = floor(druid level / 3), min CR 1; swim/fly speed allowed at L3
-          // Wild Shape mechanics (CR cap, resource pools) modeled as inert feature grant
+          // Circle Forms: Wild Shape up to CR = floor(druid level / 3), with temp HP and AC = 13 + WIS.
+          // Wild Shape mechanics (CR cap, resource pools) modeled as an inert feature.
           { type: 'feature', feature: { id: 'circlemoon-circle-forms' } },
-          // Improved Wild Shape: use Wild Shape as Bonus Action; 2 uses replenish on Short Rest
-          { type: 'feature', feature: { id: 'circlemoon-improved-wild-shape' } },
+          // Circle of the Moon Spells, always prepared and gated by druid level. Conjure Animals (L5)
+          // and Fount of Moonlight (L7) aren't in the spell catalog yet, so only the description lists them.
+          { type: 'feature', feature: { id: 'circlemoon-circle-spells' } },
+          { type: 'spell', spellId: 'starry-wisp', alwaysPrepared: false },
+          { type: 'spell', spellId: 'cure-wounds', alwaysPrepared: true },
+          { type: 'spell', spellId: 'moonbeam', alwaysPrepared: true },
+          { type: 'spell', spellId: 'mass-cure-wounds', alwaysPrepared: true, minClassLevel: 9 },
         ],
       },
       {
         classLevel: 6,
         grants: [
-          // Expend spell slot while in Wild Shape to regain 1d8 HP per spell slot level
+          // Lunar Radiance (attacks may deal Radiant damage) and Increased Toughness (add WIS to CON
+          // saves) while in a Wild Shape form. Conditional, so description-only.
           { type: 'feature', feature: { id: 'circlemoon-improved-circle-forms' } },
         ],
       },
       {
         classLevel: 10,
         grants: [
-          // Expend 2 Wild Shape uses to transform into an Air/Earth/Fire/Water Elemental
-          { type: 'feature', feature: { id: 'circlemoon-elemental-wild-shape' } },
+          // Moonlight Step: Bonus Action teleport up to 30 ft; WIS-mod uses per Long Rest (2024 PHB,
+          // replaces the 2014 Elemental Wild Shape).
+          { type: 'feature', feature: { id: 'circlemoon-moonlight-step' } },
+          {
+            type: 'resource-pool',
+            poolId: 'moonlight-step',
+            max: { mode: 'ability-modifier', classId: 'druid', ability: 'wis', minimum: 1 },
+            regen: 'long-rest',
+          },
         ],
+      },
+      {
+        classLevel: 14,
+        grants: [{ type: 'feature', feature: { id: 'circlemoon-lunar-form' } }],
       },
     ] satisfies readonly SubclassFeature[],
   },
@@ -546,28 +577,41 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          // Wrath of the Sea aura within 10 ft on Wild Shape entry; Bonus Action cold/lightning damage
+          // Circle of the Sea Spells, always prepared and gated by druid level. Gust of Wind, Shatter,
+          // Thunderwave, Water Breathing, Control Water and Conjure Elemental aren't in the spell
+          // catalog yet, so only the description lists them.
+          { type: 'feature', feature: { id: 'circlesea-circle-spells' } },
+          { type: 'spell', spellId: 'ray-of-frost', alwaysPrepared: false },
+          { type: 'spell', spellId: 'fog-cloud', alwaysPrepared: true },
+          { type: 'spell', spellId: 'lightning-bolt', alwaysPrepared: true, minClassLevel: 5 },
+          { type: 'spell', spellId: 'ice-storm', alwaysPrepared: true, minClassLevel: 7 },
+          { type: 'spell', spellId: 'hold-monster', alwaysPrepared: true, minClassLevel: 9 },
+          // Wrath of the Sea: expend a Wild Shape use for a 5-ft Emanation that deals Cold damage and pushes.
           { type: 'feature', feature: { id: 'circlesea-wrath-of-the-sea' } },
         ],
       },
       {
         classLevel: 6,
         grants: [
-          // Aquatic Affinity: swim speed equals the Druid's walking speed (resolved from species walk).
+          // Aquatic Affinity: Wrath of the Sea's Emanation grows to 10 ft, and a Swim Speed equal to
+          // the Druid's Speed.
           { type: 'speed', mode: 'swim', value: 'walk-equivalent' },
-          // Underwater breathing is a distinct feature; both grants are required for full Aquatic Affinity
           { type: 'feature', feature: { id: 'circlesea-aquatic-affinity' } },
         ],
       },
       {
         classLevel: 10,
         grants: [
-          // Stormborn: Fly speed 30 ft while not in an enclosed space (2024 PHB). Modeled as a
-          // condition-tagged speed grant (descriptive, not runtime-evaluated) plus the feature
-          // grant for the full description — mirrors the L6 Aquatic Affinity speed+feature pairing.
+          // Stormborn: while Wrath of the Sea is active, a Fly Speed equal to your Speed and Resistance
+          // to Cold, Lightning and Thunder. The fly speed is a condition-tagged (display-only) grant;
+          // the resistances are conditional, so they stay in the description.
           { type: 'feature', feature: { id: 'circlesea-stormborn' } },
-          { type: 'speed', mode: 'fly', value: 30, condition: 'not-enclosed' },
+          { type: 'speed', mode: 'fly', value: 'walk-equivalent', condition: 'wrath-of-the-sea' },
         ],
+      },
+      {
+        classLevel: 14,
+        grants: [{ type: 'feature', feature: { id: 'circlesea-oceanic-gift' } }],
       },
     ] satisfies readonly SubclassFeature[],
   },
@@ -576,8 +620,10 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          // Star Map: grants access to Archer/Chalice/Dragon constellation forms on Wild Shape activation
+          // Star Map: a spellcasting focus; Guidance and Guiding Bolt always prepared.
           { type: 'feature', feature: { id: 'circlestars-star-map' } },
+          { type: 'spell', spellId: 'guidance', alwaysPrepared: false },
+          { type: 'spell', spellId: 'guiding-bolt', alwaysPrepared: true },
           // Starry Form: use Wild Shape to manifest a constellation (Archer, Chalice, or Dragon)
           { type: 'feature', feature: { id: 'circlestars-starry-form' } },
         ],
@@ -586,18 +632,26 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
         classLevel: 6,
         grants: [
           // After each Long Rest, roll d6: even = Weal, odd = Woe; Reaction to add/subtract d6 from rolls.
-          // The Weal/Woe runtime state (which is active) is not modeled here — only the once-per-rest
-          // Reaction use, which resets on a Long Rest.
+          // The Weal/Woe state isn't modeled; the Reaction uses (WIS modifier, min 1) reset on a Long Rest.
           { type: 'feature', feature: { id: 'circlestars-cosmic-omen' } },
-          { type: 'resource-pool', poolId: 'cosmic-omen-use', max: { mode: 'fixed', value: 1 }, regen: 'long-rest' },
+          {
+            type: 'resource-pool',
+            poolId: 'cosmic-omen-use',
+            max: { mode: 'ability-modifier', classId: 'druid', ability: 'wis', minimum: 1 },
+            regen: 'long-rest',
+          },
         ],
       },
       {
         classLevel: 10,
         grants: [
-          // Starry Form improvements: Archer d10, Chalice d8, Dragon fly speed; Bonus Action to switch form
+          // Starry Form improvements: Archer/Chalice 2d8, Dragon fly speed; change constellation each turn
           { type: 'feature', feature: { id: 'circlestars-twinkling-constellations' } },
         ],
+      },
+      {
+        classLevel: 14,
+        grants: [{ type: 'feature', feature: { id: 'circlestars-full-of-stars' } }],
       },
     ] satisfies readonly SubclassFeature[],
   },
