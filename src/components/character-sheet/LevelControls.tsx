@@ -43,7 +43,8 @@ export function LevelControls({ classId }: LevelControlsProps) {
   const alreadyChosenStyles = useMemo((): readonly FightingStyleId[] => {
     const styles: FightingStyleId[] = [];
     for (const row of rows) {
-      if (row.choices) {
+      // Rows removed by a level-down keep their choices until restored; they don't count.
+      if (row.choices && row.deleted_at == null) {
         for (const decision of Object.values(row.choices)) {
           if (decision.type === 'fighting-style-choice') {
             styles.push(...(decision.styles as FightingStyleId[]));

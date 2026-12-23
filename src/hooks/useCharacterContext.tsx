@@ -15,6 +15,7 @@ import { reconstructBuild } from '@/lib/build-reconstruction';
 import { collectBundles, getSpeciesSource } from '@/lib/sources/index';
 import { CLASS_SOURCES } from '@/lib/sources/classes';
 import { SUBCLASS_IDS_BY_CLASS } from '@/lib/sources/subclasses';
+import { findChoiceGrantLevel } from '@/lib/choice-grant-level';
 import { resolveCharacter, type PersistedItem } from '@/lib/resolver/index';
 import { toast } from 'sonner';
 import i18next from 'i18next';
@@ -74,8 +75,9 @@ function resolveSubclassToClassId(subclassId: string): string {
  *
  * Key format: `category:origin:id:index`
  * Keys with `:species:`, `:background:`, or `:feat:` go to sequence-0 (the creation row).
- * Keys with `:class:` go to the matching level row (by class_id embedded in the key).
- * Keys with `:subclass:` resolve the parent class then go to its first active level row.
+ * Keys with `:class:` or `:subclass:` go to the active row of the class level whose grant declares
+ * the key (see findChoiceGrantLevel), so a level-down also drops that level's decisions. Keys no
+ * grant declares fall back to the class's (or the subclass's parent class's) first active row.
  * Unknown origins cause `parseChoiceKey` to throw.
  * Also throws if origin is 'class' but no active level row exists for the specified class.
  */
@@ -89,6 +91,19 @@ export function resolveChoiceSequence(choiceKey: string, rows: readonly BuildLev
     return 0;
   }
 
+  // Prefer the row of the class level that granted the choice, so a level-down drops it.
+  const grantLevel = findChoiceGrantLevel(choiceKey);
+  if (grantLevel) {
+    const grantRow = rows.find(
+      (r) =>
+        r.sequence !== 0 &&
+        r.class_id === grantLevel.classId &&
+        r.class_level === grantLevel.classLevel &&
+        r.deleted_at == null
+    );
+    if (grantRow) return grantRow.sequence;
+  }
+
   if (origin === 'subclass') {
     const parentClassId = resolveSubclassToClassId(classId);
     const levelRow = rows.find((r) => r.sequence !== 0 && r.class_id === parentClassId && r.deleted_at == null);
@@ -100,7 +115,7 @@ export function resolveChoiceSequence(choiceKey: string, rows: readonly BuildLev
     return levelRow.sequence;
   }
 
-  // origin === 'class' — find the first active level row for this class
+  // origin === 'class' with no matching grant row — fall back to the first active level row
   const levelRow = rows.find((r) => r.sequence !== 0 && r.class_id === classId && r.deleted_at == null);
   if (!levelRow) {
     throw new Error(`No active level row found for class "${classId}" — cannot store choice "${choiceKey}"`);
@@ -186,20 +201,26 @@ function applyDecisionToRows(rows: BuildLevelRow[], choiceKey: ChoiceKey, decisi
     return null;
   }
 
-  const { origin, id: classId } = parseChoiceKey(choiceKey);
   let targetSeq: number;
-  // Species, background, and feat (origin feat) sub-choices live in the creation row (sequence 0).
-  if (origin === 'species' || origin === 'background' || origin === 'feat') {
-    targetSeq = 0;
-  } else if (origin === 'subclass') {
-    const parentClassId = resolveSubclassToClassId(classId);
-    const levelRow = rows.find((r) => r.sequence !== 0 && r.class_id === parentClassId && r.deleted_at == null);
-    if (!levelRow) return `No active level row found for parent class "${parentClassId}" of subclass "${classId}"`;
-    targetSeq = levelRow.sequence;
-  } else {
-    const levelRow = rows.find((r) => r.sequence !== 0 && r.class_id === classId && r.deleted_at == null);
-    if (!levelRow) return `No active level row found for class "${classId}"`;
-    targetSeq = levelRow.sequence;
+  try {
+    targetSeq = resolveChoiceSequence(choiceKey, rows);
+  } catch (err) {
+    return err instanceof Error ? err.message : String(err);
+  }
+
+  // A copy left on another active row by an older build (which kept every class choice on the
+  // class's first row) — read it before removing it so bundle slot picks can merge with it.
+  const legacyCopy = rows.find(
+    (r) => r.sequence !== targetSeq && r.deleted_at == null && r.choices && choiceKey in r.choices
+  )?.choices?.[choiceKey] as ChoiceDecision | undefined;
+
+  // Drop any such copy so the decision lives in exactly one place.
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (r.sequence === targetSeq || r.deleted_at != null || !r.choices || !(choiceKey in r.choices)) continue;
+    const rest = { ...r.choices };
+    delete rest[choiceKey];
+    rows[i] = { ...r, choices: rest };
   }
 
   const idx = rows.findIndex((r) => r.sequence === targetSeq);
@@ -210,7 +231,7 @@ function applyDecisionToRows(rows: BuildLevelRow[], choiceKey: ChoiceKey, decisi
   // correctly. This keeps us invariant to stale React closures at the call site.
   let nextDecision: ChoiceDecision = decision;
   if (decision.type === 'bundle-choice') {
-    const existing = rows[idx].choices?.[choiceKey] as ChoiceDecision | undefined;
+    const existing = (rows[idx].choices?.[choiceKey] as ChoiceDecision | undefined) ?? legacyCopy;
     if (existing?.type === 'bundle-choice' && existing.bundleId === decision.bundleId) {
       nextDecision = {
         type: 'bundle-choice',
@@ -447,7 +468,9 @@ export function CharacterProvider({
         const next = [...rows];
         const error = applyDecisionToRows(next, choiceKey, decision);
         if (error) {
-          toast.error(error);
+          // The error text is for developers; the user sees the translated generic message.
+          logger.warn('makeChoice: choice not saved', { choiceKey, error });
+          toast.error(i18next.t('common:errors.choiceSaveFailed'));
           return;
         }
         setRows(next);
@@ -511,12 +534,13 @@ export function CharacterProvider({
           toast.error(i18next.t('common:errors.choiceClearFailed'));
           return;
         }
-        const existing = rows[idx];
-        const newChoices = { ...(existing.choices ?? {}) };
-        delete newChoices[choiceKey];
-        const updated: BuildLevelRow = { ...existing, choices: newChoices };
-        const next = [...rows];
-        next[idx] = updated;
+        // Clear the key from every active row: older builds may hold it on the class's first row.
+        const next = rows.map((r, i) => {
+          if (i !== idx && (r.deleted_at != null || !r.choices || !(choiceKey in r.choices))) return r;
+          const newChoices = { ...(r.choices ?? {}) };
+          delete newChoices[choiceKey];
+          return { ...r, choices: newChoices };
+        });
         setRows(next);
         setIsDirty(true);
       } catch (err) {
@@ -601,8 +625,31 @@ export function CharacterProvider({
     const maxActiveSeq = activeLevelRows.reduce((m, r) => Math.max(m, r.sequence), 0);
     const idx = rows.findIndex((r) => r.sequence === maxActiveSeq);
     if (idx === -1) return;
-    const next = [...rows];
-    next[idx] = { ...next[idx], deleted_at: new Date().toISOString() };
+    const removed = rows[idx];
+    // Builds saved before choices were stored per level keep every class choice on the class's
+    // first row. Move the removed level's decisions onto the removed row so they go with it
+    // (undo restores them; leveling up again starts fresh).
+    const movedChoices: Record<string, ChoiceDecision> = { ...(removed.choices ?? {}) };
+    const next = rows.map((r, i) => {
+      if (i === idx || r.deleted_at != null || !r.choices) return r;
+      let changed = false;
+      const kept: Record<string, ChoiceDecision> = {};
+      for (const [key, decision] of Object.entries(r.choices)) {
+        const grantLevel = findChoiceGrantLevel(key);
+        if (grantLevel && grantLevel.classId === removed.class_id && grantLevel.classLevel === removed.class_level) {
+          movedChoices[key] = decision;
+          changed = true;
+        } else {
+          kept[key] = decision;
+        }
+      }
+      return changed ? { ...r, choices: kept } : r;
+    });
+    next[idx] = {
+      ...removed,
+      choices: Object.keys(movedChoices).length > 0 ? movedChoices : removed.choices,
+      deleted_at: new Date().toISOString(),
+    };
     setRows(next);
     setIsDirty(true);
   }, [rows]);

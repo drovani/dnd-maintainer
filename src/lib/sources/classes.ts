@@ -61,7 +61,8 @@ export const CLASS_SOURCES: readonly ClassSource[] = [
                 { minLevel: 17, value: 6 },
               ],
             },
-            regen: 'long-rest',
+            // Regain one expended use on a Short Rest and all on a Long Rest (SRD 5.2.1).
+            regen: { mode: 'compound', shortRestAmount: 1 },
           },
           { type: 'feature', feature: { id: 'barbarian-unarmored-defense' } },
           { type: 'feature', feature: { id: 'barbarian-weapon-mastery' } },

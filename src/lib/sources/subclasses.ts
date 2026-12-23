@@ -23,21 +23,24 @@ export const SUBCLASS_IDS: readonly SubclassId[] = Object.values(SUBCLASS_IDS_BY
 
 export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
   // Barbarian
+  // Path levels follow the 2024 Barbarian table: 3 / 6 / 10 / 14.
   berserker: {
+    // SRD 5.2.1
     features: [
       {
         classLevel: 3,
-        grants: [
-          { type: 'feature', feature: { id: 'berserker-frenzy' } },
-          { type: 'feature', feature: { id: 'berserker-mindless-rage' } },
-        ],
+        grants: [{ type: 'feature', feature: { id: 'berserker-frenzy' } }],
       },
       {
         classLevel: 6,
-        grants: [{ type: 'feature', feature: { id: 'berserker-retaliation' } }],
+        grants: [{ type: 'feature', feature: { id: 'berserker-mindless-rage' } }],
       },
       {
         classLevel: 10,
+        grants: [{ type: 'feature', feature: { id: 'berserker-retaliation' } }],
+      },
+      {
+        classLevel: 14,
         grants: [{ type: 'feature', feature: { id: 'berserker-intimidating-presence' } }],
       },
     ] satisfies readonly SubclassFeature[],
@@ -47,22 +50,32 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
+          // Animal Speaker: Beast Sense and Speak with Animals, castable only as Rituals (WIS).
+          { type: 'feature', feature: { id: 'wildheart-animal-speaker' } },
+          { type: 'spell', spellId: 'beast-sense', alwaysPrepared: true },
           { type: 'spell', spellId: 'speak-with-animals', alwaysPrepared: true },
-          // Beast Spirit (Bear/Eagle/Elk/Tiger/Wolf) is a free-form choice; no pending-choice
-          // mechanism exists for arbitrary string options — modeled as inert feature grant for now
+          // Rage of the Wilds: Bear/Eagle/Wolf is chosen each time you Rage, so it stays descriptive.
           { type: 'feature', feature: { id: 'wildheart-rage-of-the-wilds' } },
         ],
       },
       {
         classLevel: 6,
         grants: [
-          // Aspect benefit depends on the L3 Beast Spirit choice; collapsed to inert feature grant
+          // Owl/Panther/Salmon, changeable on a Long Rest — descriptive for now.
           { type: 'feature', feature: { id: 'wildheart-aspect-of-the-wilds' } },
         ],
       },
       {
         classLevel: 10,
-        grants: [{ type: 'spell', spellId: 'commune-with-nature', alwaysPrepared: true }],
+        grants: [
+          // Nature Speaker: Commune with Nature, castable only as a Ritual.
+          { type: 'feature', feature: { id: 'wildheart-nature-speaker' } },
+          { type: 'spell', spellId: 'commune-with-nature', alwaysPrepared: true },
+        ],
+      },
+      {
+        classLevel: 14,
+        grants: [{ type: 'feature', feature: { id: 'wildheart-power-of-the-wilds' } }],
       },
     ] satisfies readonly SubclassFeature[],
   },
@@ -80,6 +93,10 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
         classLevel: 10,
         grants: [{ type: 'feature', feature: { id: 'worldtree-battering-roots' } }],
       },
+      {
+        classLevel: 14,
+        grants: [{ type: 'feature', feature: { id: 'worldtree-travel-along-the-tree' } }],
+      },
     ] satisfies readonly SubclassFeature[],
   },
   zealot: {
@@ -87,14 +104,26 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          {
-            type: 'damage-choice',
-            key: createChoiceKey('damage-choice', 'class', 'barbarian', 0),
-            count: 1,
-            from: ['radiant', 'necrotic'],
-            featureIdPrefix: 'zealot-divine-fury',
-          },
+          // Divine Fury: Necrotic or Radiant is chosen on each hit, not once at build time.
+          { type: 'feature', feature: { id: 'zealot-divine-fury' } },
           { type: 'feature', feature: { id: 'zealot-warrior-of-the-gods' } },
+          // Warrior of the Gods: a pool of d12 healing dice — 4, 5 at L6, 6 at L12, 7 at L17.
+          {
+            type: 'resource-pool',
+            poolId: 'warrior-of-the-gods',
+            max: {
+              mode: 'level-steps',
+              classId: 'barbarian',
+              steps: [
+                { minLevel: 3, value: 4 },
+                { minLevel: 6, value: 5 },
+                { minLevel: 12, value: 6 },
+                { minLevel: 17, value: 7 },
+              ],
+            },
+            regen: 'long-rest',
+            dieSizeSteps: [{ minLevel: 3, dieSize: 12 }],
+          },
         ],
       },
       {
@@ -104,6 +133,10 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 10,
         grants: [{ type: 'feature', feature: { id: 'zealot-zealous-presence' } }],
+      },
+      {
+        classLevel: 14,
+        grants: [{ type: 'feature', feature: { id: 'zealot-rage-of-the-gods' } }],
       },
     ] satisfies readonly SubclassFeature[],
   },
