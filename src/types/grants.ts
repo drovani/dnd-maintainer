@@ -17,7 +17,7 @@ import type { SpellDef } from '@/types/spells';
 
 // Supporting types
 
-export type UnarmoredFormula = 'barbarian' | 'monk' | 'dance';
+export type UnarmoredFormula = 'barbarian' | 'monk' | 'dance' | 'draconic';
 
 export type AcCalculation =
   | { readonly mode: 'armored' }

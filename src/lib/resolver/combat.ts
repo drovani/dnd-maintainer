@@ -138,17 +138,23 @@ export function resolveAc(
         calculations.push({ mode: 'natural', baseValue: calc.baseAc, source });
         break;
       case 'unarmored': {
-        // Unarmored Defense needs no body armor. Barbarian allows a Shield; Monk and
-        // Dazzling Footwork (College of Dance) need no Shield either.
+        // Unarmored Defense needs no body armor. Barbarian allows a Shield, and so does Draconic
+        // Resilience ("while you aren't wearing armor"); Monk and Dazzling Footwork (College of
+        // Dance) need no Shield either.
         const wearingArmor = equippedArmor?.totalBase != null;
         const holdingShield = (equippedArmor?.shieldBonus ?? 0) > 0;
-        if (wearingArmor || (calc.formula !== 'barbarian' && holdingShield)) {
+        const allowsShield = calc.formula === 'barbarian' || calc.formula === 'draconic';
+        if (wearingArmor || (!allowsShield && holdingShield)) {
           break;
         }
         let baseValue = 10 + dexModifier;
         switch (calc.formula) {
           case 'dance':
             // College of Dance (2024) Dazzling Footwork Unarmored Defense: 10 + DEX + CHA
+            baseValue += chaModifier;
+            break;
+          case 'draconic':
+            // Draconic Sorcery (2024) Draconic Resilience: 10 + DEX + CHA
             baseValue += chaModifier;
             break;
           case 'barbarian':

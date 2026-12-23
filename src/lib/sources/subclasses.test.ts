@@ -2250,33 +2250,18 @@ describe('getSubclassSource — Draconic Sorcery', () => {
     expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 6, 7, 9, 14, 18]);
   });
 
-  it('draconicsorcery level 3 grants 8 items: hp-bonus, armor-class, draconic language, 10-option feature-choice, 4 spell grants (no inert stubs)', () => {
+  it('draconicsorcery level 3 grants Draconic Resilience (HP, 10 + DEX + CHA AC) and 4 spells; no Dragon Ancestor (SRD 5.2.1)', () => {
     const source = getSubclassSource('draconicsorcery');
     const level3 = source?.features.find((f) => f.classLevel === 3);
     expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(8);
-    expect(level3?.grants).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ type: 'hp-bonus', perLevel: 1 }),
-        expect.objectContaining({ type: 'armor-class', calculation: { mode: 'natural', baseAc: 13 } }),
-        expect.objectContaining({ type: 'proficiency', category: 'language', id: 'draconic' }),
-        expect.objectContaining({ type: 'feature-choice' }),
-        expect.objectContaining({ type: 'spell', spellId: 'alter-self', alwaysPrepared: true }),
-        expect.objectContaining({ type: 'spell', spellId: 'chromatic-orb', alwaysPrepared: true }),
-        expect.objectContaining({ type: 'spell', spellId: 'command', alwaysPrepared: true }),
-        expect.objectContaining({ type: 'spell', spellId: 'dragons-breath', alwaysPrepared: true }),
-      ])
-    );
-    // no inert feature stubs
-    expect(level3?.grants.some((g) => g.type === 'feature' && g.feature.id === 'draconicsorcery-dragon-ancestor')).toBe(
-      false
-    );
-    expect(level3?.grants.some((g) => g.type === 'feature' && g.feature.id === 'draconicsorcery-subclass-spells')).toBe(
-      false
-    );
-    // feature-choice has 10 options
-    const choice = level3?.grants.find((g) => g.type === 'feature-choice');
-    expect(choice?.type === 'feature-choice' && choice.options).toHaveLength(10);
+    expect(level3?.grants).toEqual([
+      { type: 'hp-bonus', perLevel: 1 },
+      { type: 'armor-class', calculation: { mode: 'unarmored', formula: 'draconic' } },
+      { type: 'spell', spellId: 'alter-self', alwaysPrepared: true },
+      { type: 'spell', spellId: 'chromatic-orb', alwaysPrepared: true },
+      { type: 'spell', spellId: 'command', alwaysPrepared: true },
+      { type: 'spell', spellId: 'dragons-breath', alwaysPrepared: true },
+    ]);
   });
 
   it('draconicsorcery level 5 has fear and fly spell grants', () => {
@@ -2318,15 +2303,26 @@ describe('getSubclassSource — Draconic Sorcery', () => {
     );
   });
 
-  it('draconicsorcery level 6 grants 1 feature: elemental-affinity', () => {
+  it('draconicsorcery level 6 grants Elemental Affinity and its 5-type choice, each granting that Resistance', () => {
     const source = getSubclassSource('draconicsorcery');
     const level6 = source?.features.find((f) => f.classLevel === 6);
     expect(level6).toBeDefined();
-    expect(level6?.grants).toHaveLength(1);
+    expect(level6?.grants).toHaveLength(2);
     expect(level6?.grants[0]).toMatchObject({
       type: 'feature',
       feature: { id: 'draconicsorcery-elemental-affinity' },
     });
+    const choice = level6?.grants[1];
+    expect(choice?.type).toBe('feature-choice');
+    if (choice?.type !== 'feature-choice') return;
+    expect(choice.key).toBe(createChoiceKey('feature-choice', 'subclass', 'draconicsorcery', 1));
+    expect(choice.options.map((o) => [o.optionId, o.featureId, o.grants])).toEqual(
+      (['acid', 'cold', 'fire', 'lightning', 'poison'] as const).map((t) => [
+        t,
+        `draconicsorcery-elemental-affinity-${t}`,
+        [{ type: 'resistance', damageType: t }],
+      ])
+    );
   });
 
   it('draconicsorcery level 14 grants dragon-wings feature', () => {
@@ -3840,89 +3836,78 @@ describe('Sorcerer resource pool resolver integration', () => {
   });
 });
 
-describe('Sorcerer Draconic Sorcery Dragon Ancestor resolver integration', () => {
+describe('Sorcerer Draconic Sorcery resolver integration (SRD 5.2.1)', () => {
   const subclassKey = createChoiceKey('subclass', 'class', 'sorcerer', 0);
-  const dragonAncestorKey = createChoiceKey('feature-choice', 'subclass', 'draconicsorcery', 0);
+  const affinityKey = createChoiceKey('feature-choice', 'subclass', 'draconicsorcery', 1);
+  const oldDragonAncestorKey = createChoiceKey('feature-choice', 'subclass', 'draconicsorcery', 0);
 
-  const baseBuild: CharacterBuild = {
-    speciesId: 'human' as SpeciesId,
-    backgroundId: 'acolyte' as BackgroundId,
-    baseAbilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 16 },
-    abilityMethod: 'standard-array',
-    levels: [
-      { classId: 'sorcerer' as ClassId, classLevel: 1, hpRoll: null },
-      { classId: 'sorcerer' as ClassId, classLevel: 2, hpRoll: 4 },
-      { classId: 'sorcerer' as ClassId, classLevel: 3, hpRoll: 4 },
-    ],
-    choices: {
-      [subclassKey]: { type: 'subclass' as const, subclassId: 'draconicsorcery' as SubclassId },
-    },
-    feats: [],
-    activeItems: [],
-  };
-
-  it('Draconic L3 undecided: emits a pending feature-choice for dragon ancestor (subclass origin)', () => {
-    const { bundles, expandedFeats } = collectBundles(baseBuild);
-    const resolved = resolveCharacter({
-      baseAbilities: baseBuild.baseAbilities,
-      level: 3,
-      bundles,
-      choices: baseBuild.choices,
-      expandedFeats,
-    });
-    const pending = resolved.pendingChoices.find(
-      (c) => c.type === 'feature-choice' && c.choiceKey === dragonAncestorKey
-    );
-    expect(pending).toBeDefined();
-    if (pending?.type === 'feature-choice') {
-      expect(pending.options).toHaveLength(10);
-      const optionIds = pending.options.map((o) => o.optionId);
-      expect(optionIds).toContain('red');
-      expect(optionIds).toContain('gold');
-      expect(optionIds).toContain('silver');
-    }
-  });
-
-  it('Draconic L3 with red dragon choice: no pending dragon-ancestor feature-choice', () => {
-    const build: CharacterBuild = {
-      ...baseBuild,
+  function buildAt(level: number, extraChoices: CharacterBuild['choices'] = {}): CharacterBuild {
+    return {
+      speciesId: 'human' as SpeciesId,
+      backgroundId: 'acolyte' as BackgroundId,
+      baseAbilities: { str: 10, dex: 14, con: 10, int: 10, wis: 10, cha: 16 },
+      abilityMethod: 'standard-array',
+      levels: Array.from({ length: level }, (_, i) => ({
+        classId: 'sorcerer' as ClassId,
+        classLevel: i + 1,
+        hpRoll: i === 0 ? null : 4,
+      })),
       choices: {
-        ...baseBuild.choices,
-        [dragonAncestorKey]: { type: 'feature-choice' as const, optionId: 'red' },
+        [subclassKey]: { type: 'subclass' as const, subclassId: 'draconicsorcery' as SubclassId },
+        ...extraChoices,
       },
+      feats: [],
+      activeItems: [],
     };
+  }
+
+  function resolve(build: CharacterBuild) {
     const { bundles, expandedFeats } = collectBundles(build);
-    const resolved = resolveCharacter({
+    return resolveCharacter({
       baseAbilities: build.baseAbilities,
-      level: 3,
+      level: build.levels.length,
       bundles,
       choices: build.choices,
+      levels: build.levels,
       expandedFeats,
     });
-    const pending = resolved.pendingChoices.find(
-      (c) => c.type === 'feature-choice' && c.choiceKey === dragonAncestorKey
-    );
-    expect(pending).toBeUndefined();
+  }
+
+  it('L3: unarmored AC is 10 + DEX + CHA and nothing Draconic is pending', () => {
+    const resolved = resolve(buildAt(3));
+    // DEX 14 (+2), CHA 16 (+3)
+    expect(resolved.armorClass.effective).toBe(15);
+    expect(
+      resolved.pendingChoices.filter((c) => c.type === 'feature-choice' && c.source.origin === 'subclass')
+    ).toEqual([]);
   });
 
-  it('Draconic L3 with red dragon choice: result.features contains draconicsorcery-dragon-ancestor-red', () => {
-    const build: CharacterBuild = {
-      ...baseBuild,
-      choices: {
-        ...baseBuild.choices,
-        [dragonAncestorKey]: { type: 'feature-choice' as const, optionId: 'red' },
-      },
-    };
-    const { bundles, expandedFeats } = collectBundles(build);
-    const resolved = resolveCharacter({
-      baseAbilities: build.baseAbilities,
-      level: 3,
-      bundles,
-      choices: build.choices,
-      expandedFeats,
-    });
-    const featureIds = resolved.features.map((f) => f.feature.id);
-    expect(featureIds).toContain('draconicsorcery-dragon-ancestor-red');
+  it('L3: a decision saved for the removed Dragon Ancestor choice grants nothing', () => {
+    const resolved = resolve(
+      buildAt(3, { [oldDragonAncestorKey]: { type: 'feature-choice' as const, optionId: 'red' } })
+    );
+    expect(resolved.features.map((f) => f.feature.id)).not.toContain('draconicsorcery-dragon-ancestor-red');
+    expect(resolved.resistances).toEqual([]);
+  });
+
+  it('L6 undecided: emits a pending Elemental Affinity choice with the five dragon damage types', () => {
+    const pending = resolve(buildAt(6)).pendingChoices.find((c) => c.choiceKey === affinityKey);
+    expect(pending?.type === 'feature-choice' && pending.options.map((o) => o.optionId)).toEqual([
+      'acid',
+      'cold',
+      'fire',
+      'lightning',
+      'poison',
+    ]);
+  });
+
+  it('L6 with Fire chosen: Fire Resistance from the subclass, feature listed, nothing pending', () => {
+    const resolved = resolve(buildAt(6, { [affinityKey]: { type: 'feature-choice' as const, optionId: 'fire' } }));
+    expect(resolved.resistances).toEqual([
+      { value: 'fire', sources: [expect.objectContaining({ origin: 'subclass', id: 'draconicsorcery' })] },
+    ]);
+    expect(resolved.features.map((f) => f.feature.id)).toContain('draconicsorcery-elemental-affinity-fire');
+    expect(resolved.pendingChoices.find((c) => c.choiceKey === affinityKey)).toBeUndefined();
   });
 });
 

@@ -545,6 +545,33 @@ describe('resolveAc with dance formula', () => {
   });
 });
 
+describe('resolveAc with draconic formula (Draconic Resilience, SRD 5.2.1)', () => {
+  const bundles: readonly GrantBundle[] = [
+    {
+      source: { origin: 'class', id: 'sorcerer', level: 1 },
+      grants: [{ type: 'armor-class', calculation: { mode: 'armored' } }],
+    },
+    {
+      source: { origin: 'subclass', id: 'draconicsorcery', classId: 'sorcerer', level: 3 },
+      grants: [{ type: 'armor-class', calculation: { mode: 'unarmored', formula: 'draconic' } }],
+    },
+  ];
+
+  it('AC = 10 + DEX + CHA without armor', () => {
+    expect(resolveAc(bundles, 2, { totalBase: null, shieldBonus: 0 }, 3).effective).toBe(15);
+  });
+
+  it('still applies with a Shield ("while you aren\'t wearing armor")', () => {
+    expect(resolveAc(bundles, 2, { totalBase: null, shieldBonus: 2 }, 3).effective).toBe(17);
+  });
+
+  it('does not apply while wearing body armor', () => {
+    const result = resolveAc(bundles, 2, { totalBase: 13, shieldBonus: 0 }, 5);
+    expect(result.effective).toBe(13);
+    expect(result.calculations.map((c) => c.mode)).toEqual(['armored']);
+  });
+});
+
 describe('resolveAc — Unarmored Defense armor and Shield rules (2024 PHB)', () => {
   const withFormula = (formula: 'barbarian' | 'monk'): GrantBundle[] => [
     { source: { origin: 'species', id: 'human' }, grants: [{ type: 'armor-class', calculation: { mode: 'armored' } }] },
