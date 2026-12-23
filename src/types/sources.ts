@@ -1,5 +1,6 @@
 import type { SpeciesId, ClassId, BackgroundId, SizeId, AbilityKey, FeatId } from '@/lib/dnd-helpers';
 import type { Grant } from '@/types/grants';
+import type { ChoiceKey } from '@/types/choices';
 import type { SubclassId } from '@/lib/sources/subclasses';
 import type { SourceBookId } from '@/lib/source-books';
 
@@ -20,6 +21,13 @@ export type SourceTag =
 export interface GrantBundle {
   readonly source: SourceTag;
   readonly grants: readonly Grant[];
+  /**
+   * The choice this bundle was expanded from (e.g. the feat-choice that picked a feat, or the
+   * feature-choice that picked a Magic Initiate list). Absent for grants a source gives outright.
+   * A decision with no bundle carrying its key was not honoured, so the resolver reports the
+   * choice as still pending and the user picks again.
+   */
+  readonly fromChoice?: ChoiceKey;
 }
 
 export interface SpeciesSource {
@@ -95,10 +103,11 @@ export const FEAT_CATEGORIES = ['origin', 'general', 'fightingStyle', 'epicBoon'
 export type FeatCategory = (typeof FEAT_CATEGORIES)[number];
 
 export type FeatPrerequisite =
-  | { readonly type: 'ability-minimum'; readonly ability: AbilityKey; readonly minimum: number }
-  | { readonly type: 'proficiency'; readonly category: 'armor' | 'weapon'; readonly id: string }
+  /** At least `minimum` in any one of the abilities ("Strength or Dexterity 13+"). */
+  | { readonly type: 'ability-minimum'; readonly anyOf: readonly AbilityKey[]; readonly minimum: number }
+  | { readonly type: 'armor-training'; readonly armor: 'light' | 'medium' | 'heavy' | 'shields' }
+  /** The Spellcasting or Pact Magic class feature. */
   | { readonly type: 'spellcasting' }
-  | { readonly type: 'class-feature'; readonly featureId: string }
   | { readonly type: 'level-minimum'; readonly level: number };
 
 export interface FeatSource {

@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
+import { liveDecisions } from '@/lib/sources/live-decisions';
+import { featPrerequisiteContext, getUnmetFeatPrerequisites } from '@/lib/sources/feat-prerequisites';
+import { featureIdsOutsideChoice } from '@/lib/sources/choice-availability';
 import { Button } from '@/components/ui/button';
 import { LevelUpDialog } from '@/components/character-sheet/LevelUpDialog';
 import { useCharacterContext } from '@/hooks/useCharacterContext';
 import { DND_CLASSES } from '@/lib/dnd-helpers';
-import type { ClassId, FightingStyleId } from '@/lib/dnd-helpers';
+import type { ClassId, FeatId, FightingStyleId } from '@/lib/dnd-helpers';
 import type { ChoiceKey } from '@/types/choices';
 import type { ChoiceDecision } from '@/types/choices';
 import type { SubclassId } from '@/types/sources';
@@ -17,7 +20,7 @@ interface LevelControlsProps {
 export function LevelControls({ classId }: LevelControlsProps) {
   const { t } = useTranslation('common');
   const { t: tg } = useTranslation('gamedata');
-  const { level, rows, resolved, hasDeletedRows, nextRestoreLevel, levelUp, levelDown, undoLevelDown } =
+  const { level, rows, resolved, bundles, hasDeletedRows, nextRestoreLevel, levelUp, levelDown, undoLevelDown } =
     useCharacterContext();
   const [dialogOpen, setDialogOpen] = useState(false);
 
@@ -53,6 +56,8 @@ export function LevelControls({ classId }: LevelControlsProps) {
   }, [rows]);
 
   // Merge all decisions from all existing level rows for cross-row dedup (e.g. expertise)
+  // Only decisions whose choice is still offered (see liveDecisions) — a stale pick from a
+  // switched-away option must not block the same pick elsewhere.
   const allDecisions = useMemo((): Readonly<Record<ChoiceKey, ChoiceDecision>> => {
     const merged: Record<ChoiceKey, ChoiceDecision> = {};
     for (const row of rows) {
@@ -60,8 +65,27 @@ export function LevelControls({ classId }: LevelControlsProps) {
         Object.assign(merged, row.choices);
       }
     }
-    return merged;
-  }, [rows]);
+    return liveDecisions(merged, bundles);
+  }, [rows, bundles]);
+
+  // Feats already on the character (background, species, earlier levels)
+  const existingFeats = useMemo((): ReadonlySet<FeatId> => {
+    const feats = new Set<FeatId>();
+    for (const bundle of bundles) {
+      if (bundle.source.origin === 'feat') feats.add(bundle.source.id);
+    }
+    return feats;
+  }, [bundles]);
+
+  // Features already on the character, so a feat's feature-choice can't repeat one (e.g. a
+  // Magic Initiate list the background already grants)
+  const ownedFeatureIds = useMemo(() => featureIdsOutsideChoice(bundles), [bundles]);
+
+  // Feats the character won't qualify for at the new level
+  const unmetPrerequisites = useMemo(
+    () => (resolved ? getUnmetFeatPrerequisites(featPrerequisiteContext(resolved, bundles, targetLevel)) : undefined),
+    [resolved, bundles, targetLevel]
+  );
 
   const handleConfirmLevelUp = (hpRoll: number, decisions: ReadonlyMap<ChoiceKey, ChoiceDecision>) => {
     levelUp(classId, hpRoll, decisions);
@@ -107,6 +131,9 @@ export function LevelControls({ classId }: LevelControlsProps) {
         resolvedWeaponProficiencies={resolved?.weaponProficiencies ?? []}
         resolvedSkills={resolved?.skills ?? null}
         allDecisions={allDecisions}
+        existingFeats={existingFeats}
+        ownedFeatureIds={ownedFeatureIds}
+        unmetPrerequisites={unmetPrerequisites}
       />
     </>
   );
