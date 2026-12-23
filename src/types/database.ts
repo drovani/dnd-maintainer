@@ -90,6 +90,18 @@ export interface Character {
   spell_slots_used: Record<string, number> | null;
   /** Choices re-made on a Short or Long Rest, keyed by feature id (e.g. Fiendish Resilience → damage type). */
   rest_choices: Readonly<Record<string, string>>;
+  /**
+   * Builder-only buy-with-gold state, kept so a resumed draft doesn't lose it. Optional
+   * because only the builder reads it; null/absent means "take the starting equipment".
+   */
+  builder_equipment?: BuilderEquipmentState | null;
+}
+
+/** Character builder's buy-with-gold selections, persisted on the draft (#278). */
+export interface BuilderEquipmentState {
+  readonly mode: 'starting-equipment' | 'buy-with-gold';
+  readonly startingGoldTotal: number;
+  readonly purchasedItems: readonly { readonly itemId: string; readonly quantity: number; readonly costGp: number }[];
 }
 
 // Combat participant

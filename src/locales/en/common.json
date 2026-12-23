@@ -172,6 +172,10 @@
       "remaining": "remaining",
       "fromSource": "from {{source}}"
     },
+    "otherChoices": {
+      "title": "Other choices",
+      "description": "These choices aren't on any step above. Make them to finish the character."
+    },
     "finalizeBlockers": {
       "title": "Before you can finalize:",
       "missingName": "Character name is required",

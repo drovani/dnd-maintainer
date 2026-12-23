@@ -799,12 +799,27 @@ export function ChoicePicker({
     );
   }
 
-  // Unsupported choice types
-  return (
-    <p className="text-sm text-muted-foreground italic">
-      {tc('characterBuilder.pendingChoices.unsupported', { type: choice.type })}
-    </p>
-  );
+  // These types have dedicated pickers (AsiAllocator, SubclassPicker, FightingStylePicker,
+  // DamageTypePicker, ExpertiseChoicePicker) that PendingChoiceRow dispatches to before falling
+  // back here. Listing them keeps the dispatch exhaustive: adding a PendingChoice type fails
+  // typecheck until it is handled here or by a dedicated picker.
+  switch (choice.type) {
+    case 'asi':
+    case 'subclass':
+    case 'fighting-style-choice':
+    case 'damage-choice':
+    case 'expertise-choice':
+      return (
+        <p className="text-sm text-muted-foreground italic">
+          {tc('characterBuilder.pendingChoices.unsupported', { type: choice.type })}
+        </p>
+      );
+    default: {
+      const unhandled: never = choice;
+      logger.error('ChoicePicker received an unknown choice type', unhandled);
+      return null;
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
