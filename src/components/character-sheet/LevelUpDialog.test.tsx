@@ -47,11 +47,13 @@ vi.mock('@/components/character-builder/ChoicePicker', () => ({
   ChoicePicker: ({
     choice,
     onDecide,
+    unavailableFeats,
   }: {
     choice: { choiceKey: ChoiceKey; type: string; count?: number };
     onDecide: (key: ChoiceKey, d: ChoiceDecision) => void;
+    unavailableFeats?: ReadonlySet<string>;
   }) => (
-    <div data-testid={`choice-picker-${choice.type}`}>
+    <div data-testid={`choice-picker-${choice.type}`} data-unavailable-feats={[...(unavailableFeats ?? [])].join(',')}>
       <button
         onClick={() => {
           if (choice.type === 'spell-choice') {
@@ -229,6 +231,20 @@ describe('LevelUpDialog', () => {
     const confirmBtn = screen.getByText('confirmLevelUp');
     // Mock allocates str:2, points=2, so sum===points — gate should pass
     expect(confirmBtn).not.toBeDisabled();
+  });
+
+  it('passes the non-repeatable feats the character has to a feat-choice with no companion ASI', () => {
+    const featChoice: PendingChoice = {
+      type: 'feat-choice',
+      choiceKey: 'feat-choice:class:fighter:3' as ChoiceKey,
+      source: { origin: 'class', id: 'fighter' as const, level: 4 },
+      from: null,
+      category: 'general' as const,
+    };
+    mockCollectChoiceGrants.mockReturnValue([featChoice]);
+    render(<LevelUpDialog {...BASE_PROPS} existingFeats={new Set(['durable', 'elemental-adept'] as const)} />);
+    // Durable can't be taken twice; Elemental Adept is repeatable
+    expect(screen.getByTestId('choice-picker-feat-choice').dataset.unavailableFeats).toBe('durable');
   });
 
   it('renders a spell picker when a spell-choice is present at this level', () => {

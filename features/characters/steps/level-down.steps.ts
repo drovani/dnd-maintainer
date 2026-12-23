@@ -35,6 +35,7 @@ async function renderLevelControls(world: DndWorld, level: number) {
       level,
       rows: [],
       resolved: null,
+      bundles: [],
       hasDeletedRows: false,
       nextRestoreLevel: null,
       levelUp: () => undefined,
