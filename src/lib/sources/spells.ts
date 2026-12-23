@@ -578,6 +578,19 @@ export const SPELL_CATALOG = [
     duration: 'Up to 1 hour',
     nativeClasses: ['bard', 'sorcerer', 'warlock', 'wizard'],
   },
+  // College of Glamour L3 (Beguiling Magic)
+  {
+    id: 'mirror-image',
+    level: 2,
+    school: 'illusion',
+    ritual: false,
+    concentration: false,
+    castingTime: 'Action',
+    range: 'Self',
+    components: { verbal: true, somatic: true, material: false },
+    duration: '1 minute',
+    nativeClasses: ['bard', 'sorcerer', 'warlock', 'wizard'],
+  },
   {
     id: 'pass-without-trace',
     level: 2,
@@ -1200,6 +1213,19 @@ export const SPELL_CATALOG = [
     duration: 'Up to 1 minute',
     // 2024 PHB: native to bard, paladin
     nativeClasses: ['bard', 'paladin'],
+  },
+  // Wild Heart L3 (Animal Speaker)
+  {
+    id: 'beast-sense',
+    level: 2,
+    school: 'divination',
+    ritual: true,
+    concentration: true,
+    castingTime: 'Action',
+    range: 'Touch',
+    components: { verbal: false, somatic: true, material: false },
+    duration: 'Up to 1 hour',
+    nativeClasses: ['druid', 'ranger'],
   },
   // Glory L5
   {
