@@ -428,6 +428,7 @@
       "resistances": "Damage Resistances",
       "saveDC": "Save DC",
       "hitDice": "Hit Dice",
+      "weaponMasteries": "Weapon Masteries",
       "spellSlots": "Spell Slots"
     },
     "resistances": {
