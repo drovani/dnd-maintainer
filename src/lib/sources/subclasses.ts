@@ -698,7 +698,13 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
   },
   eldritchknight: {
     features: [
-      { classLevel: 3, grants: [{ type: 'feature', feature: { id: 'eldritchknight-spellcasting' } }] },
+      {
+        classLevel: 3,
+        grants: [
+          { type: 'spellcasting', ability: 'int', source: 'class' },
+          { type: 'feature', feature: { id: 'eldritchknight-spellcasting' } },
+        ],
+      },
       { classLevel: 7, grants: [{ type: 'feature', feature: { id: 'eldritchknight-war-magic' } }] },
       { classLevel: 10, grants: [{ type: 'feature', feature: { id: 'eldritchknight-eldritch-strike' } }] },
       { classLevel: 15, grants: [{ type: 'feature', feature: { id: 'eldritchknight-arcane-charge' } }] },
