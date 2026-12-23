@@ -14,14 +14,23 @@ describe('Fighter class levels 2–10 grant structures', () => {
     expect(source).toBeDefined();
   });
 
-  it('level 2 grants fighter-action-surge feature', () => {
-    const level2 = source?.levels[1];
-    expect(level2?.grants).toHaveLength(1);
-    const grant = level2?.grants[0];
-    expect(grant?.type).toBe('feature');
-    if (grant?.type === 'feature') {
-      expect(grant.feature.id).toBe('fighter-action-surge');
-    }
+  it('level 2 grants Action Surge (1 use, 2 at L17, short rest) and Tactical Mind', () => {
+    const grants = source?.levels[1].grants ?? [];
+    expect(grants).toContainEqual({ type: 'feature', feature: { id: 'fighter-action-surge' } });
+    expect(grants).toContainEqual({ type: 'feature', feature: { id: 'fighter-tactical-mind' } });
+    expect(grants).toContainEqual({
+      type: 'resource-pool',
+      poolId: 'action-surge',
+      max: {
+        mode: 'level-steps',
+        classId: 'fighter',
+        steps: [
+          { minLevel: 2, value: 1 },
+          { minLevel: 17, value: 2 },
+        ],
+      },
+      regen: 'short-rest',
+    });
   });
 
   it('level 3 grants a subclass choice for fighter', () => {
@@ -58,14 +67,11 @@ describe('Fighter class levels 2–10 grant structures', () => {
     }
   });
 
-  it('level 5 grants fighter-extra-attack feature', () => {
-    const level5 = source?.levels[4];
-    expect(level5?.grants).toHaveLength(1);
-    const grant = level5?.grants[0];
-    expect(grant?.type).toBe('feature');
-    if (grant?.type === 'feature') {
-      expect(grant.feature.id).toBe('fighter-extra-attack');
-    }
+  it('level 5 grants Extra Attack and Tactical Shift', () => {
+    expect(source?.levels[4].grants).toEqual([
+      { type: 'feature', feature: { id: 'fighter-extra-attack' } },
+      { type: 'feature', feature: { id: 'fighter-tactical-shift' } },
+    ]);
   });
 
   it('level 6 grants an ASI with 2 points (index 1) and companion feat-choice', () => {
@@ -107,14 +113,21 @@ describe('Fighter class levels 2–10 grant structures', () => {
     }
   });
 
-  it('level 9 grants fighter-indomitable feature', () => {
-    const level9 = source?.levels[8];
-    expect(level9?.grants).toHaveLength(1);
-    const grant = level9?.grants[0];
-    expect(grant?.type).toBe('feature');
-    if (grant?.type === 'feature') {
-      expect(grant.feature.id).toBe('fighter-indomitable');
-    }
+  it('level 9 grants Indomitable (1/2/3 uses at 9/13/17, long rest) and Tactical Master', () => {
+    const grants = source?.levels[8].grants ?? [];
+    expect(grants).toContainEqual({ type: 'feature', feature: { id: 'fighter-indomitable' } });
+    expect(grants).toContainEqual({ type: 'feature', feature: { id: 'fighter-tactical-master' } });
+    expect(grants.find((g) => g.type === 'resource-pool')).toMatchObject({
+      poolId: 'indomitable',
+      max: {
+        steps: [
+          { minLevel: 9, value: 1 },
+          { minLevel: 13, value: 2 },
+          { minLevel: 17, value: 3 },
+        ],
+      },
+      regen: 'long-rest',
+    });
   });
 
   it('level 10 grants a weapon mastery choice', () => {
@@ -127,9 +140,8 @@ describe('Fighter class levels 2–10 grant structures', () => {
     }
   });
 
-  it('level 11 and beyond have no grants (empty stubs)', () => {
-    const level11 = source?.levels[10];
-    expect(level11?.grants).toHaveLength(0);
+  it('level 11 grants Two Extra Attacks', () => {
+    expect(source?.levels[10].grants).toEqual([{ type: 'feature', feature: { id: 'fighter-two-extra-attacks' } }]);
   });
 
   it('level 16 grants an ASI (index 5) and a weapon mastery choice (index 3)', () => {
@@ -229,12 +241,17 @@ describe('Rogue class grant structures', () => {
     }
   });
 
-  it('level 5 grants uncanny dodge', () => {
-    const grant = source?.levels[4].grants[0];
-    expect(grant?.type).toBe('feature');
-    if (grant?.type === 'feature') {
-      expect(grant.feature.id).toBe('rogue-uncanny-dodge');
-    }
+  it('level 5 grants Cunning Strike and Uncanny Dodge', () => {
+    expect(source?.levels[4].grants).toEqual([
+      { type: 'feature', feature: { id: 'rogue-cunning-strike' } },
+      { type: 'feature', feature: { id: 'rogue-uncanny-dodge' } },
+    ]);
+  });
+
+  it('level 15 Slippery Mind adds WIS and CHA saving throw proficiency', () => {
+    const grants = source?.levels[14].grants ?? [];
+    expect(grants).toContainEqual({ type: 'proficiency', category: 'saving-throw', id: 'wis' });
+    expect(grants).toContainEqual({ type: 'proficiency', category: 'saving-throw', id: 'cha' });
   });
 
   it('level 6 grants second expertise-choice (index 1)', () => {
@@ -846,12 +863,34 @@ describe('Paladin class grant structures', () => {
     }
   });
 
-  it('level 1 has lay-on-hands and divine-sense features', () => {
-    const featureIds = source?.levels[0].grants
-      .filter((g) => g.type === 'feature')
-      .map((g) => (g.type === 'feature' ? g.feature.id : ''));
-    expect(featureIds).toContain('paladin-lay-on-hands');
-    expect(featureIds).toContain('paladin-divine-sense');
+  it('level 1 has lay-on-hands; Divine Sense is a level-3 Channel Divinity option', () => {
+    const featureIdsAt = (level: number) =>
+      source?.levels[level - 1].grants.flatMap((g) => (g.type === 'feature' ? [g.feature.id] : []));
+    expect(featureIdsAt(1)).toContain('paladin-lay-on-hands');
+    expect(featureIdsAt(1)).not.toContain('paladin-divine-sense');
+    expect(featureIdsAt(3)).toEqual(expect.arrayContaining(['paladin-channel-divinity', 'paladin-divine-sense']));
+  });
+
+  it('level 2 grants a Fighting Style choice', () => {
+    expect(source?.levels[1].grants.find((g) => g.type === 'fighting-style-choice')?.key).toBe(
+      createChoiceKey('fighting-style-choice', 'class', 'paladin', 0)
+    );
+  });
+
+  it('level 3 Channel Divinity pool: 2 uses, 3 at L11, one back on a Short Rest', () => {
+    expect(source?.levels[2].grants.find((g) => g.type === 'resource-pool')).toEqual({
+      type: 'resource-pool',
+      poolId: 'channel-divinity',
+      max: {
+        mode: 'level-steps',
+        classId: 'paladin',
+        steps: [
+          { minLevel: 3, value: 2 },
+          { minLevel: 11, value: 3 },
+        ],
+      },
+      regen: { mode: 'compound', shortRestAmount: 1 },
+    });
   });
 
   it('level 1 has a weapon-mastery-choice grant with count 2', () => {
@@ -903,14 +942,24 @@ describe('Ranger class grant structures', () => {
     expect(source?.levels).toHaveLength(20);
   });
 
-  it('level 1 has hit-die 10 but no spellcasting', () => {
-    const hitDie = source?.levels[0].grants.find((g) => g.type === 'hit-die');
-    expect(hitDie?.type).toBe('hit-die');
-    if (hitDie?.type === 'hit-die') {
-      expect(hitDie.die).toBe(10);
-    }
-    const spellcasting = source?.levels[0].grants.find((g) => g.type === 'spellcasting');
-    expect(spellcasting).toBeUndefined();
+  it("level 1 has hit-die 10, WIS spellcasting, and Favored Enemy (Hunter's Mark)", () => {
+    const grants = source?.levels[0].grants ?? [];
+    expect(grants).toContainEqual({ type: 'hit-die', die: 10 });
+    expect(grants).toContainEqual({ type: 'spellcasting', ability: 'wis', source: 'class' });
+    expect(grants).toContainEqual({ type: 'spell', spellId: 'hunters-mark', alwaysPrepared: true });
+    expect(grants.find((g) => g.type === 'resource-pool')).toMatchObject({
+      poolId: 'favored-enemy',
+      max: {
+        steps: [
+          { minLevel: 1, value: 2 },
+          { minLevel: 5, value: 3 },
+          { minLevel: 9, value: 4 },
+          { minLevel: 13, value: 5 },
+          { minLevel: 17, value: 6 },
+        ],
+      },
+      regen: 'long-rest',
+    });
   });
 
   it('level 1 has a weapon-mastery-choice grant with count 2', () => {
@@ -922,13 +971,9 @@ describe('Ranger class grant structures', () => {
     }
   });
 
-  it('level 2 has spellcasting with wis and fighting-style-choice', () => {
+  it('level 2 has a fighting-style-choice', () => {
     const grants = source?.levels[1].grants ?? [];
-    const spellcasting = grants.find((g) => g.type === 'spellcasting');
-    expect(spellcasting?.type).toBe('spellcasting');
-    if (spellcasting?.type === 'spellcasting') {
-      expect(spellcasting.ability).toBe('wis');
-    }
+    expect(grants.find((g) => g.type === 'spellcasting')).toBeUndefined();
     const fightingStyle = grants.find((g) => g.type === 'fighting-style-choice');
     expect(fightingStyle?.type).toBe('fighting-style-choice');
     if (fightingStyle?.type === 'fighting-style-choice') {
@@ -957,8 +1002,10 @@ describe('Ranger class grant structures', () => {
     }
   });
 
-  it('level 6 has expertise-choice (index 0)', () => {
-    const grant = source?.levels[5].grants.find((g) => g.type === 'expertise-choice');
+  it('level 9 has expertise-choice (index 0) for two skills', () => {
+    expect(source?.levels[5].grants.find((g) => g.type === 'expertise-choice')).toBeUndefined();
+    const grant = source?.levels[8].grants.find((g) => g.type === 'expertise-choice');
+    expect(grant).toMatchObject({ count: 2 });
     expect(grant?.type).toBe('expertise-choice');
     if (grant?.type === 'expertise-choice') {
       expect(grant.key).toBe(createChoiceKey('expertise-choice', 'class', 'ranger', 0));
@@ -1073,21 +1120,18 @@ describe('Warlock class grant structures', () => {
     }
   });
 
-  it('level 1 has eldritch-invocations and magical-cunning features', () => {
-    const featureIds = source?.levels[0].grants
-      .filter((g) => g.type === 'feature')
-      .map((g) => (g.type === 'feature' ? g.feature.id : ''));
-    expect(featureIds).toContain('warlock-eldritch-invocations');
-    expect(featureIds).toContain('warlock-magical-cunning');
+  it('level 1 has eldritch-invocations; Magical Cunning is level 2', () => {
+    const featureIdsAt = (level: number) =>
+      source?.levels[level - 1].grants.flatMap((g) => (g.type === 'feature' ? [g.feature.id] : []));
+    expect(featureIdsAt(1)).toContain('warlock-eldritch-invocations');
+    expect(featureIdsAt(1)).not.toContain('warlock-magical-cunning');
+    expect(featureIdsAt(2)).toEqual(['warlock-magical-cunning']);
   });
 
-  it('level 3 has subclass grant and pact-boon feature', () => {
+  it('level 3 has only the subclass grant (2024 pacts are invocations)', () => {
     const grants = source?.levels[2].grants ?? [];
-    expect(grants.find((g) => g.type === 'subclass')).toBeDefined();
-    const featureIds = grants
-      .filter((g) => g.type === 'feature')
-      .map((g) => (g.type === 'feature' ? g.feature.id : ''));
-    expect(featureIds).toContain('warlock-pact-boon');
+    expect(grants).toHaveLength(1);
+    expect(grants[0].type).toBe('subclass');
   });
 
   it('level 4 has ASI (index 0)', () => {
@@ -1247,5 +1291,136 @@ describe('2024 ASI and Epic Boon levels (all classes)', () => {
     const grants = getClassSource('barbarian')?.levels[19].grants ?? [];
     expect(grants).toContainEqual({ type: 'ability-bonus', ability: 'str', bonus: 4, maxScore: 25 });
     expect(grants).toContainEqual({ type: 'ability-bonus', ability: 'con', bonus: 4, maxScore: 25 });
+  });
+});
+
+// Base-class feature levels transcribed from the SRD 5.2.1 class tables (CC-BY-4.0).
+// Barbarian, Bard and Cleric are corrected under their own issues (#305, #308, #310).
+describe('base-class feature levels match the SRD 5.2.1 class tables', () => {
+  const SRD_FEATURE_LEVELS: Partial<Record<ClassId, Readonly<Record<string, number>>>> = {
+    druid: {
+      'druid-druidic': 1,
+      'druid-wild-shape': 2,
+      'druid-wild-companion': 2,
+      'druid-wild-shape-improvement-1': 4, // Known Forms 6 / max CR 1/2
+      'druid-wild-resurgence': 5,
+      'druid-wild-shape-improvement-2': 8, // Known Forms 8 / max CR 1, Fly Speed
+      'druid-improved-elemental-fury': 15,
+      'druid-beast-spells': 18,
+      'druid-archdruid': 20,
+    },
+    fighter: {
+      'fighter-second-wind': 1,
+      'fighter-action-surge': 2,
+      'fighter-tactical-mind': 2,
+      'fighter-extra-attack': 5,
+      'fighter-tactical-shift': 5,
+      'fighter-indomitable': 9,
+      'fighter-tactical-master': 9,
+      'fighter-two-extra-attacks': 11,
+      'fighter-studied-attacks': 13,
+      'fighter-three-extra-attacks': 20,
+    },
+    monk: {
+      'monk-martial-arts': 1,
+      'monk-unarmored-defense': 1,
+      'monk-focus-points': 2,
+      'monk-unarmored-movement': 2,
+      'monk-uncanny-metabolism': 2,
+      'monk-deflect-attacks': 3,
+      'monk-slow-fall': 4,
+      'monk-extra-attack': 5,
+      'monk-stunning-strike': 5,
+      'monk-empowered-strikes': 6,
+      'monk-evasion': 7,
+      'monk-acrobatic-movement': 9,
+      'monk-heightened-focus': 10,
+      'monk-self-restoration': 10,
+      'monk-deflect-energy': 13,
+      'monk-disciplined-survivor': 14,
+      'monk-perfect-focus': 15,
+      'monk-superior-defense': 18,
+      'monk-body-and-mind': 20,
+    },
+    paladin: {
+      'paladin-lay-on-hands': 1,
+      'paladin-divine-smite': 2,
+      'paladin-channel-divinity': 3,
+      'paladin-divine-sense': 3,
+      'paladin-extra-attack': 5,
+      'paladin-faithful-steed': 5,
+      'paladin-aura-of-protection': 6,
+      'paladin-abjure-foes': 9,
+      'paladin-aura-of-courage': 10,
+      'paladin-radiant-strikes': 11,
+      'paladin-restoring-touch': 14,
+      'paladin-aura-expansion': 18,
+    },
+    ranger: {
+      'ranger-favored-enemy': 1,
+      'ranger-weapon-mastery': 1,
+      'ranger-deft-explorer': 2,
+      'ranger-extra-attack': 5,
+      'ranger-roving': 6,
+      'ranger-tireless': 10,
+      'ranger-relentless-hunter': 13,
+      'ranger-natures-veil': 14,
+      'ranger-precise-hunter': 17,
+      'ranger-feral-senses': 18,
+      'ranger-foe-slayer': 20,
+    },
+    rogue: {
+      'rogue-sneak-attack': 1,
+      'rogue-thieves-cant': 1,
+      'rogue-cunning-action': 2,
+      'rogue-steady-aim': 3,
+      'rogue-cunning-strike': 5,
+      'rogue-uncanny-dodge': 5,
+      'rogue-evasion': 7,
+      'rogue-reliable-talent': 7,
+      'rogue-improved-cunning-strike': 11,
+      'rogue-devious-strikes': 14,
+      'rogue-slippery-mind': 15,
+      'rogue-elusive': 18,
+      'rogue-stroke-of-luck': 20,
+    },
+    sorcerer: {
+      'sorcerer-innate-sorcery': 1,
+      'sorcerer-font-of-magic': 2,
+      'sorcerer-metamagic': 2,
+      'sorcerer-sorcerous-restoration': 5,
+      'sorcerer-sorcery-incarnate': 7,
+      'sorcerer-metamagic-options': 10,
+      'sorcerer-metamagic-17': 17,
+      'sorcerer-arcane-apotheosis': 20,
+    },
+    warlock: {
+      'warlock-eldritch-invocations': 1,
+      'warlock-magical-cunning': 2,
+      'warlock-contact-patron': 9,
+      'warlock-mystic-arcanum-6': 11,
+      'warlock-mystic-arcanum-7': 13,
+      'warlock-mystic-arcanum-8': 15,
+      'warlock-mystic-arcanum-9': 17,
+      'warlock-eldritch-master': 20,
+    },
+    wizard: {
+      'wizard-arcane-recovery': 1,
+      'wizard-ritual-adept': 1,
+      'wizard-scholar': 2,
+      'wizard-memorize-spell': 5,
+      'wizard-spell-mastery': 18,
+      'wizard-signature-spells': 20,
+    },
+  };
+
+  it.each(Object.entries(SRD_FEATURE_LEVELS))('%s base-class features sit at their SRD levels', (classId, expected) => {
+    const source = getClassSource(classId as ClassId);
+    const actual: Record<string, number> = {};
+    source?.levels.forEach((lv, i) => {
+      for (const g of lv.grants) if (g.type === 'feature') actual[g.feature.id] = i + 1;
+    });
+    // Every SRD feature is present at its level, and nothing extra hides in the base class.
+    expect(actual).toEqual(expected);
   });
 });

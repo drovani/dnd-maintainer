@@ -75,10 +75,12 @@ export function ExpertiseChoicePicker({
   const skillsTakenElsewhere = skillsExpertInOtherChoice();
   const toolsTakenElsewhere = toolsExpertInOtherChoice();
 
-  // Eligible skills: grant.from (if non-null) else any currently-proficient skill
+  // Eligible skills: proficient skills, narrowed to grant.from when the grant restricts the list
+  // (e.g. Wizard Scholar). Expertise needs proficiency, which the resolver also enforces.
+  const proficientSkills = DND_SKILLS.filter((s) => resolvedSkills[s.id]?.proficient).map((s) => s.id);
   const eligibleSkills: readonly SkillId[] = choice.from
-    ? choice.from
-    : DND_SKILLS.filter((s) => resolvedSkills[s.id]?.proficient).map((s) => s.id);
+    ? proficientSkills.filter((s) => choice.from!.includes(s))
+    : proficientSkills;
 
   const commit = (nextSkills: readonly SkillId[], nextTools: readonly ToolProficiencyId[]): void => {
     if (nextSkills.length === 0 && nextTools.length === 0) {

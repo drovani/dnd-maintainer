@@ -49,7 +49,9 @@ export function resolveSpellcasting(
       if (!getSpellDef(grant.spellId)) {
         logger.warn(`always-prepared spell grant references uncatalogued spell "${grant.spellId}"`);
       }
-      alwaysPreparedSpells.push(grant.spellId);
+      // The same spell can come from several sources (e.g. Ranger Favored Enemy and Oath of
+      // Vengeance both grant Hunter's Mark); list it once.
+      if (!alwaysPreparedSpells.includes(grant.spellId)) alwaysPreparedSpells.push(grant.spellId);
     } else {
       const def = getSpellDef(grant.spellId);
       if (!def) {
