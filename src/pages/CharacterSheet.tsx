@@ -13,6 +13,7 @@ import { HitDicePanel } from '@/components/character-sheet/HitDicePanel';
 import { PendingChoicesPanel } from '@/components/character-sheet/PendingChoicesPanel';
 import { PersonalityPanel } from '@/components/character-sheet/PersonalityPanel';
 import { ProficienciesPanel } from '@/components/character-sheet/ProficienciesPanel';
+import { ResistancesPanel } from '@/components/character-sheet/ResistancesPanel';
 import { ResourcePoolsPanel } from '@/components/character-sheet/ResourcePoolsPanel';
 import { SavingThrowsPanel } from '@/components/character-sheet/SavingThrowsPanel';
 import { SkillsPanel } from '@/components/character-sheet/SkillsPanel';
@@ -225,7 +226,6 @@ function CharacterSheetInner({
   const skills = resolved?.skills;
   const savingThrows = resolved?.savingThrows;
 
-  const hasPersonality = character.personality_traits || character.ideals || character.bonds || character.flaws;
   const hasSpells =
     resolved?.spellcasting &&
     (resolved.spellcasting.cantrips.length > 0 ||
@@ -311,6 +311,7 @@ function CharacterSheetInner({
             />
 
             <ConditionsPanel character={character} onUpdate={handleUpdate} />
+            {resolved && <ResistancesPanel resolved={resolved} character={character} onUpdate={handleUpdate} />}
 
             {resolved && (
               <>
@@ -337,7 +338,7 @@ function CharacterSheetInner({
           <div className="sheet-area-right">
             {itemsData.length > 0 && <EquipmentPanel itemsData={itemsData} />}
             {hasSpells && <SpellcastingPanel spellcasting={resolved.spellcasting!} />}
-            {hasPersonality && <PersonalityPanel character={character} onEdit={() => setEditSection('personality')} />}
+            <PersonalityPanel character={character} onEdit={() => setEditSection('personality')} />
           </div>
         </div>
 
