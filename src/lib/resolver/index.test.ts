@@ -292,8 +292,17 @@ describe('Human Fighter L1 integration', () => {
     expect(result.hitDie[0].count).toBe(1);
   });
 
-  it('initiative equals DEX modifier (1) — DEX 13, no 2024 human bonus', () => {
+  it('initiative = DEX modifier (1) + Proficiency Bonus (2) from the Alert feat', () => {
     const result = resolveCharacter(input);
+    expect(result.initiative).toBe(3);
+  });
+
+  it('initiative is just the DEX modifier without an initiative bonus', () => {
+    const bundles = input.bundles.map((b) => ({
+      ...b,
+      grants: b.grants.filter((g) => g.type !== 'initiative-bonus'),
+    }));
+    const result = resolveCharacter({ ...input, bundles });
     expect(result.initiative).toBe(1);
   });
 
@@ -548,7 +557,8 @@ describe('Resolver either-or ASI ↔ feat-choice suppression', () => {
   it('suppresses ASI pending when companion feat-choice decision is satisfied', () => {
     const result = resolveCharacter({
       ...baseInput,
-      bundles: bundlesWithBoth,
+      // collectBundles expands the picked feat into a bundle that records the choice it came from
+      bundles: [...bundlesWithBoth, { source: { origin: 'feat', id: 'alert' }, grants: [], fromChoice: featKey }],
       choices: { [featKey]: { type: 'feat-choice', featId: 'alert' } as const },
     });
     const asiPending = result.pendingChoices.find((c) => c.type === 'asi');
@@ -3655,5 +3665,46 @@ describe('ASI / feat either-or pairing needs both grants (#302)', () => {
       levels,
     });
     expect(result.pendingChoices.map((c) => c.choiceKey)).toContain('feat-choice:class:barbarian:19');
+  });
+});
+
+describe('Fiend Warlock Dark One’s Own Luck pool (SRD 5.2.1)', () => {
+  const subclassKey = createChoiceKey('subclass', 'class', 'warlock', 0);
+
+  function resolveFiendL6(cha: number) {
+    const build: CharacterBuild = {
+      speciesId: 'human',
+      backgroundId: null,
+      baseAbilities: { str: 10, dex: 14, con: 12, int: 10, wis: 10, cha },
+      abilityMethod: 'standard-array',
+      levels: Array.from({ length: 6 }, (_, i) => ({
+        classId: 'warlock' as ClassId,
+        classLevel: i + 1,
+        hpRoll: i === 0 ? null : 5,
+      })),
+      choices: {
+        [subclassKey]: { type: 'subclass' as const, subclassId: 'fiendpatron' as SubclassId },
+      } as Readonly<Record<ChoiceKey, ChoiceDecision>>,
+      feats: [],
+      activeItems: [],
+    };
+    const { bundles } = collectBundles(build);
+    return resolveCharacter({
+      baseAbilities: build.baseAbilities,
+      level: 6,
+      bundles,
+      choices: build.choices,
+      levels: build.levels,
+    });
+  }
+
+  it('uses equal the Charisma modifier and recover on a Long Rest', () => {
+    const pool = resolveFiendL6(16).resourcePools.find((p) => p.poolId === 'dark-ones-own-luck');
+    expect(pool).toMatchObject({ max: 3, regen: 'long-rest' });
+  });
+
+  it('has a minimum of one use when the Charisma modifier is zero or negative', () => {
+    const pool = resolveFiendL6(8).resourcePools.find((p) => p.poolId === 'dark-ones-own-luck');
+    expect(pool).toMatchObject({ max: 1 });
   });
 });

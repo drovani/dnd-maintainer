@@ -483,29 +483,17 @@
       "name": "Martial Weapon Training",
       "description": "You gain proficiency with all Martial weapons."
     },
-    "feat-magic-initiate-bard": {
-      "name": "Magic Initiate (Bard)",
-      "description": "Learn two Bard cantrips and one 1st-level Bard spell. You can cast the 1st-level spell once without a spell slot, regaining the ability to do so on a Long Rest. Charisma is your spellcasting ability for these spells."
-    },
     "feat-magic-initiate-cleric": {
       "name": "Magic Initiate (Cleric)",
-      "description": "Learn two Cleric cantrips and one 1st-level Cleric spell. You can cast the 1st-level spell once without a spell slot, regaining the ability to do so on a Long Rest. Wisdom is your spellcasting ability for these spells."
+      "description": "Learn two Cleric cantrips and one level 1 Cleric spell. The level 1 spell is always prepared, and you can cast it once without a spell slot per Long Rest. Choose Intelligence, Wisdom, or Charisma as your spellcasting ability for these spells."
     },
     "feat-magic-initiate-druid": {
       "name": "Magic Initiate (Druid)",
-      "description": "Learn two Druid cantrips and one 1st-level Druid spell. You can cast the 1st-level spell once without a spell slot, regaining the ability to do so on a Long Rest. Wisdom is your spellcasting ability for these spells."
-    },
-    "feat-magic-initiate-sorcerer": {
-      "name": "Magic Initiate (Sorcerer)",
-      "description": "Learn two Sorcerer cantrips and one 1st-level Sorcerer spell. You can cast the 1st-level spell once without a spell slot, regaining the ability to do so on a Long Rest. Charisma is your spellcasting ability for these spells."
-    },
-    "feat-magic-initiate-warlock": {
-      "name": "Magic Initiate (Warlock)",
-      "description": "Learn two Warlock cantrips and one 1st-level Warlock spell. You can cast the 1st-level spell once without a spell slot, regaining the ability to do so on a Long Rest. Charisma is your spellcasting ability for these spells."
+      "description": "Learn two Druid cantrips and one level 1 Druid spell. The level 1 spell is always prepared, and you can cast it once without a spell slot per Long Rest. Choose Intelligence, Wisdom, or Charisma as your spellcasting ability for these spells."
     },
     "feat-magic-initiate-wizard": {
       "name": "Magic Initiate (Wizard)",
-      "description": "Learn two Wizard cantrips and one 1st-level Wizard spell. You can cast the 1st-level spell once without a spell slot, regaining the ability to do so on a Long Rest. Intelligence is your spellcasting ability for these spells."
+      "description": "Learn two Wizard cantrips and one level 1 Wizard spell. The level 1 spell is always prepared, and you can cast it once without a spell slot per Long Rest. Choose Intelligence, Wisdom, or Charisma as your spellcasting ability for these spells."
     },
     "feat-elemental-adept-acid": {
       "name": "Elemental Adept (Acid)",
@@ -709,47 +697,27 @@
     },
     "draconicsorcery-elemental-affinity": {
       "name": "Elemental Affinity",
-      "description": "When you cast a spell that deals damage of the type associated with your Dragon Ancestor, you can add your Charisma modifier to one damage roll of that spell. In addition, you can spend 1 Sorcery Point to gain Resistance to that damage type for 1 hour."
+      "description": "Your draconic magic has an affinity with a damage type associated with dragons. Choose one of those types: Acid, Cold, Fire, Lightning, or Poison. You have Resistance to that damage type, and when you cast a spell that deals damage of that type, you can add your Charisma modifier to one damage roll of that spell."
     },
-    "draconicsorcery-dragon-ancestor-black": {
-      "name": "Dragon Ancestor: Black",
-      "description": "Your draconic ancestor is a Black dragon. Your damage type is Acid."
+    "draconicsorcery-elemental-affinity-acid": {
+      "name": "Elemental Affinity: Acid",
+      "description": "Your Elemental Affinity damage type is Acid."
     },
-    "draconicsorcery-dragon-ancestor-blue": {
-      "name": "Dragon Ancestor: Blue",
-      "description": "Your draconic ancestor is a Blue dragon. Your damage type is Lightning."
+    "draconicsorcery-elemental-affinity-cold": {
+      "name": "Elemental Affinity: Cold",
+      "description": "Your Elemental Affinity damage type is Cold."
     },
-    "draconicsorcery-dragon-ancestor-brass": {
-      "name": "Dragon Ancestor: Brass",
-      "description": "Your draconic ancestor is a Brass dragon. Your damage type is Fire."
+    "draconicsorcery-elemental-affinity-fire": {
+      "name": "Elemental Affinity: Fire",
+      "description": "Your Elemental Affinity damage type is Fire."
     },
-    "draconicsorcery-dragon-ancestor-bronze": {
-      "name": "Dragon Ancestor: Bronze",
-      "description": "Your draconic ancestor is a Bronze dragon. Your damage type is Lightning."
+    "draconicsorcery-elemental-affinity-lightning": {
+      "name": "Elemental Affinity: Lightning",
+      "description": "Your Elemental Affinity damage type is Lightning."
     },
-    "draconicsorcery-dragon-ancestor-copper": {
-      "name": "Dragon Ancestor: Copper",
-      "description": "Your draconic ancestor is a Copper dragon. Your damage type is Acid."
-    },
-    "draconicsorcery-dragon-ancestor-gold": {
-      "name": "Dragon Ancestor: Gold",
-      "description": "Your draconic ancestor is a Gold dragon. Your damage type is Fire."
-    },
-    "draconicsorcery-dragon-ancestor-green": {
-      "name": "Dragon Ancestor: Green",
-      "description": "Your draconic ancestor is a Green dragon. Your damage type is Poison."
-    },
-    "draconicsorcery-dragon-ancestor-red": {
-      "name": "Dragon Ancestor: Red",
-      "description": "Your draconic ancestor is a Red dragon. Your damage type is Fire."
-    },
-    "draconicsorcery-dragon-ancestor-silver": {
-      "name": "Dragon Ancestor: Silver",
-      "description": "Your draconic ancestor is a Silver dragon. Your damage type is Cold."
-    },
-    "draconicsorcery-dragon-ancestor-white": {
-      "name": "Dragon Ancestor: White",
-      "description": "Your draconic ancestor is a White dragon. Your damage type is Cold."
+    "draconicsorcery-elemental-affinity-poison": {
+      "name": "Elemental Affinity: Poison",
+      "description": "Your Elemental Affinity damage type is Poison."
     },
     "wildmagicsorcery-wild-magic-surge": {
       "name": "Wild Magic Surge",
@@ -777,11 +745,11 @@
     },
     "draconicsorcery-dragon-wings": {
       "name": "Dragon Wings",
-      "description": "As a Bonus Action, you sprout dragon wings from your back, gaining a Fly Speed equal to your Speed, unless you are wearing armor not made to accommodate your wings."
+      "description": "As a Bonus Action, you can cause draconic wings to appear on your back. The wings last for 1 hour or until you dismiss them (no action required). For the duration, you have a Fly Speed of 60 feet. Once you use this feature, you can't use it again until you finish a Long Rest unless you spend 3 Sorcery Points (no action required) to restore your use of it."
     },
     "draconicsorcery-dragon-companion": {
       "name": "Dragon Companion",
-      "description": "You can channel the draconic power within you into a concentrated magical form; as a Bonus Action, you can expend a spell slot to summon a CR-appropriate dragon of your ancestor's type that obeys your commands."
+      "description": "You can cast Summon Dragon without a Material component. You can also cast it once without a spell slot, and you regain the ability to cast it in this way when you finish a Long Rest. Whenever you start casting the spell, you can modify it so that it doesn't require Concentration. If you do so, the spell's duration becomes 1 minute for that casting."
     },
     "wildmagicsorcery-controlled-chaos": {
       "name": "Controlled Chaos",
@@ -825,19 +793,19 @@
     },
     "fiendpatron-dark-ones-blessing": {
       "name": "Dark One's Blessing",
-      "description": "When you reduce a hostile creature to 0 hit points, you gain Temporary Hit Points equal to your Charisma modifier plus your Warlock level (minimum 1)."
+      "description": "When you reduce an enemy to 0 Hit Points, you gain Temporary Hit Points equal to your Charisma modifier plus your Warlock level (minimum of 1 Temporary Hit Point). You also gain this benefit if someone else reduces an enemy within 10 feet of you to 0 Hit Points."
     },
     "fiendpatron-dark-ones-own-luck": {
       "name": "Dark One's Own Luck",
-      "description": "You can call on your patron to alter fate in your favor. When you make an ability check or a saving throw, you can use this feature to add a d10 to your roll. You can do so after seeing the initial roll but before any of the roll's effects occur. You can use this feature a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest. It also replenishes when you finish a Short Rest."
+      "description": "You can call on your patron to alter fate in your favor. When you make an ability check or a saving throw, you can use this feature to add a d10 to your roll. You can do so after seeing the initial roll but before any of the roll's effects occur. You can use this feature a number of times equal to your Charisma modifier (minimum of once), but you can use it no more than once per roll. You regain all expended uses when you finish a Long Rest."
     },
     "fiendpatron-fiendish-resilience": {
       "name": "Fiendish Resilience",
-      "description": "You can choose one damage type when you finish a Short or Long Rest. You gain Resistance to that damage type until you choose a different one with this feature. Damage from magical weapons and silver weapons ignores this resistance."
+      "description": "Choose one damage type, other than Force, whenever you finish a Short or Long Rest. You have Resistance to that damage type until you choose a different one with this feature."
     },
     "fiendpatron-hurl-through-hell": {
       "name": "Hurl Through Hell",
-      "description": "When you hit a creature with an attack roll, you can use this feature to instantly transport the target through the Lower Planes. The creature disappears and hurtles through a nightmare landscape. At the end of your next turn, the target returns to the space it previously occupied or the nearest unoccupied space. If the target is not a Fiend, it takes 10d10 Psychic damage as it reels from its horrific experience. Once you use this feature, you can't use it again until you finish a Long Rest."
+      "description": "Once per turn when you hit a creature with an attack roll, you can try to instantly transport the target through the Lower Planes. The target must succeed on a Charisma saving throw against your spell save DC, or it disappears and hurtles through a nightmare landscape. The target takes 8d10 Psychic damage if it isn't a Fiend, and it has the Incapacitated condition until the end of your next turn, when it returns to the space it previously occupied or the nearest unoccupied space. Once you use this feature, you can't use it again until you finish a Long Rest unless you expend a Pact Magic spell slot (no action required) to restore your use of it."
     },
     "greatoldonepatron-awakened-mind": {
       "name": "Awakened Mind",
@@ -2554,7 +2522,7 @@
     },
     "magic-initiate": {
       "name": "Magic Initiate",
-      "description": "Choose a class: Bard, Cleric, Druid, Sorcerer, Warlock, or Wizard. You learn two cantrips and one 1st-level spell from that class's spell list. You can cast the 1st-level spell once without a spell slot, regaining the ability to do so on a Long Rest. Your spellcasting ability for these spells is the same as the chosen class."
+      "description": "Choose the Cleric, Druid, or Wizard spell list. You learn two cantrips and one level 1 spell from it; the level 1 spell is always prepared and can be cast once without a spell slot per Long Rest. Choose Intelligence, Wisdom, or Charisma as your spellcasting ability for these spells. You can take this feat more than once, choosing a different list each time."
     },
     "musician": {
       "name": "Musician",
@@ -2809,7 +2777,7 @@
     },
     "dark-ones-own-luck": {
       "name": "Dark One's Own Luck",
-      "description": "Add a d10 to an ability check or saving throw. Uses equal your Proficiency Bonus; regain all on a Short or Long Rest."
+      "description": "Add a d10 to an ability check or saving throw. Uses equal your Charisma modifier (minimum 1); regain all on a Long Rest."
     },
     "clairvoyant-combatant": {
       "name": "Clairvoyant Combatant",

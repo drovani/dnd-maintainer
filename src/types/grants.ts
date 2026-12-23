@@ -17,7 +17,7 @@ import type { SpellDef } from '@/types/spells';
 
 // Supporting types
 
-export type UnarmoredFormula = 'barbarian' | 'monk' | 'dance';
+export type UnarmoredFormula = 'barbarian' | 'monk' | 'dance' | 'draconic';
 
 export type AcCalculation =
   | { readonly mode: 'armored' }
@@ -201,6 +201,12 @@ export interface ArmorClassGrant {
   readonly calculation: AcCalculation;
 }
 
+/** Adds to Initiative on top of the Dexterity modifier (e.g. the Alert feat adds Proficiency Bonus). */
+export interface InitiativeBonusGrant {
+  readonly type: 'initiative-bonus';
+  readonly value: 'proficiency-bonus' | number;
+}
+
 export interface AcBonusGrant {
   readonly type: 'ac-bonus';
   readonly bonus: number;
@@ -368,9 +374,7 @@ export type PsionicDieSize = 6 | 8 | 10 | 12;
  *   — e.g. Psionic Energy regains 1 die on a Short Rest and all dice on a Long Rest.
  */
 export type ResourcePoolRegen =
-  | 'short-rest'
-  | 'long-rest'
-  | { readonly mode: 'compound'; readonly shortRestAmount: number };
+  'short-rest' | 'long-rest' | { readonly mode: 'compound'; readonly shortRestAmount: number };
 
 export interface ResourcePoolGrant {
   readonly type: 'resource-pool';
@@ -392,6 +396,8 @@ export interface SpellChoiceGrant {
   readonly count: number;
   readonly spellList: ClassId;
   readonly spellLevel: SpellDef['level'];
+  /** The picked spells are always prepared (e.g. Magic Initiate's level 1 spell). Defaults to false. */
+  readonly alwaysPrepared?: boolean;
 }
 
 export type Grant =
@@ -408,6 +414,7 @@ export type Grant =
   | ResistanceGrant
   | ArmorClassGrant
   | AcBonusGrant
+  | InitiativeBonusGrant
   | SpellcastingGrant
   | SpellGrant
   | AsiGrant
