@@ -15,19 +15,23 @@ export function BackstoryPanel({
 
   return (
     <>
-      {character.backstory && (
-        <div className="sheet-panel">
-          <SectionHeader title={tc('characterSheet.sections.backstory')} onEdit={onEditBackstory} />
+      <div className="sheet-panel">
+        <SectionHeader title={tc('characterSheet.sections.backstory')} onEdit={onEditBackstory} />
+        {character.backstory ? (
           <p className="text-foreground text-sm leading-relaxed whitespace-pre-wrap">{character.backstory}</p>
-        </div>
-      )}
+        ) : (
+          <p className="text-sm text-muted-foreground italic">{tc('characterSheet.emptyState.backstory')}</p>
+        )}
+      </div>
 
-      {character.appearance && (
-        <div className="sheet-panel mt-6">
-          <SectionHeader title={tc('characterSheet.sections.appearance')} onEdit={onEditAppearance} />
+      <div className="sheet-panel mt-6">
+        <SectionHeader title={tc('characterSheet.sections.appearance')} onEdit={onEditAppearance} />
+        {character.appearance ? (
           <p className="text-foreground text-sm leading-relaxed whitespace-pre-wrap">{character.appearance}</p>
-        </div>
-      )}
+        ) : (
+          <p className="text-sm text-muted-foreground italic">{tc('characterSheet.emptyState.appearance')}</p>
+        )}
+      </div>
     </>
   );
 }

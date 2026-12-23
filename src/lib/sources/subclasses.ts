@@ -695,7 +695,13 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
   },
   eldritchknight: {
     features: [
-      { classLevel: 3, grants: [{ type: 'feature', feature: { id: 'eldritchknight-spellcasting' } }] },
+      {
+        classLevel: 3,
+        grants: [
+          { type: 'spellcasting', ability: 'int', source: 'class' },
+          { type: 'feature', feature: { id: 'eldritchknight-spellcasting' } },
+        ],
+      },
       { classLevel: 7, grants: [{ type: 'feature', feature: { id: 'eldritchknight-war-magic' } }] },
       { classLevel: 10, grants: [{ type: 'feature', feature: { id: 'eldritchknight-eldritch-strike' } }] },
       { classLevel: 15, grants: [{ type: 'feature', feature: { id: 'eldritchknight-arcane-charge' } }] },
@@ -1970,14 +1976,14 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 6,
         grants: [
-          // Dark One's Own Luck: add d10 to an ability check or save; uses = PB; regained on a Short or Long Rest
-          // ('short-rest' regen covers both short and long).
+          // Dark One's Own Luck (SRD 5.2.1): add d10 to an ability check or save; uses = CHA modifier
+          // (minimum once); all uses regained on a Long Rest.
           { type: 'feature', feature: { id: 'fiendpatron-dark-ones-own-luck' } },
           {
             type: 'resource-pool',
             poolId: 'dark-ones-own-luck',
-            max: { mode: 'proficiency-bonus', classId: 'warlock' },
-            regen: 'short-rest',
+            max: { mode: 'ability-modifier', classId: 'warlock', ability: 'cha', minimum: 1 },
+            regen: 'long-rest',
           },
         ],
       },
@@ -1998,15 +2004,17 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 10,
         grants: [
-          // Fiendish Resilience: after short/long rest, choose one damage type to gain resistance to (runtime choice — no static resistance grant)
+          // Fiendish Resilience: after a Short or Long Rest, choose a damage type other than Force to resist.
+          // A runtime choice, not a static grant: stored in characters.rest_choices and shown by ResistancesPanel.
           { type: 'feature', feature: { id: 'fiendpatron-fiendish-resilience' } },
         ],
       },
       {
         classLevel: 14,
         grants: [
-          // Hurl Through Hell: on a hit, teleport the target through the Lower Planes; it returns next turn taking 10d10 Psychic damage; 1/long rest
-          { type: 'feature', feature: { id: 'fiendpatron-hurl-through-hell' } },
+          // Hurl Through Hell: once per turn on a hit, CHA save vs spell save DC or 8d10 Psychic (non-Fiends)
+          // and Incapacitated until the end of your next turn; 1/Long Rest, or restore by expending a Pact Magic slot.
+          { type: 'feature', feature: { id: 'fiendpatron-hurl-through-hell', saveDC: { dcAbility: 'cha' } } },
         ],
       },
     ] satisfies readonly SubclassFeature[],

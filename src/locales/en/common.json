@@ -154,6 +154,7 @@
       "skillChoice": "Choose {{count}} skill(s)",
       "languageChoice": "Choose {{count}} language(s)",
       "savingThrowChoice": "Choose {{count}} saving throw(s)",
+      "abilityChoice": "Choose {{count}} ability score(s) to increase by {{bonus}}",
       "toolChoice": "Choose {{count}} tool",
       "toolChoice_other": "Choose {{count}} tools",
       "expertiseChoice": "Choose {{count}} expertise",
@@ -237,6 +238,13 @@
       "disabledSourceBook": "This option is from a source book not enabled for this campaign.",
       "alreadyGranted": "Already granted by another source",
       "alreadyKnown": "Already known",
+      "requiresLevel": "Requires level {{level}}",
+      "requiresAbility": "Requires {{abilities, list(type: disjunction)}} {{minimum}}+",
+      "requiresArmorTraining": "Requires {{armor}} armor training",
+      "requiresShieldTraining": "Requires Shield training",
+      "requiresSpellcasting": "Requires Spellcasting or Pact Magic",
+      "alreadyProficient": "Already proficient",
+      "abilityAtMax": "Already 20",
       "duplicatePick": "Also chosen under another pick. Uncheck it and choose a different spell."
     },
     "abilities": {
@@ -413,9 +421,15 @@
       "attacks": "Attacks",
       "resourcePools": "Resource Pools",
       "conditions": "Conditions",
+      "resistances": "Damage Resistances",
       "saveDC": "Save DC",
       "hitDice": "Hit Dice",
       "spellSlots": "Spell Slots"
+    },
+    "resistances": {
+      "none": "None",
+      "fiendishResilienceHint": "Choose a damage type other than Force when you finish a Short or Long Rest. You keep that Resistance until you choose another.",
+      "clear": "Clear"
     },
     "hitDice": {
       "dieLabel": "d{{die}} × {{count}}",
@@ -541,7 +555,10 @@
       "abilities": "Complete the character builder to see ability scores.",
       "skills": "Complete the character builder to see skills.",
       "savingThrows": "Complete the character builder to see saving throws.",
-      "combat": "Complete the character builder to see combat stats."
+      "combat": "Complete the character builder to see combat stats.",
+      "personality": "No personality details yet. Use the edit button to add traits, ideals, bonds, and flaws.",
+      "backstory": "No backstory yet. Use the edit button to add one.",
+      "appearance": "No appearance description yet. Use the edit button to add one."
     },
     "buildError": {
       "abilities": "Unable to compute ability scores: {{message}}",
