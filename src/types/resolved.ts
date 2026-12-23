@@ -97,6 +97,8 @@ export interface ResolvedFeature {
   readonly feature: FeatureDef;
   readonly source: SourceTag;
   readonly saveDC?: number;
+  /** Aura of Protection size in feet (10, or 30 with Aura Expansion) for features with `inAuraOfProtection`. */
+  readonly auraRadiusFt?: number;
 }
 
 export interface ResolvedResourcePool {

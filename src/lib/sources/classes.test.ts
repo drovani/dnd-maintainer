@@ -1500,3 +1500,22 @@ describe('Cleric Channel Divinity and starting equipment (SRD 5.2.1)', () => {
     });
   });
 });
+
+describe('Paladin auras use the Aura of Protection emanation (#196)', () => {
+  const auraFeatureIds = (grants: readonly Grant[]): string[] =>
+    grants.flatMap((g) => (g.type === 'feature' && g.feature.inAuraOfProtection ? [g.feature.id] : []));
+
+  it('flags Aura of Protection and Aura of Courage, but not Aura Expansion', () => {
+    const grants = getClassSource('paladin')?.levels.flatMap((l) => l.grants) ?? [];
+    expect(auraFeatureIds(grants)).toEqual(['paladin-aura-of-protection', 'paladin-aura-of-courage']);
+  });
+
+  it.each([
+    ['oathofdevotion', 'oathofdevotion-aura-of-devotion'],
+    ['oathofglory', 'oathofglory-aura-of-alacrity'],
+    ['oathofancients', 'oathofancients-aura-of-warding'],
+  ] as const)('flags the %s oath aura', (subclassId, featureId) => {
+    const grants = SUBCLASS_SOURCES[subclassId].features.flatMap((f) => f.grants);
+    expect(auraFeatureIds(grants)).toEqual([featureId]);
+  });
+});
