@@ -1667,10 +1667,10 @@ describe('getSubclassSource — Beast Master', () => {
     expect(getSubclassSource('beastmaster')).toBeDefined();
   });
 
-  it('beastmaster has 2 feature levels (L3, L7)', () => {
+  it('beastmaster has 4 feature levels (L3, L7, L11, L15)', () => {
     const source = getSubclassSource('beastmaster');
-    expect(source?.features).toHaveLength(2);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 7]);
+    expect(source?.features).toHaveLength(4);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 7, 11, 15]);
   });
 
   it('beastmaster level 3 grants 1 feature: primal-companion', () => {
@@ -1701,10 +1701,10 @@ describe('getSubclassSource — Fey Wanderer', () => {
     expect(getSubclassSource('feywanderer')).toBeDefined();
   });
 
-  it('feywanderer has 6 feature levels (L3, L5, L7, L9, L13, L17)', () => {
+  it('feywanderer has 8 feature levels (L3, L5, L7, L9, L11, L13, L15, L17)', () => {
     const source = getSubclassSource('feywanderer');
-    expect(source?.features).toHaveLength(6);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 7, 9, 13, 17]);
+    expect(source?.features).toHaveLength(8);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 7, 9, 11, 13, 15, 17]);
   });
 
   it('feywanderer level 3 grants 4 items: dreadful-strikes, skill proficiency-choice, otherworldly-glamour, charm-person', () => {
@@ -1810,17 +1810,23 @@ describe('getSubclassSource — Gloom Stalker', () => {
     expect(getSubclassSource('gloomstalker')).toBeDefined();
   });
 
-  it('gloomstalker has 6 feature levels (L3, L5, L7, L9, L13, L17)', () => {
+  it('gloomstalker has 8 feature levels (L3, L5, L7, L9, L11, L13, L15, L17)', () => {
     const source = getSubclassSource('gloomstalker');
-    expect(source?.features).toHaveLength(6);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 7, 9, 13, 17]);
+    expect(source?.features).toHaveLength(8);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 5, 7, 9, 11, 13, 15, 17]);
   });
 
-  it('gloomstalker level 3 grants 3 items: dread-ambusher, umbral-sight, disguise-self', () => {
+  it('gloomstalker level 3 grants dread-ambusher (with its Dreadful Strike pool), umbral-sight, disguise-self', () => {
     const source = getSubclassSource('gloomstalker');
     const level3 = source?.features.find((f) => f.classLevel === 3);
     expect(level3).toBeDefined();
-    expect(level3?.grants).toHaveLength(3);
+    expect(level3?.grants).toHaveLength(4);
+    expect(level3?.grants).toContainEqual({
+      type: 'resource-pool',
+      poolId: 'dreadful-strike',
+      max: { mode: 'ability-modifier', classId: 'ranger', ability: 'wis', minimum: 1 },
+      regen: 'long-rest',
+    });
     expect(level3?.grants).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -1899,10 +1905,10 @@ describe('getSubclassSource — Hunter', () => {
     expect(getSubclassSource('hunter')).toBeDefined();
   });
 
-  it('hunter has 2 feature levels (L3, L7)', () => {
+  it('hunter has 4 feature levels (L3, L7, L11, L15)', () => {
     const source = getSubclassSource('hunter');
-    expect(source?.features).toHaveLength(2);
-    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 7]);
+    expect(source?.features).toHaveLength(4);
+    expect(source?.features.map((f) => f.classLevel)).toEqual([3, 7, 11, 15]);
   });
 
   it('hunter level 3 grants 2 items: hunters-lore and hunters-prey feature-choice', () => {
@@ -4001,5 +4007,39 @@ describe('Monk Warriors — level 11 and 17 milestones (#273)', () => {
     expect(source?.features.find((f) => f.classLevel === 17)?.grants).toEqual([
       { type: 'feature', feature: { id: l17 } },
     ]);
+  });
+});
+
+describe('Ranger subclasses — level 11 and 15 milestones (#273)', () => {
+  it.each([
+    ['beastmaster', 'beastmaster-bestial-fury', 'beastmaster-share-spells'],
+    ['feywanderer', 'feywanderer-fey-reinforcements', 'feywanderer-misty-wanderer'],
+    ['gloomstalker', 'gloomstalker-stalkers-flurry', 'gloomstalker-shadowy-dodge'],
+    ['hunter', 'hunter-superior-hunters-prey', 'hunter-superior-hunters-defense'],
+  ] as const)('%s grants %s at 11 and %s at 15', (subclassId, l11, l15) => {
+    const source = getSubclassSource(subclassId);
+    const ids = (level: number) =>
+      source?.features
+        .find((f) => f.classLevel === level)
+        ?.grants.filter((g) => g.type === 'feature')
+        .map((g) => g.feature.id);
+    expect(ids(11)).toEqual([l11]);
+    expect(ids(15)).toEqual([l15]);
+  });
+
+  it('Fey Wanderer pools: Fey Reinforcements once per Long Rest, Misty Wanderer WIS-modifier uses', () => {
+    const source = getSubclassSource('feywanderer');
+    expect(source?.features.find((f) => f.classLevel === 11)?.grants).toContainEqual({
+      type: 'resource-pool',
+      poolId: 'fey-reinforcements',
+      max: { mode: 'fixed', value: 1 },
+      regen: 'long-rest',
+    });
+    expect(source?.features.find((f) => f.classLevel === 15)?.grants).toContainEqual({
+      type: 'resource-pool',
+      poolId: 'misty-wanderer',
+      max: { mode: 'ability-modifier', classId: 'ranger', ability: 'wis', minimum: 1 },
+      regen: 'long-rest',
+    });
   });
 });

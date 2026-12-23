@@ -1234,6 +1234,8 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
           { type: 'feature', feature: { id: 'beastmaster-exceptional-training' } },
         ],
       },
+      { classLevel: 11, grants: [{ type: 'feature', feature: { id: 'beastmaster-bestial-fury' } }] },
+      { classLevel: 15, grants: [{ type: 'feature', feature: { id: 'beastmaster-share-spells' } }] },
     ] satisfies readonly SubclassFeature[],
   },
   feywanderer: {
@@ -1241,8 +1243,7 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          // Dreadful Strikes: when you hit a creature with a weapon, it takes extra 1d4 psychic damage
-          // (once per turn per target)
+          // Dreadful Strikes: extra 1d4 Psychic on a weapon hit, once per turn per target (1d6 from Ranger 11)
           { type: 'feature', feature: { id: 'feywanderer-dreadful-strikes' } },
           // Otherworldly Glamour (skill proficiency): choose 1 of Deception, Performance, or Persuasion
           {
@@ -1270,7 +1271,7 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
         grants: [
           // Beguiling Twist: you and allies within 30 ft have Advantage on Charmed/Frightened saves;
           // Reaction to redirect a failed Charmed/Frightened save to another creature within range
-          { type: 'feature', feature: { id: 'feywanderer-beguiling-twist' } },
+          { type: 'feature', feature: { id: 'feywanderer-beguiling-twist', saveDC: { dcAbility: 'wis' } } },
         ],
       },
       {
@@ -1281,10 +1282,31 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
         ],
       },
       {
+        classLevel: 11,
+        grants: [
+          // Fey Reinforcements: Summon Fey without a Material component, and once per Long Rest without a slot.
+          { type: 'feature', feature: { id: 'feywanderer-fey-reinforcements' } },
+          { type: 'resource-pool', poolId: 'fey-reinforcements', max: { mode: 'fixed', value: 1 }, regen: 'long-rest' },
+        ],
+      },
+      {
         classLevel: 13,
         grants: [
           // Fey Wanderer Spells — L13 tier
           { type: 'spell', spellId: 'dimension-door', alwaysPrepared: true },
+        ],
+      },
+      {
+        classLevel: 15,
+        grants: [
+          // Misty Wanderer: Misty Step without a slot WIS-modifier times per Long Rest, bringing a willing creature.
+          { type: 'feature', feature: { id: 'feywanderer-misty-wanderer' } },
+          {
+            type: 'resource-pool',
+            poolId: 'misty-wanderer',
+            max: { mode: 'ability-modifier', classId: 'ranger', ability: 'wis', minimum: 1 },
+            regen: 'long-rest',
+          },
         ],
       },
       {
@@ -1301,9 +1323,16 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 3,
         grants: [
-          // Dread Ambusher: first turn of combat — +WIS mod to initiative, walk speed +10,
-          // extra attack on Attack action that deals 1d8 extra damage
+          // Dread Ambusher (2024): Ambusher's Leap (+10 ft Speed on your first turn), Dreadful Strike
+          // (2d6 Psychic once per turn, WIS-modifier uses per Long Rest) and +WIS to Initiative.
+          // The Initiative bonus has no grant type yet, so it is description-only.
           { type: 'feature', feature: { id: 'gloomstalker-dread-ambusher' } },
+          {
+            type: 'resource-pool',
+            poolId: 'dreadful-strike',
+            max: { mode: 'ability-modifier', classId: 'ranger', ability: 'wis', minimum: 1 },
+            regen: 'long-rest',
+          },
           // Umbral Sight: Darkvision 60 ft (or +30 to existing); invisible to creatures relying on Darkvision
           { type: 'feature', feature: { id: 'gloomstalker-umbral-sight' } },
           // Gloom Stalker Spells — L3 tier (2024 PHB)
@@ -1338,12 +1367,17 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
         ],
       },
       {
+        classLevel: 11,
+        grants: [{ type: 'feature', feature: { id: 'gloomstalker-stalkers-flurry', saveDC: { dcAbility: 'wis' } } }],
+      },
+      {
         classLevel: 13,
         grants: [
           // Gloom Stalker Spells — L13 tier
           { type: 'spell', spellId: 'greater-invisibility', alwaysPrepared: true },
         ],
       },
+      { classLevel: 15, grants: [{ type: 'feature', feature: { id: 'gloomstalker-shadowy-dodge' } }] },
       {
         classLevel: 17,
         grants: [
@@ -1360,7 +1394,7 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
         grants: [
           // Hunter's Lore: when you mark a creature with Hunter's Mark, you learn its damage resistances/immunities
           { type: 'feature', feature: { id: 'hunter-hunters-lore' } },
-          // Hunter's Prey: choose Colossus Slayer or Horde Breaker (2024 PHB)
+          // Hunter's Prey: choose Colossus Slayer or Horde Breaker (2024 PHB); swappable on a rest.
           {
             type: 'feature-choice',
             key: createChoiceKey('feature-choice', 'subclass', 'hunter', 0),
@@ -1382,7 +1416,7 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
       {
         classLevel: 7,
         grants: [
-          // Defensive Tactics: choose Escape the Horde or Multiattack Defense (2024 PHB)
+          // Defensive Tactics: choose Escape the Horde or Multiattack Defense (2024 PHB); swappable on a rest.
           {
             type: 'feature-choice',
             key: createChoiceKey('feature-choice', 'subclass', 'hunter', 1),
@@ -1401,6 +1435,8 @@ export const SUBCLASS_SOURCES: Record<SubclassId, SubclassSource> = {
           },
         ],
       },
+      { classLevel: 11, grants: [{ type: 'feature', feature: { id: 'hunter-superior-hunters-prey' } }] },
+      { classLevel: 15, grants: [{ type: 'feature', feature: { id: 'hunter-superior-hunters-defense' } }] },
     ] satisfies readonly SubclassFeature[],
   },
   // Rogue
