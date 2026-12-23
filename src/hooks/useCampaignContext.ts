@@ -1,8 +1,7 @@
 import { useOutletContext } from 'react-router-dom';
 
 export type CampaignContext = (
-  | { campaignSlug: string; campaignId: string }
-  | { campaignSlug: undefined; campaignId: undefined }
+  { campaignSlug: string; campaignId: string } | { campaignSlug: undefined; campaignId: undefined }
 ) & {
   setPageTitle: (title: string) => void;
 };
