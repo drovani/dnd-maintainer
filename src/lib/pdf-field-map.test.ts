@@ -164,6 +164,7 @@ function makeCharacter(overrides: Partial<Character> = {}): Character {
     conditions: [],
     hit_dice_used: null,
     spell_slots_used: null,
+    rest_choices: {},
     ...overrides,
   };
 }
@@ -353,6 +354,20 @@ describe('buildFieldValues — features split (2024 sections)', () => {
     expect(checks.inspiration).toBe(true);
   });
 
+  it('adds the Aura of Protection size to aura features', () => {
+    const resolved = makeResolved({
+      features: [
+        {
+          feature: { id: 'paladin-aura-of-protection', inAuraOfProtection: true },
+          source: { origin: 'class', id: 'paladin', level: 6 },
+          auraRadiusFt: 30,
+        },
+      ] as ResolvedCharacter['features'],
+    });
+    const { text } = bfv(resolved, makeCharacter());
+    expect(text.classFeatures).toContain('Aura of Protection (30 ft)');
+  });
+
   it('folds background-granted features into class features rather than dropping them', () => {
     // Backgrounds grant features directly (e.g. Acolyte → feat-magic-initiate-cleric, origin
     // 'background'). These belong to no dedicated 2024 field and are NOT in featSources, so they
@@ -446,6 +461,11 @@ describe('collectFeatSources', () => {
         source: { origin: 'species', id: 'human' },
         grants: [{ type: 'feat-choice', key: featChoiceKey, from: null, category: 'origin' }],
       },
+      // collectBundles expands the chosen Skilled feat, which carries its own skill-choice.
+      {
+        source: { origin: 'feat', id: 'skilled' },
+        grants: [{ type: 'proficiency-choice', category: 'skill', key: skilledChoiceKey, count: 3, from: null }],
+      },
     ] as unknown as Parameters<typeof collectFeatSources>[0];
     const choices = {
       [featChoiceKey]: { type: 'feat-choice', featId: 'skilled' },
@@ -458,6 +478,16 @@ describe('collectFeatSources', () => {
     // Skilled came from the species feat-choice, and its own skill-choice was gathered.
     expect(map.get('skilled')?.source).toEqual({ origin: 'species', id: 'human' });
     expect(map.get('skilled')?.decisions).toContainEqual({ type: 'skill-choice', skills: ['nature', 'athletics'] });
+  });
+
+  it('leaves out picks for a choice the character no longer has', () => {
+    const bundles = [
+      { source: { origin: 'background', id: 'soldier' }, grants: [{ type: 'feat', featId: 'skilled' }] },
+    ] as unknown as Parameters<typeof collectFeatSources>[0];
+    const choices = {
+      'skill-choice:feat:skilled:0': { type: 'skill-choice', skills: ['nature'] },
+    } as unknown as Parameters<typeof collectFeatSources>[1];
+    expect(collectFeatSources(bundles, choices).get('skilled')?.decisions).toEqual([]);
   });
 });
 

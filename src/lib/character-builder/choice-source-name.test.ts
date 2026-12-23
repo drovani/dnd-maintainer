@@ -22,6 +22,11 @@ describe('getChoiceSourceName', () => {
     expect(result).toBe('Soldier');
   });
 
+  it('names a repeated feat copy after the feat', () => {
+    const result = getChoiceSourceName('feature-choice:feat:resilient@fighter-1:0' as ChoiceKey, t);
+    expect(result).toBe('Resilient');
+  });
+
   it("returns the class display name for a 'class' origin key", () => {
     const result = getChoiceSourceName('skill-choice:class:fighter:0' as ChoiceKey, t);
     expect(result).toBe('Fighter');

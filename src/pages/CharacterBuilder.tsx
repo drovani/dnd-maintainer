@@ -114,6 +114,7 @@ function buildSeedCharacter(campaignId: string): Character {
     conditions: [],
     hit_dice_used: null,
     spell_slots_used: null,
+    rest_choices: {},
   };
 }
 

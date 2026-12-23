@@ -19,7 +19,7 @@ vi.mock('@/components/character-sheet/PendingChoicesPanel', () => ({
   ),
 }));
 
-const UNFILLABLE_KEY = 'spell-choice:feat:magic-initiate:9';
+const UNFILLABLE_KEY = 'spell-choice:subclass:collegelore:9';
 
 const mockContext = vi.mocked(useCharacterContext);
 const mockGrants = vi.mocked(useAllChoiceGrants);
@@ -46,7 +46,7 @@ const CLASS_ASI: PendingChoice = {
 const RESILIENT_SAVE: PendingChoice = {
   type: 'saving-throw-choice',
   choiceKey: 'saving-throw-choice:feat:resilient:0' as ChoiceKey,
-  source: { origin: 'feat', id: 'resilient' },
+  source: { origin: 'subclass', id: 'collegelore', classId: 'bard', level: 6 },
   category: 'saving-throw',
   count: 1,
   from: null,
@@ -56,6 +56,7 @@ function setPending(pending: readonly PendingChoice[], choices: Record<string, u
   mockContext.mockReturnValue({
     resolved: { pendingChoices: pending },
     build: { choices },
+    bundles: [],
     makeChoice: vi.fn(),
     clearChoice: vi.fn(),
   } as unknown as ReturnType<typeof useCharacterContext>);

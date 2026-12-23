@@ -22,6 +22,8 @@ describe('isClaimedByBuilderStep', () => {
     ['feature-choice', 'subclass'],
     ['feature-choice', 'feat'],
     ['spell-choice', 'class'],
+    ['spell-choice', 'background'],
+    ['spell-choice', 'feat'],
     ['lineage-choice', 'species'],
     ['feat-choice', 'species'],
     ['asi', 'background'],
@@ -33,7 +35,6 @@ describe('isClaimedByBuilderStep', () => {
     // Level 4+ rows in the builder: class ASI / feat picks have no dedicated step.
     ['asi', 'class'],
     ['feat-choice', 'class'],
-    ['spell-choice', 'feat'],
     ['spell-choice', 'subclass'],
     ['bundle-choice', 'background'],
     ['ability-choice', 'feat'],

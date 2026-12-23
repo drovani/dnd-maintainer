@@ -19,9 +19,12 @@ import { getItemDef, getItemNameKey, WEAPON_CATALOG } from '@/lib/sources/items'
 import { getBundleDef, getBundleNameKey, getItemsForSlot, resolveBundleRef } from '@/lib/sources/bundles';
 import { FEAT_SOURCES } from '@/lib/sources';
 import type { FeatSource } from '@/lib/sources';
+import type { FeatCategory } from '@/types/sources';
 import { getSpellsForList } from '@/lib/sources/spells';
 import type { SpellId } from '@/types/spells';
 import type { ChoiceDecision, ChoiceKey } from '@/types/choices';
+import type { UnmetFeatPrerequisites } from '@/lib/sources/feat-prerequisites';
+import type { FeatPrerequisite } from '@/types/sources';
 import type { BundleSlot, ItemDef, SlotFilter } from '@/types/items';
 import type { PendingChoice } from '@/types/resolved';
 import { getGrantIcon } from '@/lib/class-icons';
@@ -46,16 +49,38 @@ interface ChoicePickerProps {
   readonly allowedFeats?: readonly FeatSource[];
   /**
    * Feat ids the character already has from another source and that cannot be
-   * taken again (non-repeatable). For feat-choice prompts these are shown but
+   * taken again (non-repeatable), not counting this choice's own pick (see
+   * unavailableFeatsOutsideChoice). For feat-choice prompts these are shown but
    * disabled, so e.g. a Human can't pick a feat their background already granted.
    */
   readonly unavailableFeats?: ReadonlySet<FeatId>;
+  /**
+   * Feats the character doesn't qualify for, with the missing requirements (see
+   * getUnmetFeatPrerequisites). Shown but disabled, with what each one requires.
+   */
+  readonly unmetPrerequisites?: UnmetFeatPrerequisites;
   /**
    * Every decision the character has made so far. Used by spell-choice prompts to
    * block spells already picked under another spell-choice (no duplicates).
    */
   readonly allDecisions?: Readonly<Record<ChoiceKey, ChoiceDecision>>;
+  /**
+   * Skills the character is already proficient in. Skill-choice prompts dim them so a new
+   * proficiency isn't wasted (unless too few other skills are left to fill the pick).
+   */
+  readonly proficientSkills?: ReadonlySet<SkillId>;
+  /** Current ability score totals. Ability-choice prompts dim abilities already at 20. */
+  readonly abilityTotals?: Readonly<Partial<Record<AbilityKey, number>>>;
+  /**
+   * Feature-choice options whose feature the character already has from elsewhere (the Magic
+   * Initiate list a background grants, or one another copy of the feat took). Shown but blocked;
+   * if the saved pick is one of them it shows unselected, so the user picks an available option.
+   * Compute with featureIdsOutsideChoice + takenFeatureOptionIds.
+   */
+  readonly takenOptionIds?: ReadonlySet<string>;
 }
+
+const ABILITY_SCORE_MAX = 20;
 
 const ALL_SKILL_IDS: readonly SkillId[] = DND_SKILLS.map((s) => s.id);
 const ALL_LANGUAGE_IDS: readonly LanguageId[] = DND_LANGUAGES;
@@ -80,7 +105,11 @@ export function ChoicePicker({
   onClear,
   allowedFeats,
   unavailableFeats,
+  unmetPrerequisites,
   allDecisions,
+  proficientSkills,
+  abilityTotals,
+  takenOptionIds,
 }: ChoicePickerProps) {
   const { t } = useTranslation('gamedata');
   const { t: tc } = useTranslation('common');
@@ -90,6 +119,11 @@ export function ChoicePicker({
     const pool: readonly SkillId[] = rawPool.filter(isSkillId);
     const current = currentDecision?.type === 'skill-choice' ? currentDecision.skills : [];
     const atMax = current.length >= choice.count;
+    // A proficiency you already have can't be gained twice, so those skills are greyed out,
+    // unless that would leave too few to finish the choice; then every skill stays open.
+    const stillNeeded = choice.count - current.length;
+    const openSkills = pool.filter((id) => !current.includes(id) && !(proficientSkills?.has(id) ?? false)).length;
+    const blockProficient = openSkills >= stillNeeded;
 
     return (
       <div className="space-y-2">
@@ -104,11 +138,12 @@ export function ChoicePicker({
         <div className="space-y-1">
           {pool.map((skillId) => {
             const isSelected = current.includes(skillId);
-            const isDisabled = atMax && !isSelected;
+            const alreadyProficient = blockProficient && !isSelected && (proficientSkills?.has(skillId) ?? false);
+            const isDisabled = (atMax && !isSelected) || alreadyProficient;
             return (
               <div
                 key={skillId}
-                className="flex items-center gap-3 px-2 py-1.5 rounded-md transition-colors hover:bg-muted/50"
+                className={`flex items-center gap-3 px-2 py-1.5 rounded-md transition-colors hover:bg-muted/50${alreadyProficient && !isSelected ? ' opacity-60' : ''}`}
               >
                 <Checkbox
                   id={`choice-skill-${choice.choiceKey}-${skillId}`}
@@ -125,6 +160,11 @@ export function ChoicePicker({
                 />
                 <Label htmlFor={`choice-skill-${choice.choiceKey}-${skillId}`} className="flex-1 cursor-pointer">
                   {t(`skills.${skillId}`)}
+                  {alreadyProficient && !isSelected && (
+                    <Badge variant="secondary" className="text-xs ml-2">
+                      {tc('characterBuilder.hints.alreadyProficient')}
+                    </Badge>
+                  )}
                 </Label>
               </div>
             );
@@ -134,28 +174,77 @@ export function ChoicePicker({
     );
   }
 
-  if (choice.type === 'saving-throw-choice' || choice.type === 'ability-choice') {
-    // Both pick `count` abilities from a pool; only the decision shape and prompt differ.
-    const isSave = choice.type === 'saving-throw-choice';
+  if (choice.type === 'ability-choice') {
     const rawPool = choice.from ?? ALL_ABILITY_KEYS;
     const pool: readonly AbilityKey[] = rawPool.filter(isAbilityKey);
-    const current =
-      currentDecision?.type === 'saving-throw-choice'
-        ? currentDecision.savingThrows
-        : currentDecision?.type === 'ability-choice'
-          ? currentDecision.abilities
-          : [];
+    const current = currentDecision?.type === 'ability-choice' ? currentDecision.abilities : [];
     const atMax = current.length >= choice.count;
-    const decide = (next: readonly AbilityKey[]): ChoiceDecision =>
-      isSave ? { type: 'saving-throw-choice', savingThrows: next } : { type: 'ability-choice', abilities: next };
+    // Dim abilities already at 20, unless that would leave too few to fill the pick (e.g. Durable
+    // only offers CON); then the pick stays possible and the badge still explains the lost +1.
+    const isCapped = (abilityKey: AbilityKey) => (abilityTotals?.[abilityKey] ?? 0) >= ABILITY_SCORE_MAX;
+    const blockCapped = pool.filter((a) => !isCapped(a)).length >= choice.count;
 
     return (
       <div className="space-y-2">
         <div className="flex items-center gap-2">
           <p className="text-sm text-muted-foreground">
-            {choice.type === 'saving-throw-choice'
-              ? tc('characterBuilder.pendingChoices.savingThrowChoice', { count: choice.count })
-              : tc('characterBuilder.pendingChoices.abilityChoice', { count: choice.count, bonus: choice.bonus })}
+            {tc('characterBuilder.pendingChoices.abilityChoice', { count: choice.count, bonus: choice.bonus })}
+          </p>
+          <Badge variant="outline" className="text-xs">
+            {current.length} / {choice.count}
+          </Badge>
+        </div>
+        <div className="space-y-1">
+          {pool.map((abilityKey) => {
+            const isSelected = current.includes(abilityKey);
+            // A score already at 20 can't go higher, so the +1 would be lost
+            const atCap = isCapped(abilityKey);
+            const isDisabled = (atMax || (atCap && blockCapped)) && !isSelected;
+            return (
+              <div
+                key={abilityKey}
+                className={`flex items-center gap-3 px-2 py-1.5 rounded-md transition-colors hover:bg-muted/50${atCap && !isSelected ? ' opacity-60' : ''}`}
+              >
+                <Checkbox
+                  id={`choice-ability-${choice.choiceKey}-${abilityKey}`}
+                  checked={isSelected}
+                  disabled={isDisabled}
+                  onCheckedChange={(checked) => {
+                    const next = checked ? [...current, abilityKey] : current.filter((a) => a !== abilityKey);
+                    if (next.length === 0) {
+                      onClear(choice.choiceKey);
+                    } else {
+                      onDecide(choice.choiceKey, { type: 'ability-choice', abilities: next });
+                    }
+                  }}
+                />
+                <Label htmlFor={`choice-ability-${choice.choiceKey}-${abilityKey}`} className="flex-1 cursor-pointer">
+                  {t(`abilities.${abilityKey}`)}
+                  {atCap && !isSelected && (
+                    <Badge variant="secondary" className="text-xs ml-2">
+                      {tc('characterBuilder.hints.abilityAtMax')}
+                    </Badge>
+                  )}
+                </Label>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  if (choice.type === 'saving-throw-choice') {
+    const rawPool = choice.from ?? ALL_ABILITY_KEYS;
+    const pool: readonly AbilityKey[] = rawPool.filter(isAbilityKey);
+    const current = currentDecision?.type === 'saving-throw-choice' ? currentDecision.savingThrows : [];
+    const atMax = current.length >= choice.count;
+
+    return (
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <p className="text-sm text-muted-foreground">
+            {tc('characterBuilder.pendingChoices.savingThrowChoice', { count: choice.count })}
           </p>
           <Badge variant="outline" className="text-xs">
             {current.length} / {choice.count}
@@ -179,7 +268,7 @@ export function ChoicePicker({
                     if (next.length === 0) {
                       onClear(choice.choiceKey);
                     } else {
-                      onDecide(choice.choiceKey, decide(next));
+                      onDecide(choice.choiceKey, { type: 'saving-throw-choice', savingThrows: next });
                     }
                   }}
                 />
@@ -333,6 +422,23 @@ export function ChoicePicker({
   }
 
   if (choice.type === 'feat-choice') {
+    const requirementText = (prerequisite: FeatPrerequisite): string => {
+      switch (prerequisite.type) {
+        case 'level-minimum':
+          return tc('characterBuilder.hints.requiresLevel', { level: prerequisite.level });
+        case 'ability-minimum':
+          return tc('characterBuilder.hints.requiresAbility', {
+            abilities: prerequisite.anyOf.map((ability) => t(`abilities.${ability}`)),
+            minimum: prerequisite.minimum,
+          });
+        case 'armor-training':
+          return prerequisite.armor === 'shields'
+            ? tc('characterBuilder.hints.requiresShieldTraining')
+            : tc('characterBuilder.hints.requiresArmorTraining', { armor: t(`armor.${prerequisite.armor}`) });
+        case 'spellcasting':
+          return tc('characterBuilder.hints.requiresSpellcasting');
+      }
+    };
     const { from, category } = choice;
     const currentFeatId = currentDecision?.type === 'feat-choice' ? currentDecision.featId : undefined;
     // Base feat source list: use allowedFeats when provided, else full FEAT_SOURCES.
@@ -340,7 +446,12 @@ export function ChoicePicker({
     // Compute the pool: explicit `from` list takes priority; otherwise filter by category.
     // Union with currentFeatId for no-data-loss (keep current selection visible even if its
     // book is now disabled).
-    const basePool: readonly FeatId[] = from ?? featSource.filter((f) => f.category === category).map((f) => f.id);
+    // An Epic Boon slot (level 19) accepts "an Epic Boon feat or another feat of your choice for
+    // which you qualify" (SRD 5.2.1). Like the ASI slots, it offers General feats alongside the
+    // boons; Origin and Fighting Style feats are not offered and prerequisites are not checked.
+    const poolCategories: readonly FeatCategory[] = category === 'epicBoon' ? ['epicBoon', 'general'] : [category];
+    const basePool: readonly FeatId[] =
+      from ?? featSource.filter((f) => poolCategories.includes(f.category)).map((f) => f.id);
     const pool: readonly FeatId[] =
       currentFeatId && !basePool.includes(currentFeatId) ? [...basePool, currentFeatId] : basePool;
 
@@ -358,9 +469,13 @@ export function ChoicePicker({
             const label = t(nameKey, { defaultValue: featId });
             const description = t(descKey, { defaultValue: '' });
             const isDisabledBook = featId === currentFeatId && !basePool.includes(featId);
-            // Already granted elsewhere and non-repeatable → show but block re-selection
-            // (never blocks the current pick, so a valid selection stays changeable).
-            const isAlreadyGranted = (unavailableFeats?.has(featId) ?? false) && featId !== currentFeatId;
+            // Already on the character from elsewhere and non-repeatable → show but block it. A
+            // saved pick that is blocked shows unselected so it reads as a choice still to make.
+            const isAlreadyGranted = unavailableFeats?.has(featId) ?? false;
+            // A feat already taken is still applied if its requirements stop being met, so the
+            // current pick stays selected and isn't blocked.
+            const unmet = featId === currentFeatId ? [] : (unmetPrerequisites?.get(featId) ?? []);
+            const isBlocked = isAlreadyGranted || unmet.length > 0;
             return (
               <div
                 key={featId}
@@ -370,14 +485,14 @@ export function ChoicePicker({
                   type="radio"
                   id={radioId}
                   name={`choice-feat-${choice.choiceKey}`}
-                  checked={currentFeatId === featId}
-                  disabled={isAlreadyGranted}
+                  checked={currentFeatId === featId && !isAlreadyGranted}
+                  disabled={isBlocked}
                   onChange={() => onDecide(choice.choiceKey, { type: 'feat-choice', featId })}
                   className="mt-1 size-4 text-primary disabled:opacity-50"
                 />
                 <Label
                   htmlFor={radioId}
-                  className={`flex-1 ${isAlreadyGranted ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
+                  className={`flex-1 ${isBlocked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
                 >
                   <span className="font-medium">{label}</span>
                   {isDisabledBook && (
@@ -390,6 +505,12 @@ export function ChoicePicker({
                       {tc('characterBuilder.hints.alreadyGranted')}
                     </Badge>
                   )}
+                  {!isAlreadyGranted &&
+                    unmet.map((prerequisite) => (
+                      <Badge key={prerequisite.type} variant="secondary" className="text-xs ml-2">
+                        {requirementText(prerequisite)}
+                      </Badge>
+                    ))}
                   {description ? (
                     <span className="block text-xs text-muted-foreground mt-0.5">{description}</span>
                   ) : null}
@@ -418,21 +539,30 @@ export function ChoicePicker({
             const descKey = `features.${option.featureId}.description` as `features.${string}.description`;
             const label = t(labelKey, { defaultValue: option.featureId });
             const description = t(descKey, { defaultValue: '' });
+            // An option the character already has adds nothing (e.g. a second Magic Initiate on
+            // the same list). A saved pick that is taken shows unselected so it reads as pending.
+            const isTaken = takenOptionIds?.has(option.optionId) ?? false;
             return (
               <div
                 key={option.optionId}
-                className="flex items-start gap-3 px-2 py-1.5 rounded-md transition-colors hover:bg-muted/50"
+                className={`flex items-start gap-3 px-2 py-1.5 rounded-md transition-colors hover:bg-muted/50${isTaken ? ' opacity-60' : ''}`}
               >
                 <input
                   type="radio"
                   id={radioId}
                   name={`choice-feature-${choice.choiceKey}`}
-                  checked={currentOptionId === option.optionId}
+                  checked={currentOptionId === option.optionId && !isTaken}
+                  disabled={isTaken}
                   onChange={() => onDecide(choice.choiceKey, { type: 'feature-choice', optionId: option.optionId })}
                   className="mt-1 size-4 text-primary"
                 />
-                <Label htmlFor={radioId} className="flex-1 cursor-pointer">
+                <Label htmlFor={radioId} className={`flex-1 ${isTaken ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
                   <span className="font-medium">{label}</span>
+                  {isTaken && (
+                    <Badge variant="secondary" className="text-xs ml-2">
+                      {tc('characterBuilder.hints.alreadyGranted')}
+                    </Badge>
+                  )}
                   {description ? (
                     <span className="block text-xs text-muted-foreground mt-0.5">{description}</span>
                   ) : null}
@@ -937,7 +1067,9 @@ function getSlotLabelKey(
   | 'characterBuilder.equipment.slotLabels.armorLight'
   | 'characterBuilder.equipment.slotLabels.armorMedium'
   | 'characterBuilder.equipment.slotLabels.armorHeavy'
-  | 'characterBuilder.equipment.slotLabels.armorShield' {
+  | 'characterBuilder.equipment.slotLabels.armorShield'
+  | 'characterBuilder.equipment.slotLabels.instrument' {
+  if (filter.kind === 'instrument') return 'characterBuilder.equipment.slotLabels.instrument';
   if (filter.kind === 'weapon') {
     if (filter.category === 'martial' && filter.range === 'melee')
       return 'characterBuilder.equipment.slotLabels.weaponMartialMelee';
