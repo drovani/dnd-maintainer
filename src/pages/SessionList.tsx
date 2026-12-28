@@ -20,11 +20,11 @@ export default function SessionList() {
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState('');
   const [showNewSessionForm, setShowNewSessionForm] = useState(false);
-  const [newSession, setNewSession] = useState({
+  const [newSession, setNewSession] = useState(() => ({
     name: '',
     session_number: 1,
     date: new Date().toISOString().split('T')[0],
-  });
+  }));
   const [titleError, setTitleError] = useState<string>('');
 
   usePageTitle(t('sessions.title'));

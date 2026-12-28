@@ -50,13 +50,13 @@ export default function SessionDetail() {
   }, []);
 
   const [formInitialized, setFormInitialized] = useState(false);
-  const [formData, setFormData] = useState<Partial<Session>>({
+  const [formData, setFormData] = useState<Partial<Session>>(() => ({
     name: '',
     session_number: 1,
     date: new Date().toISOString().split('T')[0],
     summary: '',
     experience_awarded: 0,
-  });
+  }));
 
   const [dmNotes, setDmNotes] = useState('');
   const [loot, setLoot] = useState<LootEntry[]>([]);

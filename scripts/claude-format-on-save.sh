@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Invoked by Claude Code PostToolUse hook. Reads JSON on stdin.
-# Runs Prettier + eslint --fix on the edited file. Advisory only (never blocks).
+# Runs Prettier + oxlint --fix on the edited file. Advisory only (never blocks).
 
 set -u
 payload=$(cat)
@@ -58,10 +58,10 @@ case "$ext" in
     ;;
 esac
 
-# Run ESLint --fix for JS/TS files only
+# Run Oxlint --fix for JS/TS files only
 case "$ext" in
   ts|tsx|js|jsx)
-    npx --no-install eslint --fix "$abs_file" 1>&2 || true
+    npx --no-install oxlint --fix "$abs_file" 1>&2 || true
     ;;
 esac
 

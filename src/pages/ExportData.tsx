@@ -281,10 +281,11 @@ export default function ExportData() {
 
             <p className="text-xs text-muted-foreground mt-4 text-center">
               {t('export.restoreHint')}{' '}
-              {/* eslint-disable-next-line i18next/no-literal-string -- CLI command, not translatable */}
+              {/* oxlint-disable i18next/no-literal-string -- CLI command, not translatable (next-line misses multi-line JSX text) */}
               <code className="bg-muted px-2 py-0.5 rounded text-muted-foreground">
                 psql -h 127.0.0.1 -p 43322 -U postgres -d postgres -f seed.sql
               </code>
+              {/* oxlint-enable i18next/no-literal-string */}
             </p>
           </>
         )}

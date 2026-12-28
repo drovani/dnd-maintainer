@@ -55,7 +55,7 @@ import { SUBCLASS_SOURCES as _SCS } from '@/lib/sources/subclasses';
 import type { GameData } from '@/hooks/useGameData';
 
 // Mutable container — the mock reads `.current` so tests can swap game data
-// without reassigning a const. `let` would be simpler but ESLint/Prettier
+// without reassigning a const. `let` would be simpler but the linter's
 // prefer-const promotes it back to const on format.
 const gameDataRef = {
   current: {

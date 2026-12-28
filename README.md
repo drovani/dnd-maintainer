@@ -80,7 +80,7 @@ All local Supabase ports use 433xx instead of the default 543xx, because Windows
 | `npm run build`           | Typecheck and build for production                          |
 | `npm run preview`         | Preview the production build                                |
 | `npm run typecheck`       | TypeScript type checking only                               |
-| `npm run lint`            | ESLint (`--max-warnings 0`)                                 |
+| `npm run lint`            | Oxlint (`--max-warnings 0`)                                 |
 | `npm run format`          | Format everything with Prettier                             |
 | `npm run format:check`    | Check formatting (CI)                                       |
 | `npm run test`            | Vitest unit and hook tests                                  |
@@ -130,7 +130,7 @@ Character rules use a **Source → Grant → Resolver** pipeline. Each class, su
 ### Conventions
 
 - Use `@/` imports (`@/` maps to `src/`).
-- Put every user-facing string in a translation key. ESLint fails on hardcoded text.
+- Put every user-facing string in a translation key. Oxlint fails on hardcoded text.
 - Store species, classes, backgrounds, skills, and similar values as lowercase IDs, and translate them for display with the `gamedata` namespace.
 - After changing a migration, run `npm run supabase:types` before `npm run typecheck`.
 - Co-locate tests with their source (`foo.ts` → `foo.test.ts`).

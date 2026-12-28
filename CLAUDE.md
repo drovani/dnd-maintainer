@@ -11,7 +11,7 @@ D&D 5.5e (2024 PHB) Campaign Manager — a React SPA for managing campaigns, cha
 - `npm run dev` — start Vite dev server on port 5173
 - `npm run build` — typecheck with `tsc -b` then build with Vite
 - `npm run typecheck` — typecheck only, no build (`tsc -b --noEmit`)
-- `npm run lint` — ESLint with `--max-warnings 0`
+- `npm run lint` — Oxlint with `--max-warnings 0` (config in `.oxlintrc.json`)
 - `npm run preview` — preview production build
 - `npx supabase <command>` — always run Supabase CLI via `npx` (not bare `supabase`)
 - `npm run supabase:reset` — reset the local Supabase database (runs migrations fresh)
@@ -28,7 +28,7 @@ D&D 5.5e (2024 PHB) Campaign Manager — a React SPA for managing campaigns, cha
 
 ### Formatting
 
-Prettier + `eslint --fix` run automatically on every file Claude writes or edits (see `.claude/settings.json` and `scripts/claude-format-on-save.sh`). Don't hand-format — let the hook normalize style. Manual formatting: `npm run format`. CI check: `npm run format:check`.
+Prettier + `oxlint --fix` run automatically on every file Claude writes or edits (see `.claude/settings.json` and `scripts/claude-format-on-save.sh`). Don't hand-format — let the hook normalize style. Manual formatting: `npm run format`. CI check: `npm run format:check`.
 
 ## Tech Stack
 
@@ -39,7 +39,7 @@ Prettier + `eslint --fix` run automatically on every file Claude writes or edits
 - **Lucide React** for icons
 - **Sonner** for toast notifications
 - **react-i18next** for internationalization (config in `src/lib/i18n.ts`)
-- **ESLint 9** flat config with `eslint-plugin-i18next` to catch untranslated literal strings
+- **Oxlint** (`.oxlintrc.json`) with `eslint-plugin-i18next` to catch untranslated literal strings and `scripts/oxlint-local-plugin.mjs` to ban `as never` and raw-HTML sinks. Both use Oxlint's alpha JS plugin support, so `oxlint` is pinned to an exact version
 - **Zod** (`zod` v4) for runtime schema validation
 - **Vitest** with jsdom and `@testing-library/react` for unit and hook tests
 - **Cucumber.js** (with `tsx`) for spec-first BDD acceptance tests in `features/` (see `docs/bdd.md`)
