@@ -53,6 +53,7 @@
     "no-sparse-arrays": "error",
     "no-this-before-super": "error",
     "no-unassigned-vars": "error",
+    "no-undef": "error",
     "no-unreachable": "error",
     "no-unsafe-finally": "error",
     "no-unsafe-negation": "error",
@@ -66,6 +67,7 @@
         "varsIgnorePattern": "^_"
       }
     ],
+    "no-useless-assignment": "error",
     "no-useless-backreference": "error",
     "no-useless-catch": "error",
     "no-useless-escape": "error",
@@ -134,6 +136,7 @@
         "no-redeclare": "off",
         "no-setter-return": "off",
         "no-this-before-super": "off",
+        "no-undef": "off",
         "no-unreachable": "off",
         "no-unsafe-negation": "off",
         "no-var": "error",

@@ -486,7 +486,7 @@ The order matters in one place: the app must be able to sign in (P1.3, P1.4) bef
 #### P1.14 Browser tests
 
 - **Depends on:** P1.12. **Rests on:** D3.
-- **Files:** `playwright.config.ts`, `e2e/` (flows and `support/mailbox.ts`, `support/accounts.ts`), `package.json` (`@playwright/test`, `test:e2e`), `.github/workflows/ci.yml`, `eslint.config.js`, `.gitignore`.
+- **Files:** `playwright.config.ts`, `e2e/` (flows and `support/mailbox.ts`, `support/accounts.ts`), `package.json` (`@playwright/test`, `test:e2e`), `.github/workflows/ci.yml`, `.oxlintrc.json`, `.gitignore`.
 - **Work.** The eight flows in 8.5, run against the local stack with the automatic sign-in off. A CI job, `e2e`, starts the stack, serves the function, builds and previews the app, and uploads the trace on failure.
 - **Done when:** the job is green twice in a row with no retries.
 
