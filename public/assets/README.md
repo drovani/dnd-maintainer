@@ -8,6 +8,13 @@ the Coast character sheet is copyrighted and cannot be redistributed here.
 
 1. Obtain the **official 2024 WotC form-fillable** character sheet (© 2024 Wizards of the
    Coast, the one distributed with the 2024 Player's Handbook).
+   Download it from D&D Beyond:
+   <https://media.dndbeyond.com/compendium-images/free-rules/ph/character-sheet.pdf>
+
+   Use that exact file. D&D Beyond also hosts `free-rules/downloads/2024-character-sheet.pdf`,
+   which names its spell-row fields differently, so spells won't export. The sheet it labels
+   "Fillable Character Sheet" is the 2014 version, which won't fill at all.
+
 2. Save it in this folder as:
 
    ```
