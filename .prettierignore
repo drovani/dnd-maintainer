@@ -8,3 +8,5 @@ src/types/supabase.ts
 docs/coverage-matrix.md
 docs/uat-checklist.md
 docs/uat-checklist.csv
+# Machine-local Claude Code settings: untracked and rewritten by the tool
+.claude/settings.local.json
