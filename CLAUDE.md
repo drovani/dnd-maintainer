@@ -68,7 +68,7 @@ All user-facing strings must use `react-i18next` translation keys — never hard
 - **Config**: `src/lib/i18n.ts` initializes i18next with bundled JSON resources (no async loading).
 - **Namespaces**: `common` (UI strings — buttons, labels, errors) and `gamedata` (D&D reference data — race names, class names, skills, etc.).
 - **Translation files**: `src/locales/en/common.json` and `src/locales/en/gamedata.json`.
-- **Type safety**: `src/@types/i18next.d.ts` maps `resources` to the JSON files, giving compile-time key checking. Invalid `t('nonexistent.key')` calls fail typecheck.
+- **Type safety**: `src/@types/i18next.d.ts` maps `resources` to the JSON files, giving compile-time key checking. Invalid `t('nonexistent.key')` calls fail typecheck. `src/@types/i18next.test-d.ts` guards this: it is a type-only file whose `@ts-expect-error` lines fail typecheck if a dependency upgrade ever widens keys back to `string`.
 - **Usage pattern**: `const { t } = useTranslation('common')` for UI strings, `const { t } = useTranslation('gamedata')` for game data. When both are needed in one component, alias one: `const { t: tc } = useTranslation('common')`.
 - **Dynamic keys**: Domain ID types (`SpeciesId`, `ClassId`, `AlignmentId`) are narrow enough that template literals like ``t(`species.${speciesId}`)`` typecheck without casts. If a variable is wider than the key union (e.g., `string` from `Object.entries()`), narrow it first rather than using `as never`.
 - **ID-based data model**: Species, class, background, alignment, and skill values are stored as lowercase IDs in the database (e.g., `dwarf`, `wizard`, `acolyte`). Always translate IDs to display names via `t()` from the `gamedata` namespace — never display raw IDs to users.
